@@ -1,0 +1,12 @@
+# macOS 与常见编辑器的本地文件
+.DS_Store
+.idea/
+.vscode/
+
+# Office 打开文档时产生的临时锁定文件
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# 生成文档时遗留的本地临时路径标记
+.codex-docx-tmp-path

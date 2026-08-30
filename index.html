@@ -1,0 +1,2584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电力通信网网络安全监测平台</title>
+
+  <!--
+    首页和所有未来二级页面都引用这一份公共样式。
+    其中包含 DESIGN.md 定义的颜色、字体、间距，以及公共顶部菜单和通用卡片样式。
+  -->
+  <link rel="stylesheet" href="styles/common.css">
+
+  <style>
+    /*
+     * =====================================================================
+     * 当前页面专有样式：首页
+     * =====================================================================
+     * 你希望“每个页面自己的 CSS 就写在本 HTML 内”，所以首页独有的三栏布局、
+     * 福建网络拓扑、风险排行等样式都放在这里。
+     *
+     * 注意：
+     * 1. 所有选择器均以 .page-home 开头，避免影响未来页面；
+     * 2. 颜色、圆角、间距优先使用 common.css 中的 --color-* / --space-* 变量；
+     * 3. 公共卡片、按钮、表格不在这里重复定义。
+     * =====================================================================
+     */
+
+    /* 首页最外层：紧接公共顶部菜单栏下方开始的主内容区。 */
+    .page-home {
+      min-width: 0;
+    }
+
+    /*
+     * 顶部六张统计卡片。
+     * 图片中为六列；采用 repeat(6, 1fr) 让卡片始终平均分配宽度。
+     */
+    .page-home .overview-metrics {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--space-card-gap);
+      margin-bottom: var(--space-card-gap);
+    }
+
+    /*
+     * 首页参考画布是 1920 × 1080。
+     * 这组局部覆盖把指标卡控制在首屏紧凑高度，避免下方业务卡片被无意义地挤出画面。
+     */
+    .page-home .overview-metrics .metric-card {
+      min-height: 90px;
+      padding: 12px;
+    }
+
+    /*
+     * 主体三栏布局：
+     * 左边：资产、基线、边界；
+     * 中间：福建网络综合态势、底部汇总；
+     * 右边：安全告警风险、待处置事项。
+     */
+    .page-home .dashboard-layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 24.2%) minmax(580px, 1fr) minmax(418px, 28.6%);
+      gap: var(--space-card-gap);
+      align-items: start;
+    }
+
+    .page-home .dashboard-column {
+      display: grid;
+      gap: var(--space-card-gap);
+      min-width: 0;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 左侧：资产运行状况
+     * --------------------------------------------------------------------- */
+    .page-home .asset-card {
+      min-height: 205px;
+    }
+
+    .page-home .asset-card .panel-card__body {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .page-home .asset-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0 5px;
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .page-home .asset-summary__total {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .asset-summary__total strong {
+      color: var(--color-primary);
+      font-size: var(--font-number-size);
+      font-weight: 600;
+      line-height: var(--font-number-line-height);
+    }
+
+    .page-home .asset-summary__status {
+      display: grid;
+      gap: 0;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      line-height: 16px;
+    }
+
+    .page-home .asset-summary__status-row {
+      display: grid;
+      grid-template-columns: 8px 32px auto;
+      align-items: center;
+      column-gap: 5px;
+    }
+
+    .page-home .asset-summary__status-row strong {
+      color: var(--color-text);
+      font-size: 11px;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .page-home .asset-list {
+      display: grid;
+      gap: 0;
+      margin: 5px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .page-home .asset-list__item {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr) 68px 62px;
+      align-items: center;
+      min-height: 22px;
+      color: var(--color-text-secondary);
+      border-bottom: 1px solid #f0f4f3;
+      font-size: var(--font-caption-size);
+      line-height: 18px;
+    }
+
+    .page-home .asset-list__item:last-child {
+      border-bottom: 0;
+    }
+
+    .page-home .asset-list__icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      color: var(--color-primary);
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .page-home .asset-list__count {
+      color: var(--color-primary);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .page-home .asset-list__offline {
+      color: var(--color-text-secondary);
+      text-align: right;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 左侧：基线合规情况
+     * --------------------------------------------------------------------- */
+    .page-home .baseline-card {
+      min-height: 235px;
+    }
+
+    .page-home .baseline-card .panel-card__body {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .page-home .baseline-overview {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    /*
+     * 这是“数据型环形图”，不是装饰渐变。
+     * 86.35% 合规、13.65% 不合规，以扇形占比表达数据含义。
+     */
+    .page-home .compliance-donut {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 94px;
+      height: 94px;
+      margin: 0 auto;
+      background: conic-gradient(
+        var(--color-primary) 0deg 310.86deg,
+        var(--color-error) 310.86deg 360deg
+      );
+      border-radius: 50%;
+    }
+
+    .page-home .compliance-donut::after {
+      width: 64px;
+      height: 64px;
+      content: "";
+      background: var(--color-surface);
+      border-radius: 50%;
+    }
+
+    .page-home .compliance-donut__label {
+      position: absolute;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      line-height: 17px;
+    }
+
+    .page-home .compliance-donut__label strong {
+      color: var(--color-text);
+      font-size: var(--font-number-size);
+      font-weight: 600;
+      line-height: 22px;
+    }
+
+    .page-home .baseline-legend {
+      display: grid;
+      gap: 6px;
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .baseline-legend__row {
+      display: grid;
+      grid-template-columns: 9px 44px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      color: var(--color-text-secondary);
+    }
+
+    .page-home .baseline-legend__row strong {
+      color: var(--color-primary);
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .page-home .baseline-legend__row--error strong {
+      color: var(--color-error);
+    }
+
+    .page-home .baseline-legend__row--neutral strong {
+      color: var(--color-text-secondary);
+    }
+
+    .page-home .baseline-top-list {
+      margin: 0;
+      padding: 6px 0 0;
+      border-top: 1px solid var(--color-divider);
+      list-style: none;
+    }
+
+    .page-home .baseline-top-list__title {
+      margin-bottom: 2px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .baseline-top-list__item {
+      display: grid;
+      grid-template-columns: 21px minmax(0, 1fr) auto;
+      align-items: center;
+      min-height: 18px;
+      gap: 6px;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      line-height: 18px;
+    }
+
+    .page-home .rank-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      color: var(--color-on-primary);
+      background: var(--color-primary);
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .page-home .baseline-top-list__item strong {
+      color: var(--color-text-secondary);
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 左侧：边界防护状况
+     * --------------------------------------------------------------------- */
+    .page-home .boundary-card {
+      min-height: 207px;
+    }
+
+    .page-home .boundary-card .panel-card__body {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .page-home .boundary-list {
+      display: grid;
+      gap: 5px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .page-home .boundary-list__item {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 90px;
+      align-items: center;
+      gap: 8px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .boundary-list__item strong {
+      color: var(--color-primary);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .page-home .boundary-warning {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid var(--color-divider);
+    }
+
+    .page-home .boundary-warning__text {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ea7d13;
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+      white-space: nowrap;
+    }
+
+    .page-home .boundary-warning__text span {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 中间：福建电信通信网综合态势
+     * --------------------------------------------------------------------- */
+    .page-home .trend-card {
+      min-height: 498px;
+    }
+
+    .page-home .trend-card .panel-card__header {
+      min-height: 48px;
+    }
+
+    .page-home .trend-card__body {
+      padding: 16px;
+    }
+
+    .page-home .topology-layout {
+      display: grid;
+      grid-template-columns: 162px minmax(0, 1fr);
+      gap: 14px;
+      min-height: 411px;
+    }
+
+    .page-home .city-summary {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+      background: #fbfdfd;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+
+    .page-home .city-summary__name {
+      margin: 0 0 18px;
+      color: var(--color-text);
+      font-size: var(--font-section-title-size);
+      font-weight: 600;
+      line-height: var(--font-section-title-line-height);
+    }
+
+    .page-home .city-summary__data {
+      display: grid;
+      gap: 11px;
+      margin: 0;
+    }
+
+    .page-home .city-summary__data-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .city-summary__data-row strong {
+      color: var(--color-primary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .page-home .city-summary__divider {
+      height: 1px;
+      margin: 16px 0 12px;
+      background: var(--color-divider);
+    }
+
+    .page-home .city-summary__state {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .page-home .city-summary__state-item {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .city-summary__state-item strong {
+      font-weight: 600;
+    }
+
+    .page-home .city-summary__state-item--error strong {
+      color: var(--color-error);
+    }
+
+    .page-home .city-summary__state-item--warning strong {
+      color: var(--color-warning);
+    }
+
+    .page-home .city-summary__detail {
+      margin-top: auto;
+      align-self: flex-start;
+      color: var(--color-primary);
+    }
+
+    /*
+     * 地图区域没有使用整张截图作为背景。
+     * 省域轮廓是“福建省网络拓扑示意”的轻量占位底图；
+     * 后续拿到正式 SVG 地图时，可替换 .province-silhouette 而保留节点和链路结构。
+     */
+    .page-home .topology-stage {
+      position: relative;
+      min-width: 0;
+      min-height: 411px;
+      overflow: hidden;
+      background: #fcfefe;
+      border: 1px solid #eef4f3;
+      border-radius: var(--radius-md);
+    }
+
+    .page-home .province-silhouette {
+      position: absolute;
+      top: 19px;
+      left: 50%;
+      width: min(390px, 70%);
+      height: 354px;
+      background: #f7fbfb;
+      border: 1px dashed #d8e8e7;
+      clip-path: polygon(
+        51% 1%, 64% 7%, 73% 17%, 84% 25%, 80% 39%, 92% 48%,
+        82% 61%, 87% 76%, 73% 91%, 58% 98%, 46% 90%, 33% 96%,
+        20% 84%, 23% 69%, 9% 56%, 19% 43%, 11% 29%, 29% 19%,
+        35% 7%
+      );
+      opacity: 0.96;
+      transform: translateX(-50%);
+    }
+
+    .page-home .topology-caption {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      color: var(--color-text-disabled);
+      font-size: 11px;
+      line-height: 18px;
+    }
+
+    /*
+     * 每一条链路都是独立的绝对定位元素。
+     * 后续可以按真实链路数据更新位置、长度、颜色和虚实线，不必改动地图容器。
+     */
+    .page-home .topology-link {
+      position: absolute;
+      z-index: 2;
+      height: 1px;
+      transform-origin: left center;
+    }
+
+    .page-home .topology-link--normal {
+      background: #5db58e;
+    }
+
+    .page-home .topology-link--attention {
+      background: #e8a440;
+    }
+
+    .page-home .topology-link--risk {
+      background: #e96861;
+    }
+
+    .page-home .topology-link--dashed {
+      height: 0;
+      border-top: 1px dashed #5db58e;
+      background: transparent;
+    }
+
+    .page-home .link-nanping-ningde {
+      top: 18%;
+      left: 49%;
+      width: 23%;
+      transform: rotate(21deg);
+    }
+
+    .page-home .link-nanping-sanming {
+      top: 19%;
+      left: 49%;
+      width: 18%;
+      transform: rotate(117deg);
+    }
+
+    .page-home .link-sanming-ningde {
+      top: 37%;
+      left: 41%;
+      width: 33%;
+      transform: rotate(-14deg);
+    }
+
+    .page-home .link-sanming-fuzhou {
+      top: 39%;
+      left: 43%;
+      width: 23%;
+      transform: rotate(28deg);
+    }
+
+    .page-home .link-ningde-fuzhou {
+      top: 27%;
+      left: 70%;
+      width: 24%;
+      transform: rotate(124deg);
+    }
+
+    .page-home .link-fuzhou-putian {
+      top: 50%;
+      left: 61%;
+      width: 17%;
+      transform: rotate(91deg);
+    }
+
+    .page-home .link-fuzhou-quanzhou {
+      top: 51%;
+      left: 59%;
+      width: 24%;
+      transform: rotate(133deg);
+    }
+
+    .page-home .link-putian-quanzhou {
+      top: 64%;
+      left: 58%;
+      width: 19%;
+      transform: rotate(151deg);
+    }
+
+    .page-home .link-quanzhou-xiamen {
+      top: 72%;
+      left: 51%;
+      width: 20%;
+      transform: rotate(123deg);
+    }
+
+    .page-home .link-quanzhou-zhangzhou {
+      top: 73%;
+      left: 48%;
+      width: 24%;
+      transform: rotate(154deg);
+    }
+
+    .page-home .link-zhangzhou-xiamen {
+      top: 87%;
+      left: 34%;
+      width: 15%;
+      transform: rotate(-3deg);
+    }
+
+    .page-home .link-longyan-sanming {
+      top: 59%;
+      left: 25%;
+      width: 28%;
+      transform: rotate(-31deg);
+    }
+
+    .page-home .link-longyan-quanzhou {
+      top: 62%;
+      left: 25%;
+      width: 26%;
+      transform: rotate(14deg);
+    }
+
+    .page-home .link-longyan-zhangzhou {
+      top: 67%;
+      left: 26%;
+      width: 21%;
+      transform: rotate(74deg);
+    }
+
+    /*
+     * 城市节点均为 button，而不是普通 div：
+     * 这样它们已经具备键盘可聚焦和未来接入详情跳转的能力。
+     */
+    .page-home .topology-node {
+      position: absolute;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0;
+      cursor: pointer;
+      color: var(--color-text);
+      background: transparent;
+      font-size: var(--font-caption-size);
+      font-weight: 600;
+      line-height: var(--font-caption-line-height);
+      white-space: nowrap;
+    }
+
+    .page-home .topology-node:hover .topology-node__dot {
+      box-shadow: 0 0 0 4px rgba(0, 105, 92, 0.14);
+    }
+
+    .page-home .topology-node__dot {
+      display: inline-flex;
+      flex: 0 0 auto;
+      width: 15px;
+      height: 15px;
+      background: var(--color-success);
+      border: 2px solid var(--color-surface);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(31, 45, 45, 0.18);
+      transition: box-shadow 160ms ease;
+    }
+
+    .page-home .topology-node--attention .topology-node__dot {
+      background: #f39918;
+    }
+
+    .page-home .topology-node--risk .topology-node__dot {
+      background: var(--color-error);
+    }
+
+    .page-home .node-nanping {
+      top: 12%;
+      left: 47%;
+    }
+
+    .page-home .node-ningde {
+      top: 25%;
+      left: 70%;
+    }
+
+    .page-home .node-sanming {
+      top: 35%;
+      left: 37%;
+    }
+
+    .page-home .node-fuzhou {
+      top: 47%;
+      left: 58%;
+    }
+
+    .page-home .node-putian {
+      top: 59%;
+      left: 63%;
+    }
+
+    .page-home .node-quanzhou {
+      top: 68%;
+      left: 46%;
+    }
+
+    .page-home .node-xiamen {
+      top: 84%;
+      left: 43%;
+    }
+
+    .page-home .node-zhangzhou {
+      top: 86%;
+      left: 29%;
+    }
+
+    .page-home .node-longyan {
+      top: 59%;
+      left: 19%;
+    }
+
+    .page-home .map-legend {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 5;
+      display: grid;
+      gap: 6px;
+      width: 105px;
+      padding: 10px 11px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-size: var(--font-caption-size);
+      line-height: 18px;
+    }
+
+    .page-home .map-legend__row {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      color: var(--color-text-secondary);
+    }
+
+    .page-home .map-legend__row strong {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    .page-home .map-controls {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 6;
+      display: grid;
+      gap: 0;
+      transform: translateX(62px);
+    }
+
+    .page-home .map-control-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      color: var(--color-text);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-bottom: 0;
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .page-home .map-control-button:first-child {
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+
+    .page-home .map-control-button:last-child {
+      border-bottom: 1px solid var(--color-border);
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      font-size: 17px;
+    }
+
+    .page-home .map-control-button:hover {
+      color: var(--color-primary);
+      background: #f7fbfa;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 中间页签：告警图层
+     * ---------------------------------------------------------------------
+     * “告警”不是只改变页签颜色，而是替换为各地市高 / 中 / 低风险告警的图层。
+     * 后续接入真实数据时，只需替换每个 .alarm-city 中的三个数字即可。
+     */
+    .page-home .trend-view {
+      min-height: 411px;
+    }
+
+    .page-home .trend-view[hidden] {
+      display: none;
+    }
+
+    .page-home .alarm-view-layout {
+      display: grid;
+      grid-template-columns: 162px minmax(0, 1fr);
+      gap: 14px;
+      min-height: 411px;
+    }
+
+    .page-home .alarm-summary {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+      background: #fbfdfd;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+
+    .page-home .alarm-summary__title {
+      margin: 0 0 4px;
+      color: var(--color-text);
+      font-size: var(--font-section-title-size);
+      font-weight: 600;
+      line-height: var(--font-section-title-line-height);
+    }
+
+    .page-home .alarm-summary__hint {
+      margin: 0 0 15px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .alarm-summary__total {
+      margin: 0 0 15px;
+      padding: 10px;
+      color: var(--color-error);
+      background: #fff7f6;
+      border: 1px solid #f7d8d5;
+      border-radius: var(--radius-sm);
+    }
+
+    .page-home .alarm-summary__total span,
+    .page-home .alarm-summary__levels dt {
+      display: block;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      font-weight: 400;
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .alarm-summary__total strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--color-error);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 28px;
+    }
+
+    .page-home .alarm-summary__levels {
+      display: grid;
+      gap: 9px;
+      margin: 0;
+    }
+
+    .page-home .alarm-summary__level {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .page-home .alarm-summary__levels dd {
+      margin: 0;
+      color: var(--color-text);
+      font-size: var(--font-caption-size);
+      font-weight: 600;
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .alarm-summary__level--high dd {
+      color: var(--color-error);
+    }
+
+    .page-home .alarm-summary__level--medium dd {
+      color: var(--color-warning);
+    }
+
+    .page-home .alarm-summary__level--low dd {
+      color: var(--color-success);
+    }
+
+    .page-home .alarm-summary__note {
+      margin: auto 0 0;
+      padding-top: 12px;
+      color: var(--color-text-secondary);
+      border-top: 1px solid var(--color-divider);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .alarm-map-stage {
+      position: relative;
+      min-width: 0;
+      min-height: 411px;
+      overflow: hidden;
+      background: #fcfefe;
+      border: 1px solid #eef4f3;
+      border-radius: var(--radius-md);
+    }
+
+    .page-home .alarm-map-stage .province-silhouette {
+      top: 24px;
+      height: 346px;
+      opacity: 0.7;
+    }
+
+    .page-home .alarm-map-caption {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 3;
+      color: var(--color-text-disabled);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .alarm-city {
+      position: absolute;
+      z-index: 4;
+      width: 86px;
+      padding: 5px 5px 4px;
+      cursor: pointer;
+      color: var(--color-text);
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 1px 3px rgba(31, 45, 45, 0.08);
+      font-size: var(--font-caption-size);
+      line-height: 18px;
+      text-align: left;
+      transform: translate(-50%, -50%);
+    }
+
+    .page-home .alarm-city:hover {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.1);
+    }
+
+    .page-home .alarm-city__name {
+      display: block;
+      margin-bottom: 3px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .page-home .alarm-city__levels {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+    }
+
+    .page-home .alarm-city__level {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      height: 18px;
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .page-home .alarm-city__level--high {
+      color: var(--color-error);
+      background: #fff0ef;
+    }
+
+    .page-home .alarm-city__level--medium {
+      color: #b66f09;
+      background: #fff7e8;
+    }
+
+    .page-home .alarm-city__level--low {
+      color: var(--color-success);
+      background: #edf8f5;
+    }
+
+    .page-home .alarm-city--nanping { top: 19%; left: 49%; }
+    .page-home .alarm-city--ningde { top: 28%; left: 76%; }
+    .page-home .alarm-city--sanming { top: 38%; left: 31%; }
+    .page-home .alarm-city--fuzhou { top: 50%; left: 61%; }
+    .page-home .alarm-city--putian { top: 62%; left: 77%; }
+    .page-home .alarm-city--quanzhou { top: 71%; left: 49%; }
+    .page-home .alarm-city--xiamen { top: 87%; left: 56%; }
+    .page-home .alarm-city--zhangzhou { top: 87%; left: 27%; }
+    .page-home .alarm-city--longyan { top: 63%; left: 15%; }
+
+    .page-home .alarm-map-legend {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+      padding: 7px 9px;
+      color: var(--color-text-secondary);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--font-caption-size);
+      line-height: 18px;
+    }
+
+    .page-home .alarm-map-legend__item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 中间页签：边界逻辑网络架构
+     * ---------------------------------------------------------------------
+     * 本视图以“省侧边界安全区 → 各地市边界节点”的逻辑连线表现纵密防火墙、
+     * 隔离装置的状态。它是逻辑架构，不表示真实物理坐标或真实链路走向。
+     */
+    .page-home .boundary-view {
+      min-height: 411px;
+    }
+
+    .page-home .boundary-overview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 46px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: #fbfdfd;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+
+    .page-home .boundary-overview__title {
+      margin: 0;
+      color: var(--color-text);
+      font-size: var(--font-body-size);
+      font-weight: 600;
+      line-height: var(--font-body-line-height);
+      white-space: nowrap;
+    }
+
+    .page-home .boundary-overview__metrics {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      min-width: 0;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .boundary-overview__metrics strong {
+      margin-left: 3px;
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    .page-home .boundary-overview__metrics .is-risk {
+      color: var(--color-error);
+    }
+
+    .page-home .boundary-network {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 28px;
+      min-height: 353px;
+    }
+
+    .page-home .boundary-province {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 14px 12px;
+      background: #f8fbfb;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+
+    .page-home .boundary-province::after {
+      position: absolute;
+      top: 50%;
+      right: -29px;
+      width: 28px;
+      height: 1px;
+      content: "";
+      background: var(--color-primary);
+    }
+
+    .page-home .boundary-province__zone {
+      display: grid;
+      gap: 3px;
+      padding: 9px;
+      color: var(--color-on-primary);
+      background: var(--color-primary);
+      border-radius: var(--radius-sm);
+    }
+
+    .page-home .boundary-province__zone strong {
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-line-height);
+    }
+
+    .page-home .boundary-province__zone span {
+      color: rgba(255, 255, 255, 0.82);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .boundary-province__device {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr);
+      gap: 7px;
+      align-items: center;
+      padding: 8px 7px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+    }
+
+    .page-home .boundary-province__device-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      color: var(--color-primary);
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .page-home .boundary-province__device strong,
+    .page-home .boundary-province__device span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .page-home .boundary-province__device strong {
+      color: var(--color-text);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .boundary-province__device span {
+      color: var(--color-success);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 16px;
+    }
+
+    .page-home .boundary-province__device--attention span {
+      color: var(--color-warning);
+    }
+
+    .page-home .boundary-cities {
+      position: relative;
+      min-width: 0;
+      padding-top: 26px;
+    }
+
+    .page-home .boundary-cities::before {
+      position: absolute;
+      top: 12px;
+      right: 8%;
+      left: 0;
+      height: 1px;
+      content: "";
+      background: #8bc8bd;
+    }
+
+    .page-home .boundary-cities__label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      padding-right: 8px;
+      color: var(--color-text-secondary);
+      background: var(--color-surface);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .boundary-city-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .page-home .boundary-city {
+      position: relative;
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+      min-height: 92px;
+      padding: 9px 8px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+    }
+
+    .page-home .boundary-city::before {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      width: 1px;
+      height: 14px;
+      content: "";
+      background: #8bc8bd;
+    }
+
+    .page-home .boundary-city__name {
+      overflow: hidden;
+      color: var(--color-text);
+      font-size: var(--font-caption-size);
+      font-weight: 600;
+      line-height: var(--font-caption-line-height);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .page-home .boundary-device-status {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 5px;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      line-height: 16px;
+    }
+
+    .page-home .boundary-device-status strong {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .page-home .boundary-device-status--normal strong {
+      color: var(--color-success);
+    }
+
+    .page-home .boundary-device-status--attention strong {
+      color: var(--color-warning);
+    }
+
+    .page-home .boundary-device-status--risk strong {
+      color: var(--color-error);
+    }
+
+    /* ---------------------------------------------------------------------
+     * 中间下方：本省综合信息
+     * --------------------------------------------------------------------- */
+    .page-home .province-summary-card {
+      min-height: 158px;
+    }
+
+    .page-home .province-summary-card .panel-card__body {
+      padding: 16px 18px;
+    }
+
+    .page-home .province-summary-list {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .page-home .province-summary-list__item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      column-gap: 8px;
+      align-items: center;
+      min-width: 0;
+      padding: 0 9px;
+    }
+
+    .page-home .province-summary-list__item:not(:last-child)::after {
+      position: absolute;
+      top: 24px;
+      right: 0;
+      width: 1px;
+      height: 46px;
+      content: "";
+      background: var(--color-divider);
+    }
+
+    .page-home .province-summary-list__icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      color: var(--color-primary);
+      font-size: 25px;
+      line-height: 1;
+    }
+
+    .page-home .province-summary-list__label {
+      overflow: hidden;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: 18px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .page-home .province-summary-list__value {
+      grid-column: 1 / -1;
+      margin-top: 8px;
+      color: var(--color-primary);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 24px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .page-home .province-summary-list__unit {
+      margin-left: 3px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      font-weight: 500;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 右侧：安全告警风险
+     * --------------------------------------------------------------------- */
+    .page-home .risk-card {
+      min-height: 299px;
+    }
+
+    .page-home .risk-overview {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin: 0 0 11px;
+      padding: 0 0 11px;
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .page-home .risk-overview__item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      gap: 3px;
+      padding: 0 4px;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      line-height: 18px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .page-home .risk-overview__item:not(:last-child)::after {
+      position: absolute;
+      top: 5px;
+      right: 0;
+      width: 1px;
+      height: 37px;
+      content: "";
+      background: var(--color-divider);
+    }
+
+    .page-home .risk-overview__item strong {
+      color: var(--color-text);
+      font-size: var(--font-number-size);
+      font-weight: 600;
+      line-height: var(--font-number-line-height);
+    }
+
+    .page-home .risk-overview__item--error strong {
+      color: var(--color-error);
+    }
+
+    .page-home .risk-overview__item--success strong {
+      color: var(--color-success);
+    }
+
+    .page-home .risk-overview__compare {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+      margin: -8px 0 10px;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      line-height: 18px;
+    }
+
+    .page-home .risk-overview__compare strong {
+      color: var(--color-error);
+      font-weight: 600;
+    }
+
+    .page-home .risk-list__title {
+      margin: 0 0 6px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      font-weight: 500;
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .risk-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .page-home .risk-list__item {
+      display: grid;
+      grid-template-columns: 95px minmax(0, 1fr) 83px;
+      align-items: center;
+      gap: 8px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-home .risk-list__item strong {
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 右侧：待处置事项
+     * --------------------------------------------------------------------- */
+    .page-home .pending-card {
+      min-height: 397px;
+    }
+
+    .page-home .pending-card .panel-card__body {
+      padding: 0;
+    }
+
+    .page-home .pending-table {
+      table-layout: fixed;
+    }
+
+    .page-home .pending-table th,
+    .page-home .pending-table td {
+      padding-right: 5px;
+      padding-left: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .page-home .pending-table th {
+      text-align: center;
+    }
+
+    .page-home .pending-table td {
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+      text-align: center;
+    }
+
+    .page-home .pending-table td:nth-child(4) {
+      text-align: left;
+    }
+
+    /*
+     * 首页不再按浏览器宽度切换为两栏或三栏。
+     * 外层的 1920 × 1080 固定画布会统一缩放整个页面，
+     * 因此这里始终保留上方 6 张指标卡、下方 3 栏仪表盘的设计稿布局。
+     */
+  </style>
+</head>
+
+<!--
+  根目录 index.html 是平台首页，不从属于任何一级或二级功能。
+  因此 data-page-id 固定为 home；公共导航不会把任一一级菜单错误标为“当前页面”。
+-->
+<body data-page-id="home">
+  <!--
+    固定画布的三层结构：
+    1. prototype-viewport：浏览器中真正可见且允许滚动的区域；
+    2. prototype-stage：根据当前缩放倍率占位，确保滚动条长度正确；
+    3. prototype-canvas：始终以 1920 × 1080 的逻辑尺寸排版首页。
+  -->
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <!-- 公共深青色顶部栏：由 shared/navigation-shell.js 填充。 -->
+        <header id="app-header"></header>
+
+        <main class="page-content page-home" aria-label="电力通信网网络安全监测平台首页">
+    <!-- ================================================================
+         一、顶部核心指标
+         ================================================================ -->
+    <section class="overview-metrics" aria-label="核心安全指标">
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">▦</span>
+        <div class="metric-card__main">
+          <div class="metric-card__label">纳管资产总数</div>
+          <div class="metric-card__value">28,365<span class="metric-card__unit">个</span></div>
+          <div class="metric-card__comparison">较昨日 <strong>+1.23% ↑</strong></div>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">◌</span>
+        <div class="metric-card__main">
+          <div class="metric-card__label">在线率</div>
+          <div class="metric-card__value">92.35%</div>
+          <div class="metric-card__comparison">较昨日 <strong>+2.41% ↑</strong></div>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-card__icon metric-card__icon--warning" aria-hidden="true">♧</span>
+        <div class="metric-card__main">
+          <div class="metric-card__label">未闭环告警</div>
+          <div class="metric-card__value metric-card__value--warning">1,285<span class="metric-card__unit">条</span></div>
+          <div class="metric-card__comparison">较昨日 <strong class="is-error">+18.65% ↑</strong></div>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-card__icon metric-card__icon--error" aria-hidden="true">!</span>
+        <div class="metric-card__main">
+          <div class="metric-card__label">高危风险</div>
+          <div class="metric-card__value metric-card__value--error">356<span class="metric-card__unit">个</span></div>
+          <div class="metric-card__comparison">较昨日 <strong class="is-error">+12.00% ↑</strong></div>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">◫</span>
+        <div class="metric-card__main">
+          <div class="metric-card__label">基线合规率</div>
+          <div class="metric-card__value">86.35%</div>
+          <div class="metric-card__comparison">较昨日 <strong>+3.27% ↑</strong></div>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">◇</span>
+        <div class="metric-card__main">
+          <div class="metric-card__label">边界防护覆盖率</div>
+          <div class="metric-card__value">89.21%</div>
+          <div class="metric-card__comparison">较昨日 <strong>+1.56% ↑</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================================================================
+         二、主体三栏信息区
+         ================================================================ -->
+    <section class="dashboard-layout" aria-label="福建通信网综合安全态势">
+      <!-- -------------------------- 左栏 --------------------------- -->
+      <div class="dashboard-column dashboard-column--left">
+        <section class="panel-card asset-card" aria-labelledby="asset-card-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="asset-card-title">资产运行状况</h2>
+
+            <!-- 这是一个真正的按钮；当前不跳转，只显示已预留说明。 -->
+            <button
+              class="text-button"
+              type="button"
+              data-demo-message="“资产运行状况”详情入口已预留。后续可跳转至资产管理或资产运行详情页面。"
+            >
+              更多 <span class="text-button__arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="panel-card__body">
+            <div class="asset-summary">
+              <div class="asset-summary__total">
+                <span>总资产</span>
+                <strong>28,365</strong>
+                <span>个</span>
+              </div>
+
+              <div class="asset-summary__status" aria-label="资产在线状态">
+                <div class="asset-summary__status-row">
+                  <span class="status-dot status-dot--success" aria-hidden="true"></span>
+                  <span>在线</span>
+                  <strong>23,186（81.71%）</strong>
+                </div>
+                <div class="asset-summary__status-row">
+                  <span class="status-dot status-dot--error" aria-hidden="true"></span>
+                  <span>离线</span>
+                  <strong>5,179（18.29%）</strong>
+                </div>
+              </div>
+            </div>
+
+            <ul class="asset-list" aria-label="资产类型统计">
+              <li class="asset-list__item">
+                <span class="asset-list__icon" aria-hidden="true">▤</span>
+                <span>传输单元</span>
+                <strong class="asset-list__count">8,256</strong>
+                <span class="asset-list__offline">1,244</span>
+              </li>
+              <li class="asset-list__item">
+                <span class="asset-list__icon" aria-hidden="true">⌁</span>
+                <span>网关单元</span>
+                <strong class="asset-list__count">6,128</strong>
+                <span class="asset-list__offline">872</span>
+              </li>
+              <li class="asset-list__item">
+                <span class="asset-list__icon" aria-hidden="true">▦</span>
+                <span>网管服务器</span>
+                <strong class="asset-list__count">1,032</strong>
+                <span class="asset-list__offline">156</span>
+              </li>
+              <li class="asset-list__item">
+                <span class="asset-list__icon" aria-hidden="true">▣</span>
+                <span>网络设备</span>
+                <strong class="asset-list__count">10,285</strong>
+                <span class="asset-list__offline">1,875</span>
+              </li>
+              <li class="asset-list__item">
+                <span class="asset-list__icon" aria-hidden="true">S</span>
+                <span>安防设备</span>
+                <strong class="asset-list__count">2,664</strong>
+                <span class="asset-list__offline">362</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel-card baseline-card" aria-labelledby="baseline-card-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="baseline-card-title">基线合规情况</h2>
+            <button
+              class="text-button"
+              type="button"
+              data-demo-message="“基线合规情况”详情入口已预留。后续可跳转至基线安全监测页面。"
+            >
+              更多 <span class="text-button__arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="panel-card__body">
+            <div class="baseline-overview">
+              <div class="compliance-donut" aria-label="合规率 86.35%">
+                <span class="compliance-donut__label">
+                  <strong>86.35%</strong>
+                  合规率
+                </span>
+              </div>
+
+              <div class="baseline-legend" aria-label="基线合规统计">
+                <div class="baseline-legend__row">
+                  <span class="status-dot status-dot--success" aria-hidden="true"></span>
+                  <span>合规</span>
+                  <strong>1,109（86.35%）</strong>
+                </div>
+                <div class="baseline-legend__row baseline-legend__row--error">
+                  <span class="status-dot status-dot--error" aria-hidden="true"></span>
+                  <span>不合规</span>
+                  <strong>176（13.65%）</strong>
+                </div>
+                <div class="baseline-legend__row baseline-legend__row--neutral">
+                  <span class="status-dot status-dot--neutral" aria-hidden="true"></span>
+                  <span>待处理</span>
+                  <strong>76</strong>
+                </div>
+              </div>
+            </div>
+
+            <ol class="baseline-top-list">
+              <li class="baseline-top-list__title">不合规 TOP3</li>
+              <li class="baseline-top-list__item">
+                <span class="rank-number">1</span>
+                <span>弱口令</span>
+                <strong>68</strong>
+              </li>
+              <li class="baseline-top-list__item">
+                <span class="rank-number">2</span>
+                <span>非必要端口开放</span>
+                <strong>54</strong>
+              </li>
+              <li class="baseline-top-list__item">
+                <span class="rank-number">3</span>
+                <span>SNMP版本不符合要求</span>
+                <strong>28</strong>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="panel-card boundary-card" aria-labelledby="boundary-card-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="boundary-card-title">边界防护状况</h2>
+            <button
+              class="text-button"
+              type="button"
+              data-demo-message="“边界防护状况”详情入口已预留。后续可跳转至边界或安全核查详情。"
+            >
+              更多 <span class="text-button__arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="panel-card__body">
+            <ul class="boundary-list" aria-label="边界防护覆盖指标">
+              <li class="boundary-list__item">
+                <span>纵向边界</span>
+                <span class="progress-track"><span class="progress-bar" style="width: 90%;"></span></span>
+                <strong>18 / 20</strong>
+              </li>
+              <li class="boundary-list__item">
+                <span>横向边界</span>
+                <span class="progress-track"><span class="progress-bar" style="width: 91.67%;"></span></span>
+                <strong>4 / 4</strong>
+              </li>
+              <li class="boundary-list__item">
+                <span>纵向加密认证</span>
+                <span class="progress-track"><span class="progress-bar" style="width: 90%;"></span></span>
+                <strong>18 / 20</strong>
+              </li>
+              <li class="boundary-list__item">
+                <span>防火墙</span>
+                <span class="progress-track"><span class="progress-bar" style="width: 85.42%;"></span></span>
+                <strong>82 / 96</strong>
+              </li>
+              <li class="boundary-list__item">
+                <span>单向隔离</span>
+                <span class="progress-track"><span class="progress-bar" style="width: 79.17%;"></span></span>
+                <strong>76 / 96</strong>
+              </li>
+              <li class="boundary-list__item">
+                <span>VPN远程隔离</span>
+                <span class="progress-track"><span class="progress-bar" style="width: 75%;"></span></span>
+                <strong>72 / 96</strong>
+              </li>
+            </ul>
+
+            <div class="boundary-warning">
+              <span class="boundary-warning__text"><span aria-hidden="true">⚠</span>2 个纵向边界存在异常</span>
+              <button
+                class="text-button"
+                type="button"
+                data-demo-message="异常边界详情入口已预留。后续可跳转至对应风险或处置页面。"
+              >
+                查看详情 <span class="text-button__arrow" aria-hidden="true">›</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- -------------------------- 中栏 --------------------------- -->
+      <div class="dashboard-column dashboard-column--center">
+        <section class="panel-card trend-card" aria-labelledby="trend-card-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="trend-card-title">福建电信通信网综合态势</h2>
+
+            <!--
+              三个页签对应三种实际内容视图：
+              1. 综合态势：原始福建通信网拓扑；
+              2. 告警：各地市高 / 中 / 低风险告警图层；
+              3. 边界：省侧到各地市的纵密防火墙、隔离装置逻辑架构。
+
+              “资产”“运行”不属于本卡片当前要表达的内容，已按需求删除。
+            -->
+            <div class="tab-list" role="tablist" aria-label="综合态势视图切换" data-trend-tabs>
+              <button
+                class="tab-button is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="trend-view-overview"
+                data-trend-target="overview"
+              >综合态势</button>
+              <button
+                class="tab-button"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="trend-view-alarm"
+                data-trend-target="alarm"
+                tabindex="-1"
+              >告警</button>
+              <button
+                class="tab-button"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="trend-view-boundary"
+                data-trend-target="boundary"
+                tabindex="-1"
+              >边界</button>
+            </div>
+          </div>
+
+          <div class="trend-card__body">
+            <!-- 视图一：综合态势（默认显示）。 -->
+            <div
+              class="trend-view trend-view--overview"
+              id="trend-view-overview"
+              role="tabpanel"
+              aria-label="福建通信网综合态势"
+              data-trend-view="overview"
+            >
+              <div class="topology-layout">
+              <aside class="city-summary" aria-label="福州市态势摘要">
+                <h3 class="city-summary__name">福州市</h3>
+
+                <dl class="city-summary__data">
+                  <div class="city-summary__data-row">
+                    <dt>重要节点</dt>
+                    <dd><strong>18 个</strong></dd>
+                  </div>
+                  <div class="city-summary__data-row">
+                    <dt>监测链路</dt>
+                    <dd><strong>56 条</strong></dd>
+                  </div>
+                  <div class="city-summary__data-row">
+                    <dt>检测事件</dt>
+                    <dd><strong>246 条</strong></dd>
+                  </div>
+                  <div class="city-summary__data-row">
+                    <dt>安全评分</dt>
+                    <dd><strong>88.35 分</strong></dd>
+                  </div>
+                </dl>
+
+                <div class="city-summary__divider" aria-hidden="true"></div>
+
+                <ul class="city-summary__state" aria-label="福州市风险状态">
+                  <li class="city-summary__state-item city-summary__state-item--error">
+                    <span class="status-dot status-dot--error" aria-hidden="true"></span>
+                    <span>告警</span>
+                    <strong>12 条</strong>
+                  </li>
+                  <li class="city-summary__state-item city-summary__state-item--warning">
+                    <span class="status-dot status-dot--warning" aria-hidden="true"></span>
+                    <span>风险</span>
+                    <strong>18 条</strong>
+                  </li>
+                  <li class="city-summary__state-item city-summary__state-item--warning">
+                    <span class="status-dot status-dot--warning" aria-hidden="true"></span>
+                    <span>关注</span>
+                    <strong>26 条</strong>
+                  </li>
+                </ul>
+
+                <button
+                  class="text-button city-summary__detail"
+                  type="button"
+                  data-demo-message="福州市详情入口已预留。后续可展示城市级资产、告警、链路和基线数据。"
+                >
+                  查看详情 <span class="text-button__arrow" aria-hidden="true">›</span>
+                </button>
+              </aside>
+
+              <section class="topology-stage" aria-label="福建省通信网拓扑示意图">
+                <span class="province-silhouette" aria-hidden="true"></span>
+                <span class="topology-caption">福建省网络拓扑示意</span>
+
+                <!-- 网络链路：绿色代表正常，橙色代表关注，红色代表风险，虚线代表备用/辅助链路。 -->
+                <span class="topology-link topology-link--normal link-nanping-ningde" aria-hidden="true"></span>
+                <span class="topology-link topology-link--normal link-nanping-sanming" aria-hidden="true"></span>
+                <span class="topology-link topology-link--attention link-sanming-ningde" aria-hidden="true"></span>
+                <span class="topology-link topology-link--attention link-sanming-fuzhou" aria-hidden="true"></span>
+                <span class="topology-link topology-link--normal link-ningde-fuzhou" aria-hidden="true"></span>
+                <span class="topology-link topology-link--normal link-fuzhou-putian" aria-hidden="true"></span>
+                <span class="topology-link topology-link--risk link-fuzhou-quanzhou" aria-hidden="true"></span>
+                <span class="topology-link topology-link--attention link-putian-quanzhou" aria-hidden="true"></span>
+                <span class="topology-link topology-link--risk link-quanzhou-xiamen" aria-hidden="true"></span>
+                <span class="topology-link topology-link--attention link-quanzhou-zhangzhou" aria-hidden="true"></span>
+                <span class="topology-link topology-link--risk link-zhangzhou-xiamen" aria-hidden="true"></span>
+                <span class="topology-link topology-link--dashed link-longyan-sanming" aria-hidden="true"></span>
+                <span class="topology-link topology-link--dashed link-longyan-quanzhou" aria-hidden="true"></span>
+                <span class="topology-link topology-link--dashed link-longyan-zhangzhou" aria-hidden="true"></span>
+
+                <!-- 城市节点：均设计成未来可跳转的按钮。 -->
+                <button class="topology-node node-nanping" type="button" data-demo-message="南平市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>南平市</span>
+                </button>
+                <button class="topology-node topology-node--attention node-ningde" type="button" data-demo-message="宁德市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>宁德市</span>
+                </button>
+                <button class="topology-node topology-node--attention node-sanming" type="button" data-demo-message="三明市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>三明市</span>
+                </button>
+                <button class="topology-node topology-node--risk node-fuzhou" type="button" data-demo-message="福州市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>福州市</span>
+                </button>
+                <button class="topology-node node-putian" type="button" data-demo-message="莆田市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>莆田市</span>
+                </button>
+                <button class="topology-node topology-node--attention node-quanzhou" type="button" data-demo-message="泉州市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>泉州市</span>
+                </button>
+                <button class="topology-node topology-node--risk node-xiamen" type="button" data-demo-message="厦门市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>厦门市</span>
+                </button>
+                <button class="topology-node topology-node--attention node-zhangzhou" type="button" data-demo-message="漳州市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>漳州市</span>
+                </button>
+                <button class="topology-node node-longyan" type="button" data-demo-message="龙岩市节点详情入口已预留。">
+                  <span class="topology-node__dot" aria-hidden="true"></span><span>龙岩市</span>
+                </button>
+
+                <div class="map-legend" aria-label="拓扑状态图例">
+                  <div class="map-legend__row"><span class="status-dot status-dot--success"></span><span>正常</span><strong>62</strong></div>
+                  <div class="map-legend__row"><span class="status-dot status-dot--warning"></span><span>关注</span><strong>38</strong></div>
+                  <div class="map-legend__row"><span class="status-dot status-dot--warning"></span><span>风险</span><strong>18</strong></div>
+                  <div class="map-legend__row"><span class="status-dot status-dot--error"></span><span>告警</span><strong>12</strong></div>
+                </div>
+
+                <div class="map-controls" aria-label="地图操作按钮">
+                  <button class="map-control-button" type="button" aria-label="放大地图" data-demo-message="地图放大功能已预留。">+</button>
+                  <button class="map-control-button" type="button" aria-label="缩小地图" data-demo-message="地图缩小功能已预留。">−</button>
+                  <button class="map-control-button" type="button" aria-label="全屏查看地图" data-demo-message="地图全屏查看功能已预留。">⛶</button>
+                </div>
+              </section>
+            </div>
+            </div>
+
+            <!--
+              视图二：告警图层。
+              每个地市卡片按“高 / 中 / 低”显示风险告警数量；数值为当前原型数据，
+              日后对接接口时可以由真实告警统计替换。
+            -->
+            <div
+              class="trend-view trend-view--alarm"
+              id="trend-view-alarm"
+              role="tabpanel"
+              aria-label="各地市高、中、低风险告警图层"
+              data-trend-view="alarm"
+              hidden
+            >
+              <div class="alarm-view-layout">
+                <aside class="alarm-summary" aria-label="全省告警图层摘要">
+                  <h3 class="alarm-summary__title">全省告警概览</h3>
+                  <p class="alarm-summary__hint">按未闭环风险告警统计</p>
+
+                  <p class="alarm-summary__total">
+                    <span>未闭环告警</span>
+                    <strong>1,285</strong>
+                  </p>
+
+                  <dl class="alarm-summary__levels">
+                    <div class="alarm-summary__level alarm-summary__level--high">
+                      <span class="status-dot status-dot--error" aria-hidden="true"></span>
+                      <dt>高风险</dt>
+                      <dd>356</dd>
+                    </div>
+                    <div class="alarm-summary__level alarm-summary__level--medium">
+                      <span class="status-dot status-dot--warning" aria-hidden="true"></span>
+                      <dt>中风险</dt>
+                      <dd>489</dd>
+                    </div>
+                    <div class="alarm-summary__level alarm-summary__level--low">
+                      <span class="status-dot status-dot--success" aria-hidden="true"></span>
+                      <dt>低风险</dt>
+                      <dd>440</dd>
+                    </div>
+                  </dl>
+
+                  <p class="alarm-summary__note">点击地市标记，可在后续版本进入该地市的告警详情。</p>
+                </aside>
+
+                <section class="alarm-map-stage" aria-label="福建省各地市风险告警图层">
+                  <span class="province-silhouette" aria-hidden="true"></span>
+                  <span class="alarm-map-caption">福建省地市告警图层</span>
+
+                  <button class="alarm-city alarm-city--nanping" type="button" data-demo-message="南平市告警详情入口已预留。">
+                    <span class="alarm-city__name">南平市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 22，中风险 32，低风险 31">
+                      <span class="alarm-city__level alarm-city__level--high">高22</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中32</span>
+                      <span class="alarm-city__level alarm-city__level--low">低31</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--ningde" type="button" data-demo-message="宁德市告警详情入口已预留。">
+                    <span class="alarm-city__name">宁德市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 27，中风险 38，低风险 32">
+                      <span class="alarm-city__level alarm-city__level--high">高27</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中38</span>
+                      <span class="alarm-city__level alarm-city__level--low">低32</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--sanming" type="button" data-demo-message="三明市告警详情入口已预留。">
+                    <span class="alarm-city__name">三明市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 25，中风险 40，低风险 38">
+                      <span class="alarm-city__level alarm-city__level--high">高25</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中40</span>
+                      <span class="alarm-city__level alarm-city__level--low">低38</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--fuzhou" type="button" data-demo-message="福州市告警详情入口已预留。">
+                    <span class="alarm-city__name">福州市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 76，中风险 86，低风险 68">
+                      <span class="alarm-city__level alarm-city__level--high">高76</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中86</span>
+                      <span class="alarm-city__level alarm-city__level--low">低68</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--putian" type="button" data-demo-message="莆田市告警详情入口已预留。">
+                    <span class="alarm-city__name">莆田市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 31，中风险 44，低风险 39">
+                      <span class="alarm-city__level alarm-city__level--high">高31</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中44</span>
+                      <span class="alarm-city__level alarm-city__level--low">低39</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--quanzhou" type="button" data-demo-message="泉州市告警详情入口已预留。">
+                    <span class="alarm-city__name">泉州市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 61，中风险 78，低风险 61">
+                      <span class="alarm-city__level alarm-city__level--high">高61</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中78</span>
+                      <span class="alarm-city__level alarm-city__level--low">低61</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--xiamen" type="button" data-demo-message="厦门市告警详情入口已预留。">
+                    <span class="alarm-city__name">厦门市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 52，中风险 65，低风险 57">
+                      <span class="alarm-city__level alarm-city__level--high">高52</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中65</span>
+                      <span class="alarm-city__level alarm-city__level--low">低57</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--zhangzhou" type="button" data-demo-message="漳州市告警详情入口已预留。">
+                    <span class="alarm-city__name">漳州市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 38，中风险 54，低风险 45">
+                      <span class="alarm-city__level alarm-city__level--high">高38</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中54</span>
+                      <span class="alarm-city__level alarm-city__level--low">低45</span>
+                    </span>
+                  </button>
+                  <button class="alarm-city alarm-city--longyan" type="button" data-demo-message="龙岩市告警详情入口已预留。">
+                    <span class="alarm-city__name">龙岩市</span>
+                    <span class="alarm-city__levels" aria-label="高风险 24，中风险 52，低风险 69">
+                      <span class="alarm-city__level alarm-city__level--high">高24</span>
+                      <span class="alarm-city__level alarm-city__level--medium">中52</span>
+                      <span class="alarm-city__level alarm-city__level--low">低69</span>
+                    </span>
+                  </button>
+
+                  <div class="alarm-map-legend" aria-label="风险等级图例">
+                    <span class="alarm-map-legend__item"><span class="status-dot status-dot--error"></span>高风险</span>
+                    <span class="alarm-map-legend__item"><span class="status-dot status-dot--warning"></span>中风险</span>
+                    <span class="alarm-map-legend__item"><span class="status-dot status-dot--success"></span>低风险</span>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!--
+              视图三：边界逻辑网络架构。
+              省侧边界安全区通过逻辑连线接入 9 个地市边界节点，每个节点显示两类设备状态：
+              纵密防火墙与隔离装置。
+            -->
+            <div
+              class="trend-view trend-view--boundary boundary-view"
+              id="trend-view-boundary"
+              role="tabpanel"
+              aria-label="省侧与各地市边界设备逻辑网络架构"
+              data-trend-view="boundary"
+              hidden
+            >
+              <div class="boundary-overview">
+                <p class="boundary-overview__title">省侧边界安全区 → 地市边界节点</p>
+                <div class="boundary-overview__metrics" aria-label="边界设备汇总">
+                  <span>纵密<strong>18 / 20 正常</strong></span>
+                  <span>隔离<strong>18 / 20 正常</strong></span>
+                  <span>异常<strong class="is-risk">2 个</strong></span>
+                </div>
+              </div>
+
+              <div class="boundary-network">
+                <section class="boundary-province" aria-label="省侧边界安全区">
+                  <div class="boundary-province__zone">
+                    <strong>省侧通信网</strong>
+                    <span>核心网管区 / 生产控制区</span>
+                  </div>
+                  <div class="boundary-province__device">
+                    <span class="boundary-province__device-icon" aria-hidden="true">▥</span>
+                    <div><strong>纵密防火墙</strong><span>正常 · 2 / 2</span></div>
+                  </div>
+                  <div class="boundary-province__device boundary-province__device--attention">
+                    <span class="boundary-province__device-icon" aria-hidden="true">◇</span>
+                    <div><strong>隔离装置</strong><span>关注 · 2 / 2</span></div>
+                  </div>
+                </section>
+
+                <section class="boundary-cities" aria-label="各地市边界设备状态">
+                  <span class="boundary-cities__label">接入地市边界节点</span>
+                  <div class="boundary-city-grid">
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">南平市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>隔离装置</span><strong>正常</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">宁德市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--attention"><span class="status-dot status-dot--warning"></span><span>隔离装置</span><strong>关注</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">三明市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>隔离装置</span><strong>正常</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">福州市</strong>
+                      <span class="boundary-device-status boundary-device-status--risk"><span class="status-dot status-dot--error"></span><span>纵密防火墙</span><strong>异常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>隔离装置</span><strong>正常</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">莆田市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>隔离装置</span><strong>正常</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">泉州市</strong>
+                      <span class="boundary-device-status boundary-device-status--attention"><span class="status-dot status-dot--warning"></span><span>纵密防火墙</span><strong>关注</strong></span>
+                      <span class="boundary-device-status boundary-device-status--risk"><span class="status-dot status-dot--error"></span><span>隔离装置</span><strong>异常</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">厦门市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>隔离装置</span><strong>正常</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">漳州市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--attention"><span class="status-dot status-dot--warning"></span><span>隔离装置</span><strong>关注</strong></span>
+                    </article>
+                    <article class="boundary-city">
+                      <strong class="boundary-city__name">龙岩市</strong>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>纵密防火墙</span><strong>正常</strong></span>
+                      <span class="boundary-device-status boundary-device-status--normal"><span class="status-dot status-dot--success"></span><span>隔离装置</span><strong>正常</strong></span>
+                    </article>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card province-summary-card" aria-labelledby="province-summary-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="province-summary-title">本省综合信息</h2>
+          </div>
+
+          <div class="panel-card__body">
+            <ul class="province-summary-list" aria-label="福建省综合信息统计">
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">⌂</span>
+                <span class="province-summary-list__label">接入地市</span>
+                <strong class="province-summary-list__value">9<span class="province-summary-list__unit">个</span></strong>
+              </li>
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">▦</span>
+                <span class="province-summary-list__label">网管系统</span>
+                <strong class="province-summary-list__value">128<span class="province-summary-list__unit">个</span></strong>
+              </li>
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">▣</span>
+                <span class="province-summary-list__label">网关单元</span>
+                <strong class="province-summary-list__value">356<span class="province-summary-list__unit">个</span></strong>
+              </li>
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">⌘</span>
+                <span class="province-summary-list__label">网管市节点</span>
+                <strong class="province-summary-list__value">89<span class="province-summary-list__unit">个</span></strong>
+              </li>
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">◉</span>
+                <span class="province-summary-list__label">安防设备</span>
+                <strong class="province-summary-list__value">5,653<span class="province-summary-list__unit">台</span></strong>
+              </li>
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">▤</span>
+                <span class="province-summary-list__label">纵向防护率</span>
+                <strong class="province-summary-list__value">89.21<span class="province-summary-list__unit">%</span></strong>
+              </li>
+              <li class="province-summary-list__item">
+                <span class="province-summary-list__icon" aria-hidden="true">◇</span>
+                <span class="province-summary-list__label">综合安全评分</span>
+                <strong class="province-summary-list__value">86.35<span class="province-summary-list__unit">分</span></strong>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <!-- -------------------------- 右栏 --------------------------- -->
+      <div class="dashboard-column dashboard-column--right">
+        <section class="panel-card risk-card" aria-labelledby="risk-card-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="risk-card-title">安全告警风险</h2>
+            <button
+              class="text-button"
+              type="button"
+              data-demo-message="“安全告警风险”详情入口已预留。后续可跳转至告警监视或风险处置页面。"
+            >
+              更多 <span class="text-button__arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="panel-card__body">
+            <div class="risk-overview" aria-label="告警风险汇总">
+              <div class="risk-overview__item">
+                <span>当前未闭环</span>
+                <strong>1,285</strong>
+              </div>
+              <div class="risk-overview__item risk-overview__item--error">
+                <span>高危风险</span>
+                <strong>356</strong>
+              </div>
+              <div class="risk-overview__item risk-overview__item--success">
+                <span>中危风险</span>
+                <strong>489</strong>
+              </div>
+              <div class="risk-overview__item risk-overview__item--success">
+                <span>低危风险</span>
+                <strong>440</strong>
+              </div>
+              <div class="risk-overview__item risk-overview__item--error">
+                <span>今日新增</span>
+                <strong>356</strong>
+              </div>
+            </div>
+
+            <div class="risk-overview__compare">较昨日 <strong>+9.65% ↑</strong></div>
+
+            <p class="risk-list__title">风险来源分布（当前未闭环 TOP6）</p>
+            <ul class="risk-list" aria-label="风险来源分布">
+              <li class="risk-list__item">
+                <span>边界防护异常</span>
+                <span class="progress-track"><span class="progress-bar progress-bar--error" style="width: 100%;"></span></span>
+                <strong>326</strong>
+              </li>
+              <li class="risk-list__item">
+                <span>基线不合规</span>
+                <span class="progress-track"><span class="progress-bar progress-bar--error" style="width: 79.75%;"></span></span>
+                <strong>260</strong>
+              </li>
+              <li class="risk-list__item">
+                <span>异常登录 / 访问</span>
+                <span class="progress-track"><span class="progress-bar progress-bar--warning" style="width: 65.95%;"></span></span>
+                <strong>215</strong>
+              </li>
+              <li class="risk-list__item">
+                <span>网络攻击</span>
+                <span class="progress-track"><span class="progress-bar progress-bar--success" style="width: 49.69%;"></span></span>
+                <strong>162</strong>
+              </li>
+              <li class="risk-list__item">
+                <span>恶意代码</span>
+                <span class="progress-track"><span class="progress-bar progress-bar--success" style="width: 36.20%;"></span></span>
+                <strong>118</strong>
+              </li>
+              <li class="risk-list__item">
+                <span>运行异常</span>
+                <span class="progress-track"><span class="progress-bar progress-bar--info" style="width: 23.01%;"></span></span>
+                <strong>75</strong>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel-card pending-card" aria-labelledby="pending-card-title">
+          <div class="panel-card__header">
+            <h2 class="panel-card__title" id="pending-card-title">待处置事项</h2>
+            <button
+              class="text-button"
+              type="button"
+              data-demo-message="“待处置事项”详情入口已预留。后续可跳转至安全处置或工单页面。"
+            >
+              更多 <span class="text-button__arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="panel-card__body">
+            <table class="data-table pending-table" aria-label="待处置事项列表">
+              <caption class="visually-hidden">待处置事项</caption>
+              <colgroup>
+                <col style="width: 26%;">
+                <col style="width: 11%;">
+                <col style="width: 17%;">
+                <col style="width: 21%;">
+                <col style="width: 12%;">
+                <col style="width: 13%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">时间</th>
+                  <th scope="col">地市</th>
+                  <th scope="col">对象</th>
+                  <th scope="col">问题</th>
+                  <th scope="col">等级</th>
+                  <th scope="col">状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>05-20 14:21:18</td>
+                  <td>福州</td>
+                  <td>纵线装置</td>
+                  <td>隧道异常</td>
+                  <td><span class="status-tag status-tag--danger">高危</span></td>
+                  <td><span class="status-tag status-tag--danger">待处理</span></td>
+                </tr>
+                <tr>
+                  <td>05-20 14:20:47</td>
+                  <td>厦门</td>
+                  <td>网管服务器</td>
+                  <td>基线偏高</td>
+                  <td><span class="status-tag status-tag--warning">中危</span></td>
+                  <td><span class="status-tag status-tag--info">处理中</span></td>
+                </tr>
+                <tr>
+                  <td>05-20 14:19:12</td>
+                  <td>泉州</td>
+                  <td>网关单元</td>
+                  <td>异常登录</td>
+                  <td><span class="status-tag status-tag--warning">中危</span></td>
+                  <td><span class="status-tag status-tag--danger">待处理</span></td>
+                </tr>
+                <tr>
+                  <td>05-20 14:18:35</td>
+                  <td>漳州</td>
+                  <td>防火墙</td>
+                  <td>策略变更</td>
+                  <td><span class="status-tag status-tag--warning">中危</span></td>
+                  <td><span class="status-tag status-tag--success">待核实</span></td>
+                </tr>
+                <tr>
+                  <td>05-20 14:18:11</td>
+                  <td>宁德</td>
+                  <td>接入交换机</td>
+                  <td>端口异常</td>
+                  <td><span class="status-tag status-tag--warning">中危</span></td>
+                  <td><span class="status-tag status-tag--info">处理中</span></td>
+                </tr>
+                <tr>
+                  <td>05-20 14:17:46</td>
+                  <td>龙岩</td>
+                  <td>网管服务器</td>
+                  <td>基线偏高</td>
+                  <td><span class="status-tag status-tag--success">低危</span></td>
+                  <td><span class="status-tag status-tag--success">待核实</span></td>
+                </tr>
+                <tr>
+                  <td>05-20 14:16:20</td>
+                  <td>莆田</td>
+                  <td>网关单元</td>
+                  <td>运行异常</td>
+                  <td><span class="status-tag status-tag--success">低危</span></td>
+                  <td><span class="status-tag status-tag--danger">待处理</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    公共导航脚本：
+    - 生成顶部一级菜单和“点击一级菜单后出现”的二级功能下拉框；
+    - 处理“待生成页面”和“未来按钮”的说明提示。
+
+    首页“综合态势 / 告警 / 边界”的实际内容切换是本页专有功能，
+    由紧随其后的内联脚本处理，不放入公共导航脚本。
+
+    这里故意使用传统 defer 脚本，而不是模块脚本：
+    用户直接双击打开 index.html（file://）时，传统脚本可以正常读取同项目的公共导航文件。
+    两个 defer 脚本会按书写顺序执行，所以配置会先于导航壳加载。
+  -->
+  <script defer src="shared/navigation.config.js"></script>
+  <script defer src="shared/navigation-shell.js"></script>
+
+  <script>
+    /*
+     * =====================================================================
+     * 固定 1920 × 1080 画布的统一缩放
+     * =====================================================================
+     * 设计稿尺寸永远是 1920 × 1080；浏览器窗口变化时，只改变整个
+     * 画布的缩放倍率，不改变卡片、导航和栅格的布局规则。
+     *
+     * 计算公式：
+     *   可完整放入窗口的倍率 = min(窗口宽 / 1920, 窗口高 / 1080)
+     *   实际倍率           = max(0.68, 可完整放入窗口的倍率)
+     *
+     * 因此：
+     * - 窗口较大时，页面等比例放大；
+     * - 窗口缩小时，页面等比例缩小；
+     * - 缩到 0.68 后停止继续缩小，较小窗口通过滚动条查看剩余区域。
+     * =====================================================================
+     */
+    (function () {
+      const DESIGN_WIDTH = 1920;
+      const DESIGN_HEIGHT = 1080;
+      const MIN_SCALE = 0.68;
+
+      function updatePrototypeScale() {
+        const viewport = document.getElementById("prototype-viewport");
+        const stage = document.getElementById("prototype-stage");
+        const canvas = document.getElementById("prototype-canvas");
+
+        /* 如果未来某个页面没有采用这套外层结构，安静退出而不是报错。 */
+        if (!viewport || !stage || !canvas) {
+          return;
+        }
+
+        const availableWidth = viewport.clientWidth;
+        const availableHeight = viewport.clientHeight;
+        const scaleToFit = Math.min(
+          availableWidth / DESIGN_WIDTH,
+          availableHeight / DESIGN_HEIGHT
+        );
+        const scale = Math.max(MIN_SCALE, scaleToFit);
+        const stageWidth = DESIGN_WIDTH * scale;
+        const stageHeight = DESIGN_HEIGHT * scale;
+
+        /*
+         * transform 本身不会改变文档占位尺寸，所以由 stage 显式承担
+         * 缩放后的宽高；这样低于 0.68 阈值时，viewport 才能得到正确的滚动范围。
+         */
+        stage.style.width = stageWidth + "px";
+        stage.style.height = stageHeight + "px";
+        canvas.style.transform = "scale(" + scale + ")";
+
+        /* 画布能完整放入窗口时居中；无法完整放入时从左上角开始，便于滚动查看。 */
+        stage.style.marginLeft = Math.max(0, (availableWidth - stageWidth) / 2) + "px";
+        stage.style.marginTop = Math.max(0, (availableHeight - stageHeight) / 2) + "px";
+      }
+
+      /* 导航壳由 defer 脚本生成，等 DOM 完整后首次测量可包含顶部公共导航。 */
+      document.addEventListener("DOMContentLoaded", function () {
+        updatePrototypeScale();
+        window.requestAnimationFrame(updatePrototypeScale);
+      });
+
+      /* 拖动浏览器窗口或调整全屏状态时，重新计算统一缩放倍率。 */
+      window.addEventListener("resize", updatePrototypeScale);
+
+      /* 字体、图片等延后资源加载完成后再补一次，避免首次测量过早。 */
+      window.addEventListener("load", updatePrototypeScale);
+    }());
+  </script>
+
+  <script>
+    /*
+     * =====================================================================
+     * 首页专有交互：综合态势卡片的三种内容视图
+     * =====================================================================
+     * 这段代码故意留在 index.html 中，而不是 shared/navigation-shell.js：
+     * 它只服务首页的“综合态势 / 告警 / 边界”卡片，未来其他二级页面不应被迫加载它。
+     *
+     * 工作方式：
+     * 1. 点击页签后，先更新页签的选中状态；
+     * 2. 再通过 hidden 属性隐藏非当前视图；
+     * 3. 综合态势、告警图层、边界逻辑网络架构因此会真正互相切换；
+     * 4. 同时支持左右方向键、Home、End 键切换，方便键盘操作。
+     * =====================================================================
+     */
+    document.addEventListener("DOMContentLoaded", function () {
+      const tabList = document.querySelector("[data-trend-tabs]");
+      const tabs = tabList ? Array.from(tabList.querySelectorAll("[data-trend-target]")) : [];
+      const views = Array.from(document.querySelectorAll("[data-trend-view]"));
+
+      /* 若未来有人复制首页但删掉了这张卡片，直接结束，不让页面报错。 */
+      if (!tabList || tabs.length === 0 || views.length === 0) {
+        return;
+      }
+
+      /*
+       * 只维护一个“当前视图”：
+       * - tab 的 is-active 类控制深青绿色选中外观；
+       * - aria-selected 让辅助技术知道哪个页签已选中；
+       * - hidden 决定实际显示哪一段内容。
+       */
+      function activateTrendView(target, shouldFocus) {
+        const targetIndex = tabs.findIndex(function (tab) {
+          return tab.dataset.trendTarget === target;
+        });
+
+        /* 未找到对应页签时不作任何修改，避免意外隐藏全部内容。 */
+        if (targetIndex === -1) {
+          return;
+        }
+
+        tabs.forEach(function (tab, index) {
+          const isActive = index === targetIndex;
+          tab.classList.toggle("is-active", isActive);
+          tab.setAttribute("aria-selected", String(isActive));
+          tab.tabIndex = isActive ? 0 : -1;
+        });
+
+        views.forEach(function (view) {
+          view.hidden = view.dataset.trendView !== target;
+        });
+
+        if (shouldFocus) {
+          tabs[targetIndex].focus();
+        }
+      }
+
+      tabList.addEventListener("click", function (event) {
+        const tab = event.target.closest("[data-trend-target]");
+        if (tab) {
+          activateTrendView(tab.dataset.trendTarget, false);
+        }
+      });
+
+      tabList.addEventListener("keydown", function (event) {
+        const currentTab = event.target.closest("[data-trend-target]");
+        const currentIndex = tabs.indexOf(currentTab);
+
+        if (currentIndex === -1) {
+          return;
+        }
+
+        let nextIndex = currentIndex;
+
+        if (event.key === "ArrowRight") {
+          nextIndex = (currentIndex + 1) % tabs.length;
+        } else if (event.key === "ArrowLeft") {
+          nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = tabs.length - 1;
+        } else {
+          return;
+        }
+
+        event.preventDefault();
+        activateTrendView(tabs[nextIndex].dataset.trendTarget, true);
+      });
+    });
+  </script>
+</body>
+</html>

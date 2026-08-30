@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>安全全景监测 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../styles/common.css">
+  <style>
+    .page-security-overview {
+      min-width: 0;
+      padding-top: 24px;
+    }
+
+    .page-security-overview .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .page-security-overview .page-heading__title {
+      margin: 0;
+      color: var(--color-text);
+      font-size: var(--font-page-title-size);
+      font-weight: 600;
+      line-height: var(--font-page-title-line-height);
+    }
+
+    .page-security-overview .breadcrumb {
+      margin-top: 4px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-caption-size);
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-security-overview .breadcrumb a:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .page-security-overview .page-heading__description {
+      max-width: 520px;
+      margin: 0;
+      color: var(--color-text-secondary);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-line-height);
+      text-align: right;
+    }
+
+    .page-security-overview .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-card-gap);
+    }
+
+    .page-security-overview .overview-card {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      align-items: start;
+      min-height: 166px;
+      padding: 20px;
+      color: var(--color-text);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      text-align: left;
+    }
+
+    .page-security-overview a.overview-card {
+      cursor: pointer;
+    }
+
+    .page-security-overview a.overview-card:hover {
+      border-color: var(--color-primary);
+      background: #f7fbfa;
+    }
+
+    .page-security-overview .overview-card__icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      color: var(--color-primary);
+      background: #edf7f5;
+      border-radius: var(--radius-md);
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .page-security-overview .overview-card__content {
+      min-width: 0;
+    }
+
+    .page-security-overview .overview-card__title {
+      display: block;
+      margin: 0;
+      color: var(--color-text);
+      font-size: var(--font-section-title-size);
+      font-weight: 600;
+      line-height: var(--font-section-title-line-height);
+    }
+
+    .page-security-overview .overview-card__description {
+      display: block;
+      margin-top: 8px;
+      color: var(--color-text-secondary);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-line-height);
+    }
+
+    .page-security-overview .overview-card__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 14px;
+      color: var(--color-success);
+      font-size: var(--font-caption-size);
+      font-weight: 500;
+      line-height: var(--font-caption-line-height);
+    }
+
+    .page-security-overview .overview-card--pending {
+      cursor: pointer;
+    }
+
+    .page-security-overview .overview-card--pending:hover {
+      border-color: var(--color-primary);
+      background: #f7fbfa;
+    }
+
+    .page-security-overview .overview-card--pending .overview-card__status {
+      color: var(--color-text-secondary);
+    }
+  </style>
+</head>
+<body data-page-id="security-overview.home">
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <header id="app-header"></header>
+        <main class="page-content page-security-overview" aria-label="安全全景监测总览">
+          <div class="page-heading">
+            <div>
+              <h2 class="page-heading__title">安全全景监测</h2>
+              <nav class="breadcrumb" aria-label="面包屑导航"><a href="../../index.html">首页</a><span aria-hidden="true"> / </span><strong aria-current="page">安全全景监测</strong></nav>
+            </div>
+            <p class="page-heading__description">选择二级功能，进入电力通信网的网络架构、基线、运行、运维、攻击和告警监测页面。</p>
+          </div>
+
+          <section class="overview-grid" aria-label="安全全景监测二级功能">
+            <a class="overview-card" href="network-architecture/network-architecture-security-monitoring.html">
+              <span class="overview-card__icon" aria-hidden="true">▦</span>
+              <span class="overview-card__content">
+                <strong class="overview-card__title">网络架构安全监测</strong>
+                <span class="overview-card__description">查看网关网、传输网拓扑，点击设备查看关键运行与告警信息。</span>
+                <span class="overview-card__status"><span class="status-dot status-dot--success"></span>已开放</span>
+              </span>
+            </a>
+            <button class="overview-card overview-card--pending" type="button" data-demo-message="“基线安全监测”页面正在建设中。">
+              <span class="overview-card__icon" aria-hidden="true">▤</span><span class="overview-card__content"><strong class="overview-card__title">基线安全监测</strong><span class="overview-card__description">查看设备配置基线、核查结果与整改状态。</span><span class="overview-card__status">待生成</span></span>
+            </button>
+            <button class="overview-card overview-card--pending" type="button" data-demo-message="“运行安全监测”页面正在建设中。">
+              <span class="overview-card__icon" aria-hidden="true">◔</span><span class="overview-card__content"><strong class="overview-card__title">运行安全监测</strong><span class="overview-card__description">查看设备运行状态、链路质量和异常运行事件。</span><span class="overview-card__status">待生成</span></span>
+            </button>
+            <button class="overview-card overview-card--pending" type="button" data-demo-message="“运维管理安全监测”页面正在建设中。">
+              <span class="overview-card__icon" aria-hidden="true">▧</span><span class="overview-card__content"><strong class="overview-card__title">运维管理安全监测</strong><span class="overview-card__description">查看运维操作、账号权限和过程异常信息。</span><span class="overview-card__status">待生成</span></span>
+            </button>
+            <button class="overview-card overview-card--pending" type="button" data-demo-message="“网络攻击监测”页面正在建设中。">
+              <span class="overview-card__icon" aria-hidden="true">◇</span><span class="overview-card__content"><strong class="overview-card__title">网络攻击监测</strong><span class="overview-card__description">查看攻击事件、风险源和处置进展。</span><span class="overview-card__status">待生成</span></span>
+            </button>
+            <button class="overview-card overview-card--pending" type="button" data-demo-message="“告警监视”页面正在建设中。">
+              <span class="overview-card__icon" aria-hidden="true">♧</span><span class="overview-card__content"><strong class="overview-card__title">告警监视</strong><span class="overview-card__description">查看当前告警、处置状态和告警闭环情况。</span><span class="overview-card__status">待生成</span></span>
+            </button>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../shared/navigation.config.js"></script>
+  <script defer src="../../shared/navigation-shell.js"></script>
+  <script>
+    (function () {
+      const DESIGN_WIDTH = 1920;
+      const DESIGN_HEIGHT = 1080;
+      const MIN_SCALE = 0.68;
+      function updatePrototypeScale() {
+        const viewport = document.getElementById("prototype-viewport");
+        const stage = document.getElementById("prototype-stage");
+        const canvas = document.getElementById("prototype-canvas");
+        if (!viewport || !stage || !canvas) return;
+        const scale = Math.max(MIN_SCALE, Math.min(viewport.clientWidth / DESIGN_WIDTH, viewport.clientHeight / DESIGN_HEIGHT));
+        const stageWidth = DESIGN_WIDTH * scale;
+        const stageHeight = DESIGN_HEIGHT * scale;
+        stage.style.width = stageWidth + "px";
+        stage.style.height = stageHeight + "px";
+        canvas.style.transform = "scale(" + scale + ")";
+        stage.style.marginLeft = Math.max(0, (viewport.clientWidth - stageWidth) / 2) + "px";
+        stage.style.marginTop = Math.max(0, (viewport.clientHeight - stageHeight) / 2) + "px";
+      }
+      document.addEventListener("DOMContentLoaded", updatePrototypeScale);
+      window.addEventListener("resize", updatePrototypeScale);
+      window.addEventListener("load", updatePrototypeScale);
+    }());
+  </script>
+</body>
+</html>
