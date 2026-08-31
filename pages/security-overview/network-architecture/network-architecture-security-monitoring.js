@@ -36,6 +36,10 @@
       name: name,
       type: type,
       status: status,
+      role: config.role || "city",
+      mapX: config.mapX,
+      mapY: config.mapY,
+      countInMetrics: config.countInMetrics !== false,
       gatewayCount: config.gatewayCount === undefined ? 1 : config.gatewayCount,
       encryptionCount: config.encryptionCount === undefined ? 1 : config.encryptionCount,
       routerCount: config.routerCount === undefined ? 1 : config.routerCount,
@@ -47,26 +51,58 @@
   }
 
   /*
-   * 原型数据以“空间资源 / 部署位置”数组为入口动态生成卡片。
-   * 接入真实系统时替换 architectureUnits 即可，不需要改卡片 DOM 结构。
+   * 总览以“主服—备服—网管网—9 个地市”为统一架构骨架。
+   * 网管网是可查看详细拓扑的承载网络节点，但不计入“部署位置”统计。
    */
   const architectureUnits = [
-    createUnit("fujian-province", "福建省侧", "省侧 / 主站", "normal", {
+    createUnit("master-service", "主服", "省侧 / 主调", "normal", {
+      role: "master",
+      mapX: 19.9,
+      mapY: 17.1,
       gatewayCount: 2,
-      encryptionCount: 4,
+      encryptionCount: 2,
       routerCount: 2,
-      issue: "主备出口关键设备、部署位置及上下游关系均符合检查规则",
-      deviceCount: 18,
-      onlineCount: 18,
+      issue: "省侧主调出口防护路径完整，主服节点架构正常",
+      deviceCount: 16,
+      onlineCount: 16,
       alarmCount: 1
     }),
+    createUnit("backup-service", "备服", "省侧 / 备调", "risk", {
+      role: "backup",
+      mapX: 80.1,
+      mapY: 17.1,
+      gatewayCount: 2,
+      encryptionCount: 1,
+      routerCount: 2,
+      issue: "省侧备调出口满足必要要求，但纵向加密装置未形成双机冗余",
+      deviceCount: 13,
+      onlineCount: 13,
+      alarmCount: 1
+    }),
+    createUnit("management-network", "网管网", "承载网络", "normal", {
+      role: "network",
+      mapX: 49.7,
+      mapY: 47,
+      countInMetrics: false,
+      gatewayCount: 0,
+      encryptionCount: 0,
+      routerCount: 8,
+      issue: "省侧主备节点与 9 个地市通过网管网形成双向承载关系",
+      deviceCount: 20,
+      onlineCount: 20,
+      alarmCount: 2
+    }),
     createUnit("fuzhou", "福州", "地市", "normal", {
+      mapX: 7.6,
+      mapY: 83.1,
       gatewayCount: 2,
       encryptionCount: 2,
       routerCount: 2,
       deviceCount: 14
     }),
     createUnit("xiamen", "厦门", "地市", "risk", {
+      mapX: 18.8,
+      mapY: 83.1,
       gatewayCount: 2,
       encryptionCount: 1,
       routerCount: 2,
@@ -74,77 +110,59 @@
       deviceCount: 12,
       alarmCount: 1
     }),
+    createUnit("zhangzhou", "漳州", "地市", "normal", {
+      mapX: 29.1,
+      mapY: 83.1,
+      gatewayCount: 2,
+      encryptionCount: 2,
+      routerCount: 2,
+      deviceCount: 13
+    }),
     createUnit("quanzhou", "泉州", "地市", "noncompliant", {
+      mapX: 39.4,
+      mapY: 83.1,
       encryptionCount: 0,
       issue: "地市网管网出口未检测到纵向加密认证装置",
       deviceCount: 11,
       onlineCount: 10,
       alarmCount: 3
     }),
-    createUnit("zhangzhou", "漳州", "地市", "normal", {
-      gatewayCount: 2,
-      encryptionCount: 2,
-      routerCount: 2,
-      deviceCount: 13
-    }),
-    createUnit("putian", "莆田", "地市", "normal", {
-      encryptionCount: 2,
-      routerCount: 2,
-      deviceCount: 10
-    }),
     createUnit("sanming", "三明", "地市", "normal", {
+      mapX: 49.8,
+      mapY: 83.1,
       gatewayCount: 2,
       encryptionCount: 2,
       routerCount: 2,
       deviceCount: 12,
       alarmCount: 1
     }),
+    createUnit("putian", "莆田", "地市", "normal", {
+      mapX: 60.1,
+      mapY: 83.1,
+      encryptionCount: 2,
+      routerCount: 2,
+      deviceCount: 10
+    }),
     createUnit("nanping", "南平", "地市", "normal", {
+      mapX: 70.4,
+      mapY: 83.1,
       encryptionCount: 2,
       routerCount: 2,
       deviceCount: 9
     }),
     createUnit("longyan", "龙岩", "地市", "normal", {
+      mapX: 80.8,
+      mapY: 83.1,
       encryptionCount: 2,
       routerCount: 2,
       deviceCount: 9
     }),
     createUnit("ningde", "宁德", "地市", "normal", {
+      mapX: 92,
+      mapY: 83.1,
       encryptionCount: 2,
       routerCount: 2,
       deviceCount: 9
-    }),
-    createUnit("fuzhou-backup", "福州备调", "独立站点", "risk", {
-      issue: "备用出口关键设备未形成双机冗余，存在单点故障风险",
-      deviceCount: 8
-    }),
-    createUnit("fuqing-site", "福清站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 7
-    }),
-    createUnit("jinjiang-site", "晋江站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 7
-    }),
-    createUnit("shishi-site", "石狮站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 6
-    }),
-    createUnit("zhangzhou-west", "漳州西站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 6
-    }),
-    createUnit("putian-east", "莆田东站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 6
-    }),
-    createUnit("sanming-north", "三明北站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 6
-    }),
-    createUnit("nanping-substation", "南平变电站", "独立站点", "normal", {
-      issue: "必要设备存在且部署位置、连接关系符合检查规则",
-      deviceCount: 6
     })
   ];
 
@@ -274,14 +292,70 @@
     }
   };
 
+  const networkRouterLayout = {
+    cores: [
+      { id: "network-core-a", name: "省级核心路由器-A", label: "核心路由器 A", x: 38, y: 13, ip: "10.60.0.1" },
+      { id: "network-core-b", name: "省级核心路由器-B", label: "核心路由器 B", x: 62, y: 13, ip: "10.60.0.2" }
+    ],
+    sites: [
+      { id: "fuzhou", name: "福州", x: 17, y: 40 },
+      { id: "xiamen", name: "厦门", x: 50, y: 40 },
+      { id: "zhangzhou", name: "漳州", x: 83, y: 40 },
+      { id: "quanzhou", name: "泉州", x: 17, y: 64 },
+      { id: "sanming", name: "三明", x: 50, y: 64 },
+      { id: "putian", name: "莆田", x: 83, y: 64 },
+      { id: "nanping", name: "南平", x: 17, y: 88 },
+      { id: "longyan", name: "龙岩", x: 50, y: 88 },
+      { id: "ningde", name: "宁德", x: 83, y: 88 }
+    ]
+  };
+
+  function registerNetworkRouter(id, name, ip, alarmCount) {
+    deviceCatalog[id] = {
+      icon: "路",
+      name: name,
+      type: "网管网路由器",
+      category: "network",
+      ip: ip,
+      vendor: "华为",
+      model: "NetEngine 8000 F8（原型）",
+      status: alarmCount > 0 ? "告警" : "在线",
+      statusTone: alarmCount > 0 ? "warning" : "success",
+      uptime: "286 天 12:36:18",
+      cpu: alarmCount > 0 ? "58%" : "34%",
+      memory: alarmCount > 0 ? "67%" : "49%",
+      portStatus: alarmCount > 0 ? "22 正常 / 1 异常 / 1 备用" : "23 正常 / 1 备用",
+      alarmCount: String(alarmCount),
+      lastAlarm: alarmCount > 0 ? "2026-08-31 09:24:16" : "2026-08-28 16:42:09"
+    };
+  }
+
+  networkRouterLayout.cores.forEach(function (router) {
+    registerNetworkRouter(router.id, router.name, router.ip, 0);
+  });
+  networkRouterLayout.sites.forEach(function (site, siteIndex) {
+    const networkSegment = siteIndex + 1;
+    registerNetworkRouter(
+      "network-" + site.id + "-pe1",
+      site.name + "边缘路由器-PE1",
+      "10.60." + networkSegment + ".1",
+      0
+    );
+    registerNetworkRouter(
+      "network-" + site.id + "-pe2",
+      site.name + "边缘路由器-PE2",
+      "10.60." + networkSegment + ".2",
+      site.id === "xiamen" || site.id === "ningde" ? 1 : 0
+    );
+  });
+
   document.addEventListener("DOMContentLoaded", function () {
     updatePrototypeScale();
     window.requestAnimationFrame(updatePrototypeScale);
 
     const overviewView = document.querySelector("[data-overview-view]");
     const topologyDetailView = document.querySelector("[data-topology-detail-view]");
-    const provinceCardContainer = document.querySelector("[data-province-card-container]");
-    const cityCardContainer = document.querySelector("[data-city-card-container]");
+    const architectureMapNodeContainer = document.querySelector("[data-architecture-map-node-container]");
     const visibleLocationCount = document.querySelector("[data-visible-location-count]");
     const searchInput = document.querySelector("[data-architecture-search]");
     const filterButtons = Array.from(document.querySelectorAll("[data-architecture-filter]"));
@@ -290,78 +364,63 @@
     let activeDeviceId = "aggregation-switch";
 
     function setMetricValues() {
-      const normalCount = architectureUnits.filter(function (unit) { return unit.status === "normal"; }).length;
-      const riskCount = architectureUnits.filter(function (unit) { return unit.status === "risk"; }).length;
-      const noncompliantCount = architectureUnits.filter(function (unit) { return unit.status === "noncompliant"; }).length;
-      const compliantRate = ((normalCount + riskCount) / architectureUnits.length * 100).toFixed(1);
+      const deploymentUnits = architectureUnits.filter(function (unit) { return unit.countInMetrics; });
+      const normalCount = deploymentUnits.filter(function (unit) { return unit.status === "normal"; }).length;
+      const riskCount = deploymentUnits.filter(function (unit) { return unit.status === "risk"; }).length;
+      const noncompliantCount = deploymentUnits.filter(function (unit) { return unit.status === "noncompliant"; }).length;
+      const compliantRate = ((normalCount + riskCount) / deploymentUnits.length * 100).toFixed(1);
 
-      document.querySelector("[data-metric-total]").textContent = architectureUnits.length;
+      document.querySelector("[data-metric-total]").textContent = deploymentUnits.length;
       document.querySelector("[data-metric-normal]").textContent = normalCount;
       document.querySelector("[data-metric-risk]").textContent = riskCount;
       document.querySelector("[data-metric-noncompliant]").textContent = noncompliantCount;
       document.querySelector("[data-metric-rate]").textContent = compliantRate + "%";
     }
 
-    function createArchitectureCard(unit) {
+    function createArchitectureNode(unit) {
       const meta = statusMeta[unit.status];
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "architecture-card " + meta.cardClass;
-      card.dataset.architectureUnitId = unit.id;
-      card.setAttribute("aria-label", unit.name + "，" + meta.label + "，" + unit.issue + "，点击查看实际网络拓扑");
+      const iconText = {
+        master: "主",
+        backup: "备",
+        network: "网",
+        city: "市"
+      }[unit.role] || "点";
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = "architecture-map-node architecture-map-node--" + unit.role + " architecture-map-node--" + unit.status;
+      node.dataset.architectureUnitId = unit.id;
+      node.style.left = unit.mapX + "%";
+      node.style.top = unit.mapY + "%";
+      node.setAttribute("aria-label", unit.name + "，" + unit.type + "，" + meta.label + "，" + unit.issue + "，点击查看详细拓扑");
 
-      const header = document.createElement("span");
-      header.className = "architecture-card__header";
-      const heading = document.createElement("span");
-      heading.className = "architecture-card__heading";
+      const icon = document.createElement("span");
+      icon.className = "architecture-map-node__icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = iconText;
+
+      const body = document.createElement("span");
+      body.className = "architecture-map-node__body";
       const name = document.createElement("strong");
-      name.className = "architecture-card__name";
+      name.className = "architecture-map-node__name";
       name.textContent = unit.name;
       const type = document.createElement("span");
-      type.className = "architecture-card__type";
+      type.className = "architecture-map-node__type";
       type.textContent = unit.type;
-      heading.append(name, type);
+      body.append(name, type);
+
       const status = document.createElement("span");
       status.className = "status-tag " + meta.tagClass;
       status.textContent = meta.label;
-      header.append(heading, status);
 
-      const topology = document.createElement("span");
-      topology.className = "architecture-card__topology";
-      const topologyImage = document.createElement("img");
-      topologyImage.className = "architecture-card__topology-image";
-      topologyImage.src = "assets/architecture-card-topology-light.png";
-      topologyImage.alt = "";
-      topologyImage.setAttribute("aria-hidden", "true");
-      const gatewayLabel = document.createElement("span");
-      gatewayLabel.className = "architecture-card__node-label architecture-card__node-label--gateway";
-      gatewayLabel.textContent = "网关网元";
-      const securityLabel = document.createElement("span");
-      securityLabel.className = "architecture-card__node-label architecture-card__node-label--security";
-      securityLabel.textContent = meta.securityLabel;
-      const routerLabel = document.createElement("span");
-      routerLabel.className = "architecture-card__node-label architecture-card__node-label--router";
-      routerLabel.textContent = "路由器";
-      topology.append(topologyImage, gatewayLabel, securityLabel, routerLabel);
-
-      const counts = document.createElement("span");
-      counts.className = "architecture-card__counts";
-      counts.innerHTML =
-        "<span>网关 <strong>" + unit.gatewayCount + "</strong></span>" +
-        "<span>纵密 <strong>" + unit.encryptionCount + "</strong></span>" +
-        "<span>路由 <strong>" + unit.routerCount + "</strong></span>";
-      const issue = document.createElement("span");
-      issue.className = "architecture-card__issue";
-      issue.textContent = unit.issue;
       const drill = document.createElement("span");
-      drill.className = "architecture-card__drill";
-      drill.textContent = "查看实际拓扑 →";
+      drill.className = "architecture-map-node__drill";
+      drill.textContent = "查看详细拓扑 →";
 
-      card.append(header, topology, counts, issue, drill);
-      card.addEventListener("click", function () {
+      node.append(icon, body, status, drill);
+      node.addEventListener("click", function () {
         openTopologyDetail(unit);
       });
-      return card;
+      return node;
     }
 
     function createEmptyState(message) {
@@ -371,34 +430,22 @@
       return empty;
     }
 
-    function renderArchitectureCards() {
+    function renderArchitectureMap() {
       const keyword = searchInput.value.trim().toLowerCase();
       const filtered = architectureUnits.filter(function (unit) {
         const matchesStatus = activeFilter === "all" || unit.status === activeFilter;
         const matchesKeyword = !keyword || (unit.name + " " + unit.type).toLowerCase().includes(keyword);
         return matchesStatus && matchesKeyword;
       });
-      const province = filtered.filter(function (unit) { return unit.type.indexOf("省侧") !== -1; });
-      const cities = filtered.filter(function (unit) { return unit.type.indexOf("省侧") === -1; });
-
-      provinceCardContainer.replaceChildren();
-      if (province.length) {
-        province.forEach(function (unit) {
-          provinceCardContainer.appendChild(createArchitectureCard(unit));
+      architectureMapNodeContainer.replaceChildren();
+      if (filtered.length) {
+        filtered.forEach(function (unit) {
+          architectureMapNodeContainer.appendChild(createArchitectureNode(unit));
         });
       } else {
-        provinceCardContainer.appendChild(createEmptyState("当前筛选条件下无省侧架构卡片"));
+        architectureMapNodeContainer.appendChild(createEmptyState("未找到符合条件的架构节点"));
       }
-
-      cityCardContainer.replaceChildren();
-      if (cities.length) {
-        cities.forEach(function (unit) {
-          cityCardContainer.appendChild(createArchitectureCard(unit));
-        });
-      } else {
-        cityCardContainer.appendChild(createEmptyState("未找到符合条件的地市或独立站点"));
-      }
-      visibleLocationCount.textContent = cities.length;
+      visibleLocationCount.textContent = filtered.length;
     }
 
     filterButtons.forEach(function (button) {
@@ -409,11 +456,11 @@
           item.classList.toggle("is-active", isActive);
           item.setAttribute("aria-pressed", String(isActive));
         });
-        renderArchitectureCards();
+        renderArchitectureMap();
       });
     });
 
-    searchInput.addEventListener("input", renderArchitectureCards);
+    searchInput.addEventListener("input", renderArchitectureMap);
     document.querySelector("[data-clear-search]").addEventListener("click", function () {
       searchInput.value = "";
       activeFilter = "all";
@@ -422,9 +469,90 @@
         item.classList.toggle("is-active", isActive);
         item.setAttribute("aria-pressed", String(isActive));
       });
-      renderArchitectureCards();
+      renderArchitectureMap();
       searchInput.focus();
     });
+
+    const siteTopologyLayer = document.querySelector("[data-site-topology-layer]");
+    const routerTopologyLayer = document.querySelector("[data-router-topology-layer]");
+    const topologySubtitle = document.querySelector("[data-topology-subtitle]");
+
+    function createRouterDeviceButton(router, extraClass, shortLabel) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "device-node router-device-node" + (extraClass ? " " + extraClass : "");
+      button.dataset.deviceId = router.id;
+      button.setAttribute("aria-label", router.name + "，点击查看设备详情");
+      if (deviceCatalog[router.id] && deviceCatalog[router.id].statusTone === "warning") {
+        button.classList.add("is-alarm");
+      }
+
+      const icon = document.createElement("span");
+      icon.className = "device-node__icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "路";
+      const label = document.createElement("span");
+      label.className = "device-node__label";
+      label.textContent = shortLabel || router.label || router.name;
+      button.append(icon, label);
+      return button;
+    }
+
+    function appendRouterLink(svg, startX, startY, endX, endY, secondary) {
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", String(startX));
+      line.setAttribute("y1", String(startY));
+      line.setAttribute("x2", String(endX));
+      line.setAttribute("y2", String(endY));
+      line.setAttribute("class", "router-topology-link" + (secondary ? " router-topology-link--secondary" : ""));
+      svg.appendChild(line);
+    }
+
+    function buildRouterTopology() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "router-topology-links");
+      svg.setAttribute("viewBox", "0 0 1000 600");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("aria-hidden", "true");
+
+      const coreA = networkRouterLayout.cores[0];
+      const coreB = networkRouterLayout.cores[1];
+      appendRouterLink(svg, coreA.x * 10, coreA.y * 6, coreB.x * 10, coreB.y * 6, false);
+      networkRouterLayout.sites.forEach(function (site) {
+        appendRouterLink(svg, coreA.x * 10, coreA.y * 6 + 28, site.x * 10, site.y * 6 - 28, false);
+        appendRouterLink(svg, coreB.x * 10, coreB.y * 6 + 28, site.x * 10, site.y * 6 - 28, true);
+      });
+      routerTopologyLayer.appendChild(svg);
+
+      networkRouterLayout.cores.forEach(function (router) {
+        const button = createRouterDeviceButton(router, "router-core-device", router.label);
+        button.style.left = router.x + "%";
+        button.style.top = router.y + "%";
+        routerTopologyLayer.appendChild(button);
+      });
+
+      networkRouterLayout.sites.forEach(function (site) {
+        const siteGroup = document.createElement("section");
+        siteGroup.className = "router-site";
+        siteGroup.style.left = site.x + "%";
+        siteGroup.style.top = site.y + "%";
+        siteGroup.setAttribute("aria-label", site.name + "地市双路由节点");
+
+        const siteTitle = document.createElement("strong");
+        siteTitle.className = "router-site__title";
+        siteTitle.textContent = site.name;
+        const deviceRow = document.createElement("div");
+        deviceRow.className = "router-site__devices";
+        deviceRow.append(
+          createRouterDeviceButton({ id: "network-" + site.id + "-pe1", name: site.name + "边缘路由器-PE1" }, "", "PE1"),
+          createRouterDeviceButton({ id: "network-" + site.id + "-pe2", name: site.name + "边缘路由器-PE2" }, "", "PE2")
+        );
+        siteGroup.append(siteTitle, deviceRow);
+        routerTopologyLayer.appendChild(siteGroup);
+      });
+    }
+
+    buildRouterTopology();
 
     const topologyTitle = document.querySelector("[data-topology-title]");
     const detailContextTitle = document.querySelector("[data-detail-context-title]");
@@ -436,7 +564,11 @@
 
     function renderUnitDetail(unit) {
       const meta = statusMeta[unit.status];
+      const isManagementNetwork = unit.role === "network";
       topologyTitle.textContent = unit.name + "实际网络拓扑";
+      topologySubtitle.textContent = isManagementNetwork
+        ? "省级双核心路由器与 9 个地市双边缘路由器组成的网管网承载拓扑"
+        : "真实纳管资产与连接关系；设备、告警及问题位置由交互层标注";
       detailContextTitle.textContent = unit.name + "网络架构详情";
       detailContextIssue.textContent = unit.issue;
       detailContextStatus.className = "status-tag " + meta.tagClass;
@@ -445,6 +577,14 @@
       document.querySelector("[data-topology-online-count]").textContent = unit.onlineCount;
       document.querySelector("[data-topology-alarm-count]").textContent = unit.alarmCount;
       document.querySelector("[data-topology-issue-count]").textContent = unit.status === "normal" ? "0" : "1";
+
+      siteTopologyLayer.hidden = isManagementNetwork;
+      routerTopologyLayer.hidden = !isManagementNetwork;
+
+      if (isManagementNetwork) {
+        problemMarker.hidden = true;
+        return;
+      }
 
       if (unit.status === "normal") {
         problemMarker.hidden = true;
@@ -465,16 +605,16 @@
       topologyDetailView.hidden = false;
       renderUnitDetail(unit);
       resetTopology();
-      selectDevice("aggregation-switch");
+      selectDevice(unit.role === "network" ? "network-core-a" : "aggregation-switch");
       document.querySelector("[data-back-overview]").focus();
     }
 
     document.querySelector("[data-back-overview]").addEventListener("click", function () {
       topologyDetailView.hidden = true;
       overviewView.hidden = false;
-      const sourceCard = document.querySelector('[data-architecture-unit-id="' + activeUnit.id + '"]');
-      if (sourceCard) {
-        sourceCard.focus();
+      const sourceNode = document.querySelector('[data-architecture-unit-id="' + activeUnit.id + '"]');
+      if (sourceNode) {
+        sourceNode.focus();
       }
     });
 
@@ -740,14 +880,14 @@
         element.textContent = formatted;
       });
       refreshButton.textContent = "✓ 已刷新";
-      showToast("架构卡片、拓扑状态和告警信息已刷新（原型演示）。");
+      showToast("架构节点、拓扑状态和告警信息已刷新（原型演示）。");
       window.setTimeout(function () {
         refreshButton.textContent = "↻ 刷新";
       }, 1600);
     });
 
     setMetricValues();
-    renderArchitectureCards();
+    renderArchitectureMap();
     resetTopology();
     selectDevice(activeDeviceId);
   });

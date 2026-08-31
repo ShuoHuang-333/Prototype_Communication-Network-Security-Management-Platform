@@ -192,8 +192,7 @@
   padding: 7px 12px;
 }
 
-.page-network-architecture .overview-toolbar__left,
-.page-network-architecture .overview-toolbar__right {
+.page-network-architecture .overview-toolbar__left {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -226,254 +225,251 @@
   outline-offset: 0;
 }
 
-.page-network-architecture .architecture-rule-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-caption-size);
-  line-height: var(--font-caption-line-height);
-  white-space: nowrap;
-}
-
-.page-network-architecture .architecture-rule-note::before {
-  width: 7px;
-  height: 7px;
-  content: "";
-  background: var(--color-info);
-  border-radius: 50%;
-}
-
 .page-network-architecture .architecture-overview-layout {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: var(--space-card-gap);
+  min-width: 0;
   min-height: 0;
 }
 
-.page-network-architecture .architecture-panel {
+.page-network-architecture .architecture-map-panel {
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr);
+  height: 100%;
   min-height: 0;
 }
 
-.page-network-architecture .architecture-panel .panel-card__header {
+.page-network-architecture .architecture-map-panel .panel-card__header {
   min-height: 44px;
   padding-top: 8px;
   padding-bottom: 8px;
 }
 
-.page-network-architecture .province-card-wrap {
+.page-network-architecture .architecture-map-body {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) 38px;
   min-height: 0;
-  padding: 12px;
+  padding: 10px 12px 8px;
 }
 
-.page-network-architecture .city-card-scroll {
+.page-network-architecture .architecture-map-stage {
+  position: relative;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(0, 105, 92, 0.1) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #fbfdfd 0%, #f3f8f7 100%);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
 }
 
-.page-network-architecture .city-card-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-content: start;
-  gap: 12px;
-  min-height: 100%;
-  padding: 12px;
+.page-network-architecture .architecture-map-artwork {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  margin: auto;
+  aspect-ratio: 1672 / 941;
 }
 
-.page-network-architecture .architecture-card {
-  display: grid;
-  grid-template-rows: auto 82px auto auto auto;
-  gap: 7px;
-  min-width: 0;
-  min-height: 202px;
-  padding: 10px;
+.page-network-architecture .architecture-map-backdrop {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.page-network-architecture .architecture-map-node-layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+
+.page-network-architecture .architecture-map-node {
+  position: absolute;
+  display: block;
+  width: 9.8%;
+  height: 24.6%;
+  padding: 0;
   cursor: pointer;
   color: var(--color-text);
   text-align: left;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--architecture-status-color);
-  border-radius: var(--radius-md);
-  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 0 transparent;
+  transform: translate(-50%, -50%);
+  transition: background 140ms ease, box-shadow 140ms ease;
   --architecture-status-color: var(--color-success);
 }
 
-.page-network-architecture .architecture-card:hover {
-  background: #fbfefe;
-  border-color: var(--architecture-status-color);
-  transform: translateY(-1px);
+.page-network-architecture .architecture-map-node:hover {
+  background: rgba(0, 105, 92, 0.045);
+  box-shadow: inset 0 0 0 2px var(--architecture-status-color);
 }
 
-.page-network-architecture .architecture-card:focus-visible {
-  outline: 2px solid var(--color-info);
+.page-network-architecture .architecture-map-node:focus-visible {
+  outline: 3px solid rgba(22, 119, 255, 0.56);
   outline-offset: 2px;
 }
 
-.page-network-architecture .architecture-card--risk {
+.page-network-architecture .architecture-map-node--risk {
   --architecture-status-color: var(--color-warning);
 }
 
-.page-network-architecture .architecture-card--noncompliant {
+.page-network-architecture .architecture-map-node--noncompliant {
   --architecture-status-color: var(--color-error);
 }
 
-.page-network-architecture .province-card-wrap .architecture-card {
-  grid-template-rows: auto 300px auto auto minmax(0, 1fr);
-  height: 100%;
-  padding: 14px;
+.page-network-architecture .architecture-map-node--master,
+.page-network-architecture .architecture-map-node--backup {
+  width: 34.6%;
+  height: 25.6%;
 }
 
-.page-network-architecture .province-card-wrap .architecture-card__drill {
-  align-self: end;
+.page-network-architecture .architecture-map-node--network {
+  width: 39.3%;
+  height: 29.2%;
 }
 
-.page-network-architecture .province-card-wrap .architecture-card__topology-image {
-  object-fit: contain;
+.page-network-architecture .architecture-map-node__icon {
+  display: none;
 }
 
-.page-network-architecture .architecture-card__header {
+.page-network-architecture .architecture-map-node__body {
+  position: absolute;
+  top: 10px;
+  left: 14px;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
-  min-width: 0;
 }
 
-.page-network-architecture .architecture-card__heading {
-  display: grid;
-  min-width: 0;
-}
-
-.page-network-architecture .architecture-card__name {
-  overflow: hidden;
+.page-network-architecture .architecture-map-node__name {
   color: var(--color-text);
-  font-size: var(--font-section-title-size);
+  font-size: 15px;
   font-weight: 600;
-  line-height: var(--font-section-title-line-height);
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.page-network-architecture .architecture-map-node--master .architecture-map-node__name,
+.page-network-architecture .architecture-map-node--backup .architecture-map-node__name,
+.page-network-architecture .architecture-map-node--network .architecture-map-node__name {
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.page-network-architecture .architecture-map-node__type {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.page-network-architecture .architecture-map-node .status-tag {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  padding: 0 5px;
+  font-size: 9px;
+  line-height: 20px;
+}
+
+.page-network-architecture .architecture-map-node__drill {
+  position: absolute;
+  top: 11px;
+  right: 96px;
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.page-network-architecture .architecture-map-node--city .architecture-map-node__body {
+  top: 10px;
+  right: 7px;
+  left: 8px;
+}
+
+.page-network-architecture .architecture-map-node--city .architecture-map-node__name {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.page-network-architecture .architecture-map-node--city .architecture-map-node__type {
+  display: none;
+}
+
+.page-network-architecture .architecture-map-node--city .status-tag {
+  top: 9px;
+  right: 7px;
+  max-width: 52px;
+  overflow: hidden;
+  padding: 0 4px;
+  font-size: 8px;
+  line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.page-network-architecture .architecture-card__type {
-  color: var(--color-text-secondary);
-  font-size: var(--font-caption-size);
-  line-height: var(--font-caption-line-height);
-}
-
-.page-network-architecture .architecture-card__topology {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  background: #f4f9f8;
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-sm);
-}
-
-.page-network-architecture .architecture-card__topology-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.92;
-}
-
-.page-network-architecture .architecture-card__node-label {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  min-width: 54px;
-  padding: 1px 5px;
-  color: var(--color-primary);
+.page-network-architecture .architecture-map-node--city .architecture-map-node__drill {
+  top: auto;
+  right: 0;
+  bottom: -21px;
+  left: 0;
+  font-size: 10px;
+  line-height: 18px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 105, 92, 0.2);
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 17px;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-}
-
-.page-network-architecture .architecture-card__node-label--gateway { top: 19%; }
-.page-network-architecture .architecture-card__node-label--security { top: 54%; }
-.page-network-architecture .architecture-card__node-label--router { top: 84%; }
-
-.page-network-architecture .architecture-card--risk .architecture-card__node-label--security {
-  color: #a86109;
-  border-color: rgba(217, 139, 28, 0.45);
-}
-
-.page-network-architecture .architecture-card--noncompliant .architecture-card__node-label--security {
-  color: var(--color-error);
-  background: #fff5f4;
-  border-color: var(--color-error);
-  border-style: dashed;
-}
-
-.page-network-architecture .architecture-card__counts {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
-.page-network-architecture .architecture-card__counts strong {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.page-network-architecture .architecture-card__issue {
-  display: -webkit-box;
-  min-height: 36px;
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  font-size: var(--font-caption-size);
-  line-height: 18px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.page-network-architecture .architecture-card--risk .architecture-card__issue {
-  color: #a86109;
-}
-
-.page-network-architecture .architecture-card--noncompliant .architecture-card__issue {
-  color: var(--color-error);
-}
-
-.page-network-architecture .architecture-card__drill {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: var(--color-primary);
-  font-size: var(--font-caption-size);
-  font-weight: 500;
-  line-height: var(--font-caption-line-height);
 }
 
 .page-network-architecture .architecture-empty {
+  position: absolute;
+  inset: 30% 36%;
   display: grid;
-  height: 100%;
-  min-height: 160px;
   color: var(--color-text-secondary);
   text-align: center;
-  background: var(--color-surface-subtle);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   place-items: center;
   font-size: var(--font-body-size);
   line-height: var(--font-body-line-height);
 }
+
+.page-network-architecture .architecture-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 4px 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+}
+
+.page-network-architecture .architecture-map-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.page-network-architecture .architecture-map-legend__hint {
+  margin-left: auto;
+}
+
+.page-network-architecture .legend-dot {
+  width: 9px;
+  height: 9px;
+  background: var(--color-success);
+  border-radius: 50%;
+}
+
+.page-network-architecture .legend-dot--risk { background: var(--color-warning); }
+.page-network-architecture .legend-dot--noncompliant { background: var(--color-error); }
 
 /* 第二层：部署位置实际网络拓扑 */
 .page-network-architecture .topology-detail-view {
@@ -637,12 +633,127 @@
   will-change: transform;
 }
 
+.page-network-architecture .site-topology-layer,
+.page-network-architecture .router-topology-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .page-network-architecture .actual-topology-image {
   display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
   object-fit: contain;
+}
+
+.page-network-architecture .router-topology-layer {
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(0, 105, 92, 0.12) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    linear-gradient(180deg, #fbfdfd 0%, #f1f8f7 100%);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+}
+
+.page-network-architecture .router-topology-links {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.page-network-architecture .router-topology-link {
+  stroke: rgba(0, 105, 92, 0.56);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.page-network-architecture .router-topology-link--secondary {
+  stroke: rgba(59, 130, 196, 0.52);
+  stroke-dasharray: 7 5;
+}
+
+.page-network-architecture .router-core-device {
+  z-index: 3;
+  grid-template-columns: 34px auto;
+  align-items: center;
+  justify-items: start;
+  gap: 8px;
+  min-width: 166px;
+  padding: 9px 12px;
+  background: rgba(240, 249, 247, 0.98);
+  border-width: 2px;
+  border-color: var(--color-primary);
+}
+
+.page-network-architecture .router-core-device .device-node__label {
+  max-width: none;
+  font-size: var(--font-caption-size);
+}
+
+.page-network-architecture .router-site {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: 22px minmax(0, 1fr);
+  gap: 5px;
+  width: 218px;
+  min-height: 104px;
+  padding: 8px 10px 10px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  box-shadow: 0 3px 10px rgba(16, 42, 39, 0.08);
+  transform: translate(-50%, -50%);
+}
+
+.page-network-architecture .router-site__title {
+  color: var(--color-text);
+  text-align: center;
+  font-size: var(--font-body-size);
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.page-network-architecture .router-site__devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.page-network-architecture .router-site .router-device-node {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 7px;
+  transform: none;
+}
+
+.page-network-architecture .router-site .router-device-node:hover,
+.page-network-architecture .router-site .router-device-node.is-selected {
+  transform: translateY(-1px);
+}
+
+.page-network-architecture .router-site .device-node__icon {
+  width: 28px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.page-network-architecture .router-site .device-node__label {
+  max-width: none;
+  font-size: 11px;
 }
 
 .page-network-architecture .device-node {
