@@ -5,724 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>网络架构安全监测 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-
-  <style>
-    /*
-     * 网络架构安全监测页面专有样式。
-     * 公共顶部菜单、颜色 Token、字体、圆角、按钮和基础卡片均来自 common.css。
-     */
-    .page-network-architecture {
-      min-width: 0;
-      padding-top: 12px;
-    }
-
-    .page-network-architecture .page-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 42px;
-      margin-bottom: 10px;
-    }
-
-    .page-network-architecture .page-heading__main {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      min-width: 0;
-    }
-
-    .page-network-architecture .page-heading__title {
-      margin: 0;
-      color: var(--color-text);
-      font-size: var(--font-page-title-size);
-      font-weight: 600;
-      line-height: var(--font-page-title-line-height);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .breadcrumb {
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .breadcrumb a {
-      color: inherit;
-      cursor: pointer;
-    }
-
-    .page-network-architecture .breadcrumb a:hover {
-      color: var(--color-primary);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    .page-network-architecture .breadcrumb strong {
-      color: var(--color-primary);
-      font-weight: 500;
-    }
-
-    .page-network-architecture .page-heading__actions {
-      display: flex;
-      align-items: center;
-      gap: var(--space-control-gap);
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .feature-tabs {
-      display: flex;
-      align-items: center;
-      min-height: 42px;
-      margin-bottom: var(--space-card-gap);
-      padding: 0 16px;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-    }
-
-    .page-network-architecture .feature-tab {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 40px;
-      padding: 0 24px;
-      cursor: pointer;
-      color: var(--color-text-secondary);
-      background: transparent;
-      font-size: var(--font-body-size);
-      font-weight: 500;
-      line-height: 1;
-    }
-
-    .page-network-architecture .feature-tab::after {
-      position: absolute;
-      right: 24px;
-      bottom: -1px;
-      left: 24px;
-      height: 3px;
-      content: "";
-      background: transparent;
-      border-radius: 3px 3px 0 0;
-    }
-
-    .page-network-architecture .feature-tab:hover {
-      color: var(--color-primary);
-    }
-
-    .page-network-architecture .feature-tab.is-active {
-      color: var(--color-primary);
-      font-weight: 600;
-    }
-
-    .page-network-architecture .feature-tab.is-active::after {
-      background: var(--color-primary);
-    }
-
-    .page-network-architecture [hidden] {
-      display: none !important;
-    }
-
-    .page-network-architecture .network-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 352px;
-      gap: var(--space-card-gap);
-      min-height: 808px;
-    }
-
-    .page-network-architecture .topology-card {
-      display: grid;
-      grid-template-rows: 44px minmax(0, 1fr) 54px;
-      min-width: 0;
-      min-height: 808px;
-    }
-
-    .page-network-architecture .topology-card__header {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      min-width: 0;
-      padding: 6px 12px 6px 16px;
-      border-bottom: 1px solid var(--color-divider);
-    }
-
-    .page-network-architecture .topology-note {
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .topology-views {
-      position: relative;
-      min-height: 0;
-      overflow: hidden;
-      background: #061b36;
-    }
-
-    .page-network-architecture .topology-view {
-      position: absolute;
-      inset: 0;
-    }
-
-    .page-network-architecture .topology-hotspots {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    .page-network-architecture .topology-hotspot {
-      position: absolute;
-      z-index: 1;
-      width: 54px;
-      height: 46px;
-      padding: 0;
-      cursor: pointer;
-      pointer-events: auto;
-      background: transparent;
-      border: 0;
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
-    }
-
-    .page-network-architecture .topology-hotspot:hover,
-    .page-network-architecture .topology-hotspot:focus-visible,
-    .page-network-architecture .topology-hotspot.is-selected {
-      outline: 2px solid rgba(255, 255, 255, 0.96);
-      outline-offset: 2px;
-      box-shadow: 0 0 0 5px rgba(0, 105, 92, 0.82);
-    }
-
-    .page-network-architecture .topology-hotspot:focus-visible {
-      outline-offset: 3px;
-    }
-
-    .page-network-architecture .topology-image {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #061b36;
-    }
-
-    .page-network-architecture .topology-card__footer {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      align-items: center;
-      min-width: 0;
-      background: var(--color-surface);
-      border-top: 1px solid var(--color-divider);
-    }
-
-    .page-network-architecture .link-metric {
-      display: flex;
-      align-items: baseline;
-      justify-content: center;
-      gap: 7px;
-      min-width: 0;
-      min-height: 32px;
-      padding: 0 12px;
-      color: var(--color-text-secondary);
-      border-right: 1px solid var(--color-divider);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .link-metric strong {
-      color: var(--color-primary);
-      font-size: var(--font-number-size);
-      font-weight: 600;
-      line-height: var(--font-number-line-height);
-    }
-
-    .page-network-architecture .link-metric--success strong { color: var(--color-success); }
-    .page-network-architecture .link-metric--warning strong { color: var(--color-warning); }
-    .page-network-architecture .link-metric--error strong { color: var(--color-error); }
-
-    .page-network-architecture .link-metric:last-child {
-      border-right: 0;
-    }
-
-    .page-network-architecture .device-detail-card {
-      display: grid;
-      grid-template-rows: 44px minmax(0, 1fr);
-      min-width: 0;
-      min-height: 808px;
-    }
-
-    .page-network-architecture .node-detail-card {
-      display: grid;
-      grid-template-rows: 44px minmax(0, 1fr);
-      min-width: 0;
-      min-height: 808px;
-    }
-
-    .page-network-architecture .device-detail-card .panel-card__header,
-    .page-network-architecture .node-detail-card .panel-card__header {
-      min-height: 44px;
-    }
-
-    .page-network-architecture .device-detail-card .panel-card__body,
-    .page-network-architecture .node-detail-card .panel-card__body {
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      min-height: 0;
-      padding: 16px;
-    }
-
-    .page-network-architecture .device-summary {
-      display: grid;
-      grid-template-columns: 58px minmax(0, 1fr);
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--color-divider);
-    }
-
-    .page-network-architecture .device-summary__icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 58px;
-      height: 48px;
-      color: var(--color-on-primary);
-      background: var(--color-primary);
-      border-radius: var(--radius-md);
-      font-size: 29px;
-      line-height: 1;
-    }
-
-    .page-network-architecture .device-summary__name {
-      display: block;
-      overflow: hidden;
-      color: var(--color-text);
-      font-size: 18px;
-      font-weight: 600;
-      line-height: 26px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .device-summary__state {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 4px;
-      color: var(--color-success);
-      font-size: var(--font-body-size);
-      font-weight: 500;
-      line-height: var(--font-body-line-height);
-    }
-
-    .page-network-architecture .device-summary__state.is-warning {
-      color: var(--color-warning);
-    }
-
-    .page-network-architecture .device-summary__state.is-error {
-      color: var(--color-error);
-    }
-
-    .page-network-architecture .device-detail-list {
-      display: grid;
-      align-content: start;
-      gap: 7px;
-      margin: 0;
-      padding: 14px 0;
-    }
-
-    .page-network-architecture .device-detail-row {
-      display: grid;
-      grid-template-columns: 82px minmax(0, 1fr);
-      gap: 8px;
-      align-items: start;
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .device-detail-row dt,
-    .page-network-architecture .device-detail-row dd {
-      margin: 0;
-    }
-
-    .page-network-architecture .device-detail-row dd {
-      overflow-wrap: anywhere;
-      color: var(--color-text);
-      font-size: var(--font-body-size);
-      font-weight: 500;
-      line-height: var(--font-body-line-height);
-    }
-
-    .page-network-architecture .device-detail-row dd .device-detail--normal {
-      color: var(--color-success);
-    }
-
-    .page-network-architecture .device-detail-row dd .device-detail--danger {
-      color: var(--color-error);
-    }
-
-    .page-network-architecture .device-detail-row dd .device-detail--warning {
-      color: var(--color-warning);
-    }
-
-    .page-network-architecture .device-legend {
-      padding-top: 14px;
-      border-top: 1px solid var(--color-divider);
-    }
-
-    .page-network-architecture .device-legend__title {
-      margin: 0 0 10px;
-      color: var(--color-text);
-      font-size: var(--font-section-title-size);
-      font-weight: 600;
-      line-height: var(--font-section-title-line-height);
-    }
-
-    .page-network-architecture .device-legend__grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 12px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .page-network-architecture .device-legend__item {
-      display: flex;
-      align-items: center;
-      min-width: 0;
-      gap: 6px;
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .device-legend__mark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 20px;
-      height: 20px;
-      color: var(--color-primary);
-      background: #edf7f5;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1;
-    }
-
-    .page-network-architecture .node-alerts {
-      padding-top: 14px;
-      border-top: 1px solid var(--color-divider);
-    }
-
-    .page-network-architecture .node-alerts__header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .page-network-architecture .node-alerts__title {
-      margin: 0;
-      color: var(--color-text);
-      font-size: var(--font-section-title-size);
-      font-weight: 600;
-      line-height: var(--font-section-title-line-height);
-    }
-
-    .page-network-architecture .node-alerts__more {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      min-height: 24px;
-      padding: 0;
-      cursor: pointer;
-      color: var(--color-primary);
-      background: transparent;
-      font-size: var(--font-caption-size);
-      font-weight: 500;
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .node-alert-list {
-      display: grid;
-      gap: 7px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .page-network-architecture .node-alert-list__item {
-      display: grid;
-      grid-template-columns: 10px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 7px;
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .node-alert-list__message {
-      overflow: hidden;
-      color: var(--color-text);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .node-alert-list__time {
-      color: var(--color-text-secondary);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .node-alert-dot--info {
-      background: var(--color-info);
-    }
-
-    .page-network-architecture .deployment-layout {
-      display: grid;
-      grid-template-columns: 360px minmax(0, 1fr);
-      gap: var(--space-card-gap);
-      min-height: 808px;
-    }
-
-    .page-network-architecture .deployment-map-card {
-      display: grid;
-      grid-template-rows: 44px minmax(0, 1fr);
-      min-width: 0;
-    }
-
-    .page-network-architecture .deployment-map-card .panel-card__header {
-      min-height: 44px;
-    }
-
-    .page-network-architecture .deployment-image-wrap {
-      min-height: 0;
-      overflow: hidden;
-      background: #061b36;
-    }
-
-    .page-network-architecture .deployment-image {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #061b36;
-    }
-
-    .page-network-architecture .deployment-summary {
-      display: grid;
-      grid-template-rows: 44px minmax(0, 1fr);
-      min-width: 0;
-    }
-
-    .page-network-architecture .deployment-summary .panel-card__header {
-      min-height: 44px;
-    }
-
-    .page-network-architecture .deployment-summary .panel-card__body {
-      display: grid;
-      grid-template-rows: 0.85fr 1.15fr;
-      min-height: 0;
-      padding: 0;
-    }
-
-    .page-network-architecture .deployment-scope {
-      display: grid;
-      align-content: start;
-      gap: 8px;
-      padding: 12px;
-    }
-
-    .page-network-architecture .deployment-scope + .deployment-scope {
-      border-top: 1px solid var(--color-divider);
-    }
-
-    .page-network-architecture .deployment-scope__header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .page-network-architecture .deployment-scope__title {
-      margin: 0;
-      color: var(--color-text);
-      font-size: var(--font-section-title-size);
-      font-weight: 600;
-      line-height: var(--font-section-title-line-height);
-    }
-
-    .page-network-architecture .deployment-scope__overview {
-      display: grid;
-      grid-template-columns: 80px minmax(0, 1fr);
-      align-items: center;
-      gap: 12px;
-    }
-
-    .page-network-architecture .deployment-rate-chart {
-      position: relative;
-      display: grid;
-      width: 76px;
-      aspect-ratio: 1;
-      place-items: center;
-      background: var(--color-surface);
-      border-radius: 50%;
-      background: conic-gradient(var(--deployment-rate-color, var(--color-success)) calc(var(--deployment-rate) * 1%), var(--color-surface-subtle) 0);
-    }
-
-    .page-network-architecture .deployment-rate-chart::after {
-      position: absolute;
-      inset: 8px;
-      background: var(--color-surface);
-      border-radius: 50%;
-      content: "";
-    }
-
-    .page-network-architecture .deployment-rate-chart__value {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      justify-items: center;
-      gap: 1px;
-    }
-
-    .page-network-architecture .deployment-rate-chart__value strong {
-      color: var(--color-primary);
-      font-size: var(--font-body-size);
-      font-weight: 600;
-      line-height: var(--font-body-line-height);
-    }
-
-    .page-network-architecture .deployment-rate-chart__value span,
-    .page-network-architecture .deployment-scope__eyebrow,
-    .page-network-architecture .deployment-scope__note {
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .deployment-scope__headline {
-      display: grid;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .page-network-architecture .deployment-scope__headline strong {
-      color: var(--color-text);
-      font-size: var(--font-body-size);
-      font-weight: 600;
-      line-height: var(--font-body-line-height);
-    }
-
-    .page-network-architecture .deployment-counts {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .page-network-architecture .deployment-count {
-      display: grid;
-      gap: 4px;
-      min-width: 0;
-      padding: 8px;
-      background: var(--color-surface-subtle);
-      border: 1px solid var(--color-divider);
-      border-radius: var(--radius-sm);
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .deployment-count strong {
-      color: var(--color-primary);
-      font-size: var(--font-number-size);
-      font-weight: 600;
-      line-height: var(--font-number-line-height);
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .deployment-count--warning strong {
-      color: var(--color-warning);
-    }
-
-    .page-network-architecture .deployment-coverage {
-      display: grid;
-      gap: 4px;
-    }
-
-    .page-network-architecture .deployment-coverage__heading,
-    .page-network-architecture .deployment-breakdown__heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      color: var(--color-text-secondary);
-      font-size: var(--font-caption-size);
-      line-height: var(--font-caption-line-height);
-    }
-
-    .page-network-architecture .deployment-coverage__heading strong,
-    .page-network-architecture .deployment-breakdown__heading strong {
-      color: var(--color-primary);
-      font-weight: 500;
-      white-space: nowrap;
-    }
-
-    .page-network-architecture .deployment-coverage__track,
-    .page-network-architecture .deployment-breakdown__track {
-      height: 7px;
-      overflow: hidden;
-      background: var(--color-surface-subtle);
-      border-radius: 999px;
-    }
-
-    .page-network-architecture .deployment-coverage__bar,
-    .page-network-architecture .deployment-breakdown__bar {
-      display: block;
-      height: 100%;
-      background: var(--color-success);
-      border-radius: inherit;
-    }
-
-    .page-network-architecture .deployment-coverage__bar--primary {
-      background: var(--color-primary);
-    }
-
-    .page-network-architecture .deployment-breakdown {
-      display: grid;
-      gap: 4px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .page-network-architecture .deployment-breakdown__item {
-      display: grid;
-      gap: 5px;
-    }
-
-    .page-network-architecture .deployment-scope__note {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin: 0;
-    }
-  </style>
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
   <div class="prototype-viewport" id="prototype-viewport">
     <div class="prototype-stage" id="prototype-stage">
       <div class="prototype-canvas" id="prototype-canvas">
-        <!-- 所有平台页面复用的公共顶部菜单，由 shared/navigation-shell.js 统一生成。 -->
         <header id="app-header"></header>
 
         <main class="page-content page-network-architecture" aria-label="网络架构安全监测">
@@ -738,325 +27,229 @@
               </nav>
             </div>
             <div class="page-heading__actions">
-              <span>数据更新时间：<time data-page-updated-time>2025-05-15 21:19:04</time></span>
+              <span>数据更新时间：<time data-page-updated-time>2026-08-31 10:20:18</time></span>
               <button class="button-secondary" type="button" data-refresh-page>↻ 刷新</button>
             </div>
           </div>
 
-          <!-- 两个三级功能：网络拓扑图、布防架构监视。 -->
-          <nav class="feature-tabs" role="tablist" aria-label="网络架构安全监测三级功能">
-            <button
-              class="feature-tab is-active"
-              id="feature-tab-topology"
-              type="button"
-              role="tab"
-              aria-selected="true"
-              aria-controls="feature-panel-topology"
-              data-feature-target="topology"
-            >网络拓扑图</button>
-            <button
-              class="feature-tab"
-              id="feature-tab-deployment"
-              type="button"
-              role="tab"
-              aria-selected="false"
-              aria-controls="feature-panel-deployment"
-              data-feature-target="deployment"
-              tabindex="-1"
-            >布防架构监视</button>
-          </nav>
+          <section class="overview-view" data-overview-view aria-label="全省架构安全总览">
+            <div class="status-overview" aria-label="架构安全状态统计">
+              <button class="status-metric is-active" type="button" data-architecture-filter="all" aria-pressed="true">
+                <span class="status-metric__icon" aria-hidden="true">全</span>
+                <span class="status-metric__body">
+                  <span class="status-metric__label">部署位置</span>
+                  <strong class="status-metric__value" data-metric-total>18</strong>
+                  <span class="status-metric__hint">省侧、地市及独立站点</span>
+                </span>
+              </button>
+              <button class="status-metric status-metric--normal" type="button" data-architecture-filter="normal" aria-pressed="false">
+                <span class="status-metric__icon" aria-hidden="true">✓</span>
+                <span class="status-metric__body">
+                  <span class="status-metric__label">架构正常</span>
+                  <strong class="status-metric__value" data-metric-normal>15</strong>
+                  <span class="status-metric__hint">设备、位置和关系均正常</span>
+                </span>
+              </button>
+              <button class="status-metric status-metric--risk" type="button" data-architecture-filter="risk" aria-pressed="false">
+                <span class="status-metric__icon" aria-hidden="true">△</span>
+                <span class="status-metric__body">
+                  <span class="status-metric__label">存在风险</span>
+                  <strong class="status-metric__value" data-metric-risk>2</strong>
+                  <span class="status-metric__hint">满足必要要求但冗余不足</span>
+                </span>
+              </button>
+              <button class="status-metric status-metric--noncompliant" type="button" data-architecture-filter="noncompliant" aria-pressed="false">
+                <span class="status-metric__icon" aria-hidden="true">!</span>
+                <span class="status-metric__body">
+                  <span class="status-metric__label">架构不合规</span>
+                  <strong class="status-metric__value" data-metric-noncompliant>1</strong>
+                  <span class="status-metric__hint">关键设备缺失或位置错误</span>
+                </span>
+              </button>
+              <div class="status-metric status-metric--rate" role="group" aria-label="架构合规率 94.4%，其中包含 2 个风险位置">
+                <span class="status-metric__icon" aria-hidden="true">%</span>
+                <span class="status-metric__body">
+                  <span class="status-metric__label">架构合规率</span>
+                  <strong class="status-metric__value" data-metric-rate>94.4%</strong>
+                  <span class="status-metric__hint">满足必要部署要求，含风险项</span>
+                </span>
+              </div>
+            </div>
 
-          <!-- 三级功能一：网络拓扑图。 -->
-          <section
-            id="feature-panel-topology"
-            role="tabpanel"
-            aria-labelledby="feature-tab-topology"
-            data-feature-panel="topology"
-          >
-            <div class="network-layout">
-              <article class="panel-card topology-card" aria-label="网络拓扑图">
-                <header class="topology-card__header">
-                  <!-- 仅保留网络拓扑图下的两个标签，避免重复“网络拓扑图”标题。 -->
-                  <div class="tab-list" role="tablist" aria-label="网络拓扑类型">
-                    <button
-                      class="tab-button is-active"
-                      id="topology-tab-gateway"
-                      type="button"
-                      role="tab"
-                      aria-selected="true"
-                      aria-controls="topology-panel-gateway"
-                      data-topology-target="gateway"
-                    >网关网拓扑</button>
-                    <button
-                      class="tab-button"
-                      id="topology-tab-transmission"
-                      type="button"
-                      role="tab"
-                      aria-selected="false"
-                      aria-controls="topology-panel-transmission"
-                      data-topology-target="transmission"
-                      tabindex="-1"
-                    >传输网拓扑</button>
+            <div class="panel-card overview-toolbar" aria-label="架构卡片筛选">
+              <div class="overview-toolbar__left">
+                <label class="overview-toolbar__label" for="architecture-search">快速定位</label>
+                <input class="architecture-search" id="architecture-search" type="search" placeholder="搜索地市 / 站点名称" autocomplete="off" data-architecture-search>
+                <button class="button-secondary" type="button" data-clear-search>重置</button>
+              </div>
+              <div class="overview-toolbar__right">
+                <span class="architecture-rule-note">结论由设备类型、部署位置、上下游拓扑关系及检查规则综合判定</span>
+                <span class="status-tag status-tag--info">数据源：空间资源 / 拓扑探测（原型示例）</span>
+              </div>
+            </div>
+
+            <div class="architecture-overview-layout">
+              <section class="panel-card architecture-panel" aria-labelledby="province-architecture-title">
+                <header class="panel-card__header">
+                  <h3 class="panel-card__title" id="province-architecture-title">省侧架构</h3>
+                  <span class="panel-header-note">主站侧独立检查</span>
+                </header>
+                <div class="province-card-wrap" data-province-card-container></div>
+              </section>
+
+              <section class="panel-card architecture-panel" aria-labelledby="city-architecture-title">
+                <header class="panel-card__header">
+                  <h3 class="panel-card__title" id="city-architecture-title">地市与独立站点架构</h3>
+                  <span class="panel-header-note"><strong data-visible-location-count>17</strong> 个位置 · 点击卡片下钻实际拓扑</span>
+                </header>
+                <div class="city-card-scroll">
+                  <div class="city-card-grid" data-city-card-container></div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="topology-detail-view" data-topology-detail-view aria-label="部署位置实际网络拓扑" hidden>
+            <div class="panel-card detail-context-bar">
+              <div class="detail-context-bar__main">
+                <button class="button-secondary" type="button" data-back-overview>← 返回全省总览</button>
+                <strong class="detail-context-bar__title" data-detail-context-title>泉州市网络架构详情</strong>
+              </div>
+              <div class="detail-context-bar__status">
+                <span class="detail-context-bar__issue" data-detail-context-issue>地市网管网出口未检测到纵向加密认证装置</span>
+                <span class="status-tag status-tag--danger" data-detail-context-status>架构不合规</span>
+              </div>
+            </div>
+
+            <div class="topology-detail-layout">
+              <article class="panel-card actual-topology-card" aria-label="实际网络拓扑">
+                <header class="actual-topology-card__header">
+                  <div class="actual-topology-card__heading">
+                    <h3 class="actual-topology-card__title" data-topology-title>泉州市实际网络拓扑</h3>
+                    <span class="actual-topology-card__subtitle">真实纳管资产与连接关系；设备、告警及问题位置由交互层标注</span>
+                  </div>
+                  <div class="topology-tools" aria-label="拓扑操作工具栏">
+                    <button class="topology-tool" type="button" data-topology-zoom-in title="放大拓扑" aria-label="放大拓扑">＋</button>
+                    <button class="topology-tool" type="button" data-topology-zoom-out title="缩小拓扑" aria-label="缩小拓扑">－</button>
+                    <button class="topology-tool" type="button" data-topology-reset title="恢复默认大小和位置">恢复</button>
                   </div>
                 </header>
 
-                <div class="topology-views">
-                  <div
-                    class="topology-view"
-                    id="topology-panel-gateway"
-                    role="tabpanel"
-                    aria-labelledby="topology-tab-gateway"
-                    data-topology-panel="gateway"
-                  >
+                <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="可使用 Ctrl 加鼠标滚轮缩放、拖拽移动的实际网络拓扑">
+                  <div class="topology-transform" data-topology-transform>
                     <img
-                      class="topology-image"
-                      src="assets/gateway-network-topology.png"
-                      alt="网关网拓扑：平台服务器域、网管服务器域、网关终端域经汇聚层、安全防护层连接到双核心和四台边缘路由器"
+                      class="actual-topology-image"
+                      src="assets/actual-network-topology-light.png"
+                      alt="浅色企业平台风格的地市实际网络拓扑占位图，节点文字和实时状态由页面交互层叠加"
                     >
-                    <div class="topology-hotspots" aria-label="可点击的网关网设备">
-                      <button class="topology-hotspot" type="button" style="left: 34%; top: 15%;" data-device-id="gateway-main-station" aria-label="查看网管主站详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 16%; top: 32%;" data-device-id="aggregation-a" aria-label="查看汇聚交换机 A 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 34%; top: 32%;" data-device-id="aggregation-b" aria-label="查看汇聚交换机 B 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 51%; top: 32%;" data-device-id="aggregation-c" aria-label="查看汇聚交换机 C 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 68%; top: 32%;" data-device-id="aggregation-d" aria-label="查看汇聚交换机 D 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 12%; top: 56%;" data-device-id="firewall-1" aria-label="查看防火墙 1 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 24%; top: 56%;" data-device-id="encryption-1" aria-label="查看纵向加密装置 1 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 36%; top: 56%;" data-device-id="isolation-1" aria-label="查看横向隔离装置 1 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 49%; top: 56%;" data-device-id="firewall-2" aria-label="查看防火墙 2 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 61%; top: 56%;" data-device-id="encryption-2" aria-label="查看纵向加密装置 2 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 72%; top: 56%;" data-device-id="isolation-2" aria-label="查看横向隔离装置 2 详情"></button>
-                      <button class="topology-hotspot is-selected" type="button" style="left: 31%; top: 76%;" data-device-id="core-router-a" aria-label="查看核心路由器 A 详情" aria-pressed="true"></button>
-                      <button class="topology-hotspot" type="button" style="left: 53%; top: 76%;" data-device-id="core-router-b" aria-label="查看核心路由器 B 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 14%; top: 92%;" data-device-id="edge-router-1" aria-label="查看边缘路由器 1 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 31%; top: 92%;" data-device-id="edge-router-2" aria-label="查看边缘路由器 2 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 53%; top: 92%;" data-device-id="edge-router-3" aria-label="查看边缘路由器 3 详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 70%; top: 92%;" data-device-id="edge-router-4" aria-label="查看边缘路由器 4 详情"></button>
-                    </div>
-                  </div>
-                  <div
-                    class="topology-view"
-                    id="topology-panel-transmission"
-                    role="tabpanel"
-                    aria-labelledby="topology-tab-transmission"
-                    data-topology-panel="transmission"
-                    hidden
-                  >
-                    <img
-                      class="topology-image"
-                      src="assets/transmission-network-topology.png"
-                      alt="传输网拓扑：以福州省会侧为核心，连接南平、宁德、三明、龙岩、漳州、厦门和泉州等地市网关节点"
-                    >
-                    <div class="topology-hotspots" aria-label="可点击的传输网设备">
-                      <button class="topology-hotspot" type="button" style="left: 56%; top: 37%;" data-device-id="transmission-fuzhou" aria-label="查看福州省会侧汇聚节点详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 33%; top: 20%;" data-device-id="transmission-nanping" aria-label="查看南平网关网元详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 57%; top: 20%;" data-device-id="transmission-ningde" aria-label="查看宁德网关网元详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 28%; top: 37%;" data-device-id="transmission-sanming" aria-label="查看三明网关网元详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 21%; top: 59%;" data-device-id="transmission-longyan" aria-label="查看龙岩网关网元详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 29%; top: 76%;" data-device-id="transmission-zhangzhou" aria-label="查看漳州网关网元详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 44%; top: 76%;" data-device-id="transmission-xiamen" aria-label="查看厦门网关网元详情"></button>
-                      <button class="topology-hotspot" type="button" style="left: 61%; top: 58%;" data-device-id="transmission-quanzhou" aria-label="查看泉州网关网元详情"></button>
+                    <button class="device-node" type="button" style="left: 15%; top: 13%;" data-device-id="gateway-ne">
+                      <span class="device-node__icon" aria-hidden="true">网</span><span class="device-node__label">网关网元-01</span>
+                    </button>
+                    <button class="device-node" type="button" style="left: 34%; top: 14%;" data-device-id="management-host">
+                      <span class="device-node__icon" aria-hidden="true">服</span><span class="device-node__label">网管服务器-01</span>
+                    </button>
+                    <button class="device-node" type="button" style="left: 50%; top: 44%;" data-device-id="aggregation-switch">
+                      <span class="device-node__icon" aria-hidden="true">交</span><span class="device-node__label">汇聚交换机-01</span>
+                    </button>
+                    <button class="device-node is-alarm" type="button" style="left: 64%; top: 58%;" data-device-id="firewall">
+                      <span class="device-node__icon" aria-hidden="true">防</span><span class="device-node__label">边界防火墙-01</span>
+                    </button>
+                    <button class="device-node" type="button" style="left: 64%; top: 70%;" data-device-id="encryption">
+                      <span class="device-node__icon" aria-hidden="true">密</span><span class="device-node__label">纵向加密-01</span>
+                    </button>
+                    <button class="device-node" type="button" style="left: 64%; top: 84%;" data-device-id="router">
+                      <span class="device-node__icon" aria-hidden="true">路</span><span class="device-node__label">出口路由器-01</span>
+                    </button>
+                    <div class="topology-problem-marker" style="left: 79%; top: 70%;" data-topology-problem-marker>
+                      <span class="topology-problem-marker__symbol" aria-hidden="true">!</span>
+                      <span data-topology-problem-text>规定边界位置未检测到纵向加密认证装置</span>
                     </div>
                   </div>
                 </div>
 
-                <footer class="topology-card__footer" aria-label="链路状态汇总">
-                  <span class="link-metric">链路总数 <strong data-link-total>256</strong> 条</span>
-                  <span class="link-metric link-metric--success">链路正常 <strong data-link-normal>248</strong> 条</span>
-                  <span class="link-metric link-metric--warning">链路告警 <strong data-link-warning>6</strong> 条</span>
-                  <span class="link-metric link-metric--error">链路中断 <strong data-link-error>2</strong> 条</span>
-              </footer>
+                <footer class="actual-topology-card__footer" aria-label="当前部署位置拓扑状态汇总">
+                  <span class="topology-summary-metric">纳管设备 <strong data-topology-device-count>11</strong> 台</span>
+                  <span class="topology-summary-metric">在线设备 <strong data-topology-online-count>10</strong> 台</span>
+                  <span class="topology-summary-metric topology-summary-metric--warning">当前告警 <strong data-topology-alarm-count>3</strong> 条</span>
+                  <span class="topology-summary-metric topology-summary-metric--error">架构问题 <strong data-topology-issue-count>1</strong> 项</span>
+                  <span class="topology-gesture-hint">Ctrl + 滚轮缩放 · 拖拽移动 · <strong data-topology-scale>100%</strong></span>
+                </footer>
               </article>
 
-              <aside class="panel-card device-detail-card" aria-label="设备详情" data-topology-detail-panel="gateway">
+              <aside class="panel-card device-detail-panel" aria-label="设备详情">
                 <header class="panel-card__header">
                   <h3 class="panel-card__title">设备详情</h3>
-                  <span class="topology-note">点击拓扑设备查看</span>
+                  <span class="panel-header-note">点击拓扑节点切换设备</span>
                 </header>
-                <div class="panel-card__body">
+                <div class="device-detail-scroll">
                   <div class="device-summary">
-                    <span class="device-summary__icon" data-device-icon aria-hidden="true">◉</span>
+                    <span class="device-summary__icon" data-device-summary-icon aria-hidden="true">交</span>
                     <div>
-                      <strong class="device-summary__name" data-device-name>核心路由器-A</strong>
-                      <span class="device-summary__state" data-device-status><span class="status-dot status-dot--success"></span>在线</span>
+                      <strong class="device-summary__name" data-device-summary-name>汇聚交换机-01</strong>
+                      <span class="device-summary__status" data-device-summary-status><span class="status-dot status-dot--success"></span>在线</span>
                     </div>
                   </div>
-
-                  <dl class="device-detail-list" data-device-detail-list>
-                    <div class="device-detail-row"><dt>设备类型</dt><dd>核心路由器</dd></div>
-                    <div class="device-detail-row"><dt>管理IP</dt><dd>10.1.0.1</dd></div>
-                    <div class="device-detail-row"><dt>设备型号</dt><dd>Huawei NE40E-X8A</dd></div>
-                    <div class="device-detail-row"><dt>软件版本</dt><dd>V800R012C10SPC300</dd></div>
-                    <div class="device-detail-row"><dt>运行时长</dt><dd>295天18:52:22</dd></div>
-                    <div class="device-detail-row"><dt>所属域</dt><dd>网络设备区域</dd></div>
-                    <div class="device-detail-row"><dt>上级设备</dt><dd>纵向加密装置-1、横向隔离装置-1</dd></div>
-                    <div class="device-detail-row"><dt>下级设备</dt><dd>边缘路由器-1、边缘路由器-2</dd></div>
-                    <div class="device-detail-row"><dt>端口状态</dt><dd><span class="device-detail--normal">正常 48</span> / <span class="device-detail--danger">异常 2</span></dd></div>
-                    <div class="device-detail-row"><dt>告警数量</dt><dd><span class="device-detail--danger">紧急告警 1</span> / <span class="device-detail--warning">一般告警 2</span></dd></div>
-                  </dl>
-
-                  <section class="device-legend" aria-labelledby="device-legend-title">
-                    <h4 class="device-legend__title" id="device-legend-title">图例说明</h4>
-                    <ul class="device-legend__grid">
-                      <li class="device-legend__item"><span class="device-legend__mark">▤</span>网管服务器</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">▣</span>终端接入交换机</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">▥</span>运维终端服务器</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">□</span>服务器</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">◉</span>核心交换机</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">▦</span>纵向加密装置</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">▣</span>汇聚交换机</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">▧</span>横向隔离装置</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">◌</span>路由器</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">▥</span>防火墙</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">◇</span>VCE</li>
-                      <li class="device-legend__item"><span class="device-legend__mark">!</span>报警安全接入设备</li>
-                    </ul>
+                  <section class="device-detail-section" aria-labelledby="device-basic-title">
+                    <h4 class="device-detail-section__title" id="device-basic-title">① 基本信息</h4>
+                    <dl class="device-detail-list" data-device-basic-info></dl>
                   </section>
-                </div>
-              </aside>
-
-              <aside class="panel-card node-detail-card" aria-label="节点详情" data-topology-detail-panel="transmission" hidden>
-                <header class="panel-card__header">
-                  <h3 class="panel-card__title">节点详情</h3>
-                  <span class="topology-note">点击传输网网元查看</span>
-                </header>
-                <div class="panel-card__body">
-                  <div class="device-summary">
-                    <span class="device-summary__icon" data-node-icon aria-hidden="true">▣</span>
-                    <div>
-                      <strong class="device-summary__name" data-node-name>福州（省会侧）</strong>
-                      <span class="device-summary__state" data-node-status><span class="status-dot status-dot--success"></span>在线</span>
+                  <section class="device-detail-section" aria-labelledby="device-runtime-title">
+                    <h4 class="device-detail-section__title" id="device-runtime-title">② 运行状态</h4>
+                    <div class="runtime-grid" data-device-runtime></div>
+                  </section>
+                  <section class="device-detail-section" aria-labelledby="device-config-title">
+                    <h4 class="device-detail-section__title" id="device-config-title">③ 配置入口</h4>
+                    <div class="config-entry">
+                      <p class="config-entry__note">配置项按设备类型展示。当前仅演示入口与交互，最终字段以现有二次平台可配置能力为准。</p>
+                      <button class="button-primary" type="button" data-open-config>进入参数配置</button>
                     </div>
-                  </div>
-
-                  <dl class="device-detail-list" data-node-detail-list>
-                    <div class="device-detail-row"><dt>节点类型</dt><dd>省级网管网元</dd></div>
-                    <div class="device-detail-row"><dt>所属地市</dt><dd>福州市</dd></div>
-                    <div class="device-detail-row"><dt>节点状态</dt><dd><span class="device-detail--normal">在线</span></dd></div>
-                    <div class="device-detail-row"><dt>设备数量</dt><dd>12 台</dd></div>
-                    <div class="device-detail-row"><dt>上联链路</dt><dd>4 条</dd></div>
-                    <div class="device-detail-row"><dt>下联链路</dt><dd>7 条</dd></div>
-                    <div class="device-detail-row"><dt>传输链路总数</dt><dd>11 条</dd></div>
-                    <div class="device-detail-row"><dt>最后心跳时间</dt><dd>2025-05-15 21:18:48</dd></div>
-                    <div class="device-detail-row"><dt>运行时长</dt><dd>330 天 12 小时</dd></div>
-                  </dl>
-
-                  <section class="node-alerts" aria-labelledby="node-alerts-title">
-                    <div class="node-alerts__header">
-                      <h4 class="node-alerts__title" id="node-alerts-title">最近告警</h4>
-                      <button class="node-alerts__more" type="button" data-demo-message="传输网节点告警详情入口已预留。">更多 ›</button>
-                    </div>
-                    <ul class="node-alert-list" data-node-alert-list>
-                      <li class="node-alert-list__item"><span class="status-dot status-dot--error"></span><span class="node-alert-list__message">福州—宁德 链路光功率波动</span><time class="node-alert-list__time">21:03</time></li>
-                      <li class="node-alert-list__item"><span class="status-dot status-dot--warning"></span><span class="node-alert-list__message">福州—泉州 端口可用性降低</span><time class="node-alert-list__time">20:58</time></li>
-                      <li class="node-alert-list__item"><span class="status-dot node-alert-dot--info"></span><span class="node-alert-list__message">福州 OTN-01 光模块告警</span><time class="node-alert-list__time">20:36</time></li>
-                    </ul>
                   </section>
                 </div>
               </aside>
             </div>
           </section>
 
-          <!-- 三级功能二：布防架构监视。 -->
-          <section
-            id="feature-panel-deployment"
-            role="tabpanel"
-            aria-labelledby="feature-tab-deployment"
-            data-feature-panel="deployment"
-            hidden
-          >
-            <div class="deployment-layout">
-              <aside class="panel-card deployment-summary" aria-label="布防架构情况说明">
-                <header class="panel-card__header">
-                  <h3 class="panel-card__title">布防架构情况说明</h3>
-                  <span class="status-tag status-tag--warning">7 台待部署</span>
-                </header>
-                <div class="panel-card__body">
-                  <section class="deployment-scope" aria-labelledby="province-deployment-title">
-                    <div class="deployment-scope__header">
-                      <h4 class="deployment-scope__title" id="province-deployment-title">省侧布防情况</h4>
-                      <span class="status-tag status-tag--success">全部部署</span>
-                    </div>
-
-                    <div class="deployment-scope__overview">
-                      <div class="deployment-rate-chart" role="img" aria-label="省侧设备在线率 98.62%" style="--deployment-rate: 98.62;">
-                        <div class="deployment-rate-chart__value"><strong>98.62%</strong><span>在线率</span></div>
-                      </div>
-                      <div class="deployment-scope__headline">
-                        <span class="deployment-scope__eyebrow">安全二区 / 安全三区</span>
-                        <strong>边界防护设备运行正常</strong>
-                        <span class="deployment-scope__note">监测装置已部署 4 / 4 台</span>
-                      </div>
-                    </div>
-
-                    <div class="deployment-counts" aria-label="省侧边界设备部署数量">
-                      <span class="deployment-count"><span>应部署</span><strong>8 台</strong></span>
-                      <span class="deployment-count"><span>实际部署</span><strong>8 台</strong></span>
-                      <span class="deployment-count"><span>待部署</span><strong>0 台</strong></span>
-                    </div>
-
-                    <div class="deployment-coverage">
-                      <div class="deployment-coverage__heading"><span>边界设备部署完成率</span><strong>100.00%</strong></div>
-                      <div class="deployment-coverage__track" aria-label="省侧边界设备部署完成率 100.00%"><span class="deployment-coverage__bar" style="width: 100%;"></span></div>
-                    </div>
-
-                    <p class="deployment-scope__note">已覆盖 4 台纵向加密认证装置、2 台横向隔离装置、2 台防火墙。</p>
-                  </section>
-
-                  <section class="deployment-scope" aria-labelledby="city-deployment-title">
-                    <div class="deployment-scope__header">
-                      <h4 class="deployment-scope__title" id="city-deployment-title">地市侧布防情况</h4>
-                      <span class="status-tag status-tag--warning">需补齐 7 台</span>
-                    </div>
-
-                    <div class="deployment-scope__overview">
-                      <div class="deployment-rate-chart" role="img" aria-label="地市侧设备在线率 97.83%" style="--deployment-rate: 97.83;">
-                        <div class="deployment-rate-chart__value"><strong>97.83%</strong><span>在线率</span></div>
-                      </div>
-                      <div class="deployment-scope__headline">
-                        <span class="deployment-scope__eyebrow">27 个地市站点</span>
-                        <strong>边界防护设备待补齐 7 台</strong>
-                        <span class="deployment-scope__note">监测装置已部署 25 / 27 台</span>
-                      </div>
-                    </div>
-
-                    <div class="deployment-counts" aria-label="地市侧边界设备部署数量">
-                      <span class="deployment-count"><span>应部署</span><strong>81 台</strong></span>
-                      <span class="deployment-count"><span>实际部署</span><strong>74 台</strong></span>
-                      <span class="deployment-count deployment-count--warning"><span>待部署</span><strong>7 台</strong></span>
-                    </div>
-
-                    <div class="deployment-coverage">
-                      <div class="deployment-coverage__heading"><span>边界设备部署完成率</span><strong>91.36%</strong></div>
-                      <div class="deployment-coverage__track" aria-label="地市侧边界设备部署完成率 91.36%"><span class="deployment-coverage__bar deployment-coverage__bar--primary" style="width: 91.36%;"></span></div>
-                    </div>
-
-                    <ul class="deployment-breakdown" aria-label="地市侧设备分类部署情况">
-                      <li class="deployment-breakdown__item"><div class="deployment-breakdown__heading"><span>纵向加密认证装置</span><strong>21 / 27</strong></div><div class="deployment-breakdown__track"><span class="deployment-breakdown__bar deployment-coverage__bar--primary" style="width: 77.78%;"></span></div></li>
-                      <li class="deployment-breakdown__item"><div class="deployment-breakdown__heading"><span>横向隔离装置</span><strong>27 / 27</strong></div><div class="deployment-breakdown__track"><span class="deployment-breakdown__bar" style="width: 100%;"></span></div></li>
-                      <li class="deployment-breakdown__item"><div class="deployment-breakdown__heading"><span>防火墙</span><strong>26 / 27</strong></div><div class="deployment-breakdown__track"><span class="deployment-breakdown__bar deployment-coverage__bar--primary" style="width: 96.30%;"></span></div></li>
-                      <li class="deployment-breakdown__item"><div class="deployment-breakdown__heading"><span>监测装置（辅助统计）</span><strong>25 / 27</strong></div><div class="deployment-breakdown__track"><span class="deployment-breakdown__bar deployment-coverage__bar--primary" style="width: 92.59%;"></span></div></li>
-                    </ul>
-
-                    <p class="deployment-scope__note">边界设备统计口径：纵向加密、横向隔离、防火墙；监测装置单列展示。</p>
-                  </section>
+          <div class="config-modal-layer" data-config-modal-layer hidden>
+            <section class="config-modal" role="dialog" aria-modal="true" aria-labelledby="config-modal-title">
+              <header class="config-modal__header">
+                <h3 class="config-modal__title" id="config-modal-title">设备参数配置</h3>
+                <button class="config-modal__close" type="button" aria-label="关闭配置弹窗" data-close-config>×</button>
+              </header>
+              <form data-device-config-form>
+                <div class="config-modal__body">
+                  <p class="config-modal__notice">原型边界：此弹窗验证设备配置入口与交互流程，不代表后台已支持以下配置。字段、权限、下发与回退机制需对接现有二次平台后确认。</p>
+                  <div class="config-form-grid">
+                    <label class="config-field config-field--full">配置对象
+                      <input type="text" readonly data-config-device-name>
+                    </label>
+                    <label class="config-field">性能采集周期
+                      <select name="collectionInterval">
+                        <option value="1">1 分钟</option><option value="5" selected>5 分钟</option><option value="10">10 分钟</option>
+                      </select>
+                    </label>
+                    <label class="config-field">告警确认方式
+                      <select name="alarmMode">
+                        <option value="manual" selected>人工确认</option><option value="automatic">自动确认（待能力确认）</option>
+                      </select>
+                    </label>
+                    <label class="config-field">CPU 告警阈值
+                      <input type="number" min="1" max="100" value="80" name="cpuThreshold">
+                    </label>
+                    <label class="config-field">内存告警阈值
+                      <input type="number" min="1" max="100" value="85" name="memoryThreshold">
+                    </label>
+                    <label class="config-field config-field--full" data-port-monitor-field>端口状态采集
+                      <span class="config-switch-row"><span>启用端口状态与变化监测</span><input type="checkbox" checked name="portMonitoring"></span>
+                    </label>
+                  </div>
                 </div>
-              </aside>
-
-              <article class="panel-card deployment-map-card">
-                <header class="panel-card__header">
-                  <h3 class="panel-card__title">全省布防架构</h3>
-                  <span class="topology-note">安全二区 / 安全三区 / 地市站点</span>
-                </header>
-                <div class="deployment-image-wrap">
-                  <img
-                    class="deployment-image"
-                    src="assets/defense-deployment-monitoring.png"
-                    alt="布防架构监视：安全二区和安全三区设备部署，以及福州、厦门、泉州、龙岩等站点的防火墙、监测装置、纵向加密装置和横向隔离装置状态"
-                  >
-                </div>
-              </article>
-            </div>
-          </section>
+                <footer class="config-modal__footer">
+                  <button class="button-secondary" type="button" data-close-config>取消</button>
+                  <button class="button-primary" type="submit">保存原型配置</button>
+                </footer>
+              </form>
+            </section>
+          </div>
         </main>
       </div>
     </div>
@@ -1064,614 +257,6 @@
 
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
-
-  <script>
-    /* 1920 × 1080 固定设计画布的统一缩放，与首页行为一致。 */
-    (function () {
-      const DESIGN_WIDTH = 1920;
-      const DESIGN_HEIGHT = 1080;
-      const MIN_SCALE = 0.68;
-
-      function updatePrototypeScale() {
-        const viewport = document.getElementById("prototype-viewport");
-        const stage = document.getElementById("prototype-stage");
-        const canvas = document.getElementById("prototype-canvas");
-        if (!viewport || !stage || !canvas) {
-          return;
-        }
-
-        const scaleToFit = Math.min(
-          viewport.clientWidth / DESIGN_WIDTH,
-          viewport.clientHeight / DESIGN_HEIGHT
-        );
-        const scale = Math.max(MIN_SCALE, scaleToFit);
-        const stageWidth = DESIGN_WIDTH * scale;
-        const stageHeight = DESIGN_HEIGHT * scale;
-
-        stage.style.width = stageWidth + "px";
-        stage.style.height = stageHeight + "px";
-        canvas.style.transform = "scale(" + scale + ")";
-        stage.style.marginLeft = Math.max(0, (viewport.clientWidth - stageWidth) / 2) + "px";
-        stage.style.marginTop = Math.max(0, (viewport.clientHeight - stageHeight) / 2) + "px";
-      }
-
-      document.addEventListener("DOMContentLoaded", function () {
-        updatePrototypeScale();
-        window.requestAnimationFrame(updatePrototypeScale);
-      });
-      window.addEventListener("resize", updatePrototypeScale);
-      window.addEventListener("load", updatePrototypeScale);
-    }());
-  </script>
-
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      const topologyData = {
-        gateway: {
-          total: "256",
-          normal: "248",
-          warning: "6",
-          error: "2"
-        },
-        transmission: {
-          total: "128",
-          normal: "122",
-          warning: "4",
-          error: "2"
-        }
-      };
-
-      /*
-       * 拓扑原图作为展示底图，按钮热点负责承接点击。
-       * 详情字段依据用户给出的“设备详情”参考结构组织；当前数据为原型数据，
-       * 真实接入时可将 deviceCatalog 替换为后端返回的数据。
-       */
-      function createDevice(config) {
-        const normalPorts = config.normalPorts || "48";
-        const abnormalPorts = config.abnormalPorts || "0";
-        const urgentAlarms = config.urgentAlarms || "0";
-        const generalAlarms = config.generalAlarms || "0";
-
-        return {
-          icon: config.icon || "▣",
-          name: config.name,
-          status: config.status || "在线",
-          statusTone: config.statusTone || "success",
-          fields: [
-            { label: "设备类型", value: config.type },
-            { label: "管理IP", value: config.ip },
-            { label: "设备型号", value: config.model },
-            { label: "软件版本", value: config.version },
-            { label: "运行时长", value: config.uptime },
-            { label: "所属域", value: config.domain },
-            { label: "上级设备", value: config.upstream },
-            { label: "下级设备", value: config.downstream },
-            {
-              label: "端口状态",
-              parts: [
-                { tone: "normal", text: "正常 " + normalPorts },
-                { text: " / " },
-                { tone: "danger", text: "异常 " + abnormalPorts }
-              ]
-            },
-            {
-              label: "告警数量",
-              parts: [
-                { tone: urgentAlarms === "0" ? "normal" : "danger", text: "紧急告警 " + urgentAlarms },
-                { text: " / " },
-                { tone: generalAlarms === "0" ? "normal" : "warning", text: "一般告警 " + generalAlarms }
-              ]
-            }
-          ]
-        };
-      }
-
-      const deviceCatalog = {
-        "gateway-main-station": createDevice({
-          icon: "▤", name: "网管主站", type: "网管服务器", ip: "10.0.1.11",
-          model: "FusionServer 2288H V5", version: "EulerOS 2.0 SP11", uptime: "181天06:43:10",
-          domain: "网管服务器域", upstream: "核心路由器-A、核心路由器-B", downstream: "子站服务器、数据库服务器",
-          normalPorts: "16", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "1"
-        }),
-        "aggregation-a": createDevice({
-          icon: "▣", name: "汇聚交换机-A", type: "汇聚交换机", ip: "10.2.0.11",
-          model: "Huawei S12700E", version: "V200R022C10SPC500", uptime: "112天07:16:04",
-          domain: "汇聚网络区域", upstream: "平台服务器域、网管服务器域", downstream: "防火墙-1、纵向加密装置-1",
-          normalPorts: "72", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "aggregation-b": createDevice({
-          icon: "▣", name: "汇聚交换机-B", type: "汇聚交换机", ip: "10.2.0.12",
-          model: "Huawei S12700E", version: "V200R022C10SPC500", uptime: "112天07:16:04",
-          domain: "汇聚网络区域", upstream: "平台服务器域、网管服务器域", downstream: "纵向加密装置-1、横向隔离装置-1",
-          normalPorts: "72", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "aggregation-c": createDevice({
-          icon: "▣", name: "汇聚交换机-C", type: "汇聚交换机", ip: "10.2.0.13",
-          model: "Huawei S12700E", version: "V200R022C10SPC500", uptime: "106天11:42:31",
-          domain: "汇聚网络区域", upstream: "网管服务器域、网关终端域", downstream: "防火墙-2、纵向加密装置-2",
-          normalPorts: "71", abnormalPorts: "1", urgentAlarms: "0", generalAlarms: "1", status: "告警", statusTone: "warning"
-        }),
-        "aggregation-d": createDevice({
-          icon: "▣", name: "汇聚交换机-D", type: "汇聚交换机", ip: "10.2.0.14",
-          model: "Huawei S12700E", version: "V200R022C10SPC500", uptime: "106天11:42:31",
-          domain: "汇聚网络区域", upstream: "网关终端域", downstream: "横向隔离装置-2、核心路由器-B",
-          normalPorts: "72", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "firewall-1": createDevice({
-          icon: "▥", name: "防火墙-1", type: "防火墙", ip: "10.3.0.11",
-          model: "Huawei USG6650E", version: "V600R007C20SPC300", uptime: "89天15:32:48",
-          domain: "安全防护层", upstream: "汇聚交换机-A", downstream: "核心路由器-A",
-          normalPorts: "24", abnormalPorts: "2", urgentAlarms: "1", generalAlarms: "2", status: "告警", statusTone: "warning"
-        }),
-        "firewall-2": createDevice({
-          icon: "▥", name: "防火墙-2", type: "防火墙", ip: "10.3.0.12",
-          model: "Huawei USG6650E", version: "V600R007C20SPC300", uptime: "89天15:32:48",
-          domain: "安全防护层", upstream: "汇聚交换机-C", downstream: "核心路由器-B",
-          normalPorts: "26", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "1"
-        }),
-        "encryption-1": createDevice({
-          icon: "▦", name: "纵向加密装置-1", type: "纵向加密认证装置", ip: "10.3.1.21",
-          model: "SJJW-ZX2000", version: "V3.2.6", uptime: "173天21:18:36",
-          domain: "安全防护层", upstream: "汇聚交换机-A", downstream: "核心路由器-A",
-          normalPorts: "8", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "encryption-2": createDevice({
-          icon: "▦", name: "纵向加密装置-2", type: "纵向加密认证装置", ip: "10.3.1.22",
-          model: "SJJW-ZX2000", version: "V3.2.6", uptime: "173天21:18:36",
-          domain: "安全防护层", upstream: "汇聚交换机-C", downstream: "核心路由器-B",
-          normalPorts: "8", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "isolation-1": createDevice({
-          icon: "▧", name: "横向隔离装置-1", type: "横向隔离装置", ip: "10.3.2.31",
-          model: "VCE-1000", version: "V4.0.8", uptime: "151天09:22:17",
-          domain: "安全防护层", upstream: "汇聚交换机-B", downstream: "核心路由器-A",
-          normalPorts: "12", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "isolation-2": createDevice({
-          icon: "▧", name: "横向隔离装置-2", type: "横向隔离装置", ip: "10.3.2.32",
-          model: "VCE-1000", version: "V4.0.8", uptime: "151天09:22:17",
-          domain: "安全防护层", upstream: "汇聚交换机-D", downstream: "核心路由器-B",
-          normalPorts: "12", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "core-router-a": createDevice({
-          icon: "◉", name: "核心路由器-A", type: "核心路由器", ip: "10.1.0.1",
-          model: "Huawei NE40E-X8A", version: "V800R012C10SPC300", uptime: "295天18:52:22",
-          domain: "网络设备区域", upstream: "纵向加密装置-1、横向隔离装置-1", downstream: "边缘路由器-1、边缘路由器-2",
-          normalPorts: "48", abnormalPorts: "2", urgentAlarms: "1", generalAlarms: "2"
-        }),
-        "core-router-b": createDevice({
-          icon: "◉", name: "核心路由器-B", type: "核心路由器", ip: "10.1.0.2",
-          model: "Huawei NE40E-X8A", version: "V800R012C10SPC300", uptime: "295天18:52:22",
-          domain: "网络设备区域", upstream: "防火墙-2、横向隔离装置-2", downstream: "边缘路由器-3、边缘路由器-4",
-          normalPorts: "49", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "edge-router-1": createDevice({
-          icon: "◌", name: "边缘路由器-1", type: "边缘路由器", ip: "10.4.0.11",
-          model: "Huawei AR6280", version: "V300R021C10SPC500", uptime: "72天14:08:16",
-          domain: "网络设备区域", upstream: "核心路由器-A", downstream: "地市接入节点-01",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "edge-router-2": createDevice({
-          icon: "◌", name: "边缘路由器-2", type: "边缘路由器", ip: "10.4.0.12",
-          model: "Huawei AR6280", version: "V300R021C10SPC500", uptime: "72天14:08:16",
-          domain: "网络设备区域", upstream: "核心路由器-A", downstream: "地市接入节点-02",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "edge-router-3": createDevice({
-          icon: "◌", name: "边缘路由器-3", type: "边缘路由器", ip: "10.4.0.13",
-          model: "Huawei AR6280", version: "V300R021C10SPC500", uptime: "70天08:45:12",
-          domain: "网络设备区域", upstream: "核心路由器-B", downstream: "地市接入节点-03",
-          normalPorts: "23", abnormalPorts: "1", urgentAlarms: "0", generalAlarms: "1", status: "告警", statusTone: "warning"
-        }),
-        "edge-router-4": createDevice({
-          icon: "◌", name: "边缘路由器-4", type: "边缘路由器", ip: "10.4.0.14",
-          model: "Huawei AR6280", version: "V300R021C10SPC500", uptime: "70天08:45:12",
-          domain: "网络设备区域", upstream: "核心路由器-B", downstream: "地市接入节点-04",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-fuzhou": createDevice({
-          icon: "◉", name: "福州（省会侧）", type: "省会侧汇聚节点", ip: "172.16.0.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "330天12:15:34",
-          domain: "传输网区域", upstream: "省信通核心节点", downstream: "南平、宁德、三明、龙岩、漳州、厦门、泉州",
-          normalPorts: "96", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-nanping": createDevice({
-          icon: "▣", name: "南平网关网元", type: "传输网网关设备", ip: "172.16.11.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "216天03:24:47",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "南平地市接入节点",
-          normalPorts: "12", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-ningde": createDevice({
-          icon: "▣", name: "宁德网关网元", type: "传输网网关设备", ip: "172.16.12.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "216天03:24:47",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "宁德地市接入节点",
-          normalPorts: "12", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-sanming": createDevice({
-          icon: "▣", name: "三明网关网元", type: "传输网网关设备", ip: "172.16.13.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "189天09:16:52",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "三明地市接入节点",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-longyan": createDevice({
-          icon: "▣", name: "龙岩网关网元", type: "传输网网关设备", ip: "172.16.14.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "189天09:16:52",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "龙岩地市接入节点",
-          normalPorts: "12", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-zhangzhou": createDevice({
-          icon: "▣", name: "漳州网关网元", type: "传输网网关设备", ip: "172.16.15.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "179天17:30:16",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "漳州地市接入节点",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-xiamen": createDevice({
-          icon: "▣", name: "厦门网关网元", type: "传输网网关设备", ip: "172.16.16.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "179天17:30:16",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "厦门地市接入节点",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        }),
-        "transmission-quanzhou": createDevice({
-          icon: "▣", name: "泉州网关网元", type: "传输网网关设备", ip: "172.16.17.1",
-          model: "Huawei OptiX OSN 9800", version: "V100R021C00SPC300", uptime: "179天17:30:16",
-          domain: "传输网区域", upstream: "福州（省会侧）", downstream: "泉州地市接入节点",
-          normalPorts: "24", abnormalPorts: "0", urgentAlarms: "0", generalAlarms: "0"
-        })
-      };
-
-      function createNode(config) {
-        const nodeStatus = config.status || "在线";
-        const nodeStatusTone = config.statusTone || "success";
-        return {
-          icon: config.icon || "▣",
-          name: config.name,
-          status: nodeStatus,
-          statusTone: nodeStatusTone,
-          fields: [
-            { label: "节点类型", value: config.type },
-            { label: "所属地市", value: config.city },
-            { label: "节点状态", parts: [{ tone: nodeStatusTone === "success" ? "normal" : nodeStatusTone, text: nodeStatus }] },
-            { label: "设备数量", value: config.deviceCount + " 台" },
-            { label: "上联链路", value: config.uplinkCount + " 条" },
-            { label: "下联链路", value: config.downlinkCount + " 条" },
-            { label: "传输链路总数", value: config.linkTotal + " 条" },
-            { label: "最后心跳时间", value: config.lastHeartbeat },
-            { label: "运行时长", value: config.uptime }
-          ],
-          alerts: config.alerts
-        };
-      }
-
-      const nodeCatalog = {
-        "transmission-fuzhou": createNode({
-          icon: "▣", name: "福州（省会侧）", type: "省级网管网元", city: "福州市",
-          deviceCount: "12", uplinkCount: "4", downlinkCount: "7", linkTotal: "11",
-          lastHeartbeat: "2025-05-15 21:18:48", uptime: "330 天 12 小时",
-          alerts: [
-            { tone: "error", message: "福州—宁德 链路光功率波动", time: "21:03" },
-            { tone: "warning", message: "福州—泉州 端口可用性降低", time: "20:58" },
-            { tone: "info", message: "福州 OTN-01 光模块告警", time: "20:36" }
-          ]
-        }),
-        "transmission-nanping": createNode({
-          icon: "▣", name: "南平网关网元", type: "地市网管网元", city: "南平市",
-          deviceCount: "1", uplinkCount: "1", downlinkCount: "2", linkTotal: "3",
-          lastHeartbeat: "2025-05-15 21:18:33", uptime: "216 天 3 小时",
-          alerts: [
-            { tone: "warning", message: "南平—福州 链路时延接近阈值", time: "20:45" },
-            { tone: "info", message: "南平 OTN-01 保护倒换恢复", time: "19:22" },
-            { tone: "info", message: "南平网元性能采集完成", time: "18:36" }
-          ]
-        }),
-        "transmission-ningde": createNode({
-          icon: "▣", name: "宁德网关网元", type: "地市网管网元", city: "宁德市",
-          deviceCount: "1", uplinkCount: "1", downlinkCount: "2", linkTotal: "3",
-          lastHeartbeat: "2025-05-15 21:18:21", uptime: "216 天 3 小时",
-          alerts: [
-            { tone: "error", message: "宁德—福州 链路光功率波动", time: "21:01" },
-            { tone: "warning", message: "宁德 OTN-01 光模块温度偏高", time: "20:31" },
-            { tone: "info", message: "宁德网元性能采集完成", time: "18:41" }
-          ]
-        }),
-        "transmission-sanming": createNode({
-          icon: "▣", name: "三明网关网元", type: "地市网管网元", city: "三明市",
-          deviceCount: "2", uplinkCount: "1", downlinkCount: "3", linkTotal: "4",
-          lastHeartbeat: "2025-05-15 21:18:39", uptime: "189 天 9 小时",
-          alerts: [
-            { tone: "warning", message: "三明—福州 端口可用性降低", time: "20:48" },
-            { tone: "info", message: "三明 OTN-02 保护倒换恢复", time: "19:18" },
-            { tone: "info", message: "三明网元性能采集完成", time: "18:22" }
-          ]
-        }),
-        "transmission-longyan": createNode({
-          icon: "▣", name: "龙岩网关网元", type: "地市网管网元", city: "龙岩市",
-          deviceCount: "1", uplinkCount: "1", downlinkCount: "2", linkTotal: "3",
-          lastHeartbeat: "2025-05-15 21:18:24", uptime: "189 天 9 小时",
-          alerts: [
-            { tone: "info", message: "龙岩网元链路巡检完成", time: "20:16" },
-            { tone: "info", message: "龙岩 OTN-01 性能采集完成", time: "19:53" },
-            { tone: "info", message: "龙岩网元配置备份完成", time: "18:27" }
-          ]
-        }),
-        "transmission-zhangzhou": createNode({
-          icon: "▣", name: "漳州网关网元", type: "地市网管网元", city: "漳州市",
-          deviceCount: "2", uplinkCount: "1", downlinkCount: "3", linkTotal: "4",
-          lastHeartbeat: "2025-05-15 21:18:15", uptime: "179 天 17 小时",
-          alerts: [
-            { tone: "warning", message: "漳州—福州 链路时延接近阈值", time: "20:35" },
-            { tone: "info", message: "漳州 OTN-02 保护倒换恢复", time: "19:11" },
-            { tone: "info", message: "漳州网元性能采集完成", time: "18:04" }
-          ]
-        }),
-        "transmission-xiamen": createNode({
-          icon: "▣", name: "厦门网关网元", type: "地市网管网元", city: "厦门市",
-          deviceCount: "2", uplinkCount: "1", downlinkCount: "3", linkTotal: "4",
-          lastHeartbeat: "2025-05-15 21:18:44", uptime: "179 天 17 小时",
-          alerts: [
-            { tone: "info", message: "厦门 OTN-01 光功率恢复正常", time: "20:42" },
-            { tone: "info", message: "厦门网元链路巡检完成", time: "19:24" },
-            { tone: "info", message: "厦门网元性能采集完成", time: "18:29" }
-          ]
-        }),
-        "transmission-quanzhou": createNode({
-          icon: "▣", name: "泉州网关网元", type: "地市网管网元", city: "泉州市",
-          deviceCount: "1", uplinkCount: "1", downlinkCount: "2", linkTotal: "3",
-          lastHeartbeat: "2025-05-15 21:18:28", uptime: "179 天 17 小时",
-          alerts: [
-            { tone: "warning", message: "泉州—福州 端口可用性降低", time: "20:58" },
-            { tone: "info", message: "泉州 OTN-01 光模块告警恢复", time: "19:32" },
-            { tone: "info", message: "泉州网元性能采集完成", time: "18:19" }
-          ]
-        })
-      };
-
-      const deviceName = document.querySelector("[data-device-name]");
-      const deviceIcon = document.querySelector("[data-device-icon]");
-      const deviceStatus = document.querySelector("[data-device-status]");
-      const deviceDetailList = document.querySelector("[data-device-detail-list]");
-      const nodeName = document.querySelector("[data-node-name]");
-      const nodeIcon = document.querySelector("[data-node-icon]");
-      const nodeStatus = document.querySelector("[data-node-status]");
-      const nodeDetailList = document.querySelector("[data-node-detail-list]");
-      const nodeAlertList = document.querySelector("[data-node-alert-list]");
-      const deviceHotspots = Array.from(document.querySelectorAll("[data-device-id]"));
-      const topologyDetailPanels = Array.from(document.querySelectorAll("[data-topology-detail-panel]"));
-
-      function renderFieldValue(container, field) {
-        if (field.parts) {
-          field.parts.forEach(function (part) {
-            const fragment = document.createElement("span");
-            if (part.tone) {
-              fragment.className = "device-detail--" + part.tone;
-            }
-            fragment.textContent = part.text;
-            container.appendChild(fragment);
-          });
-          return;
-        }
-        container.textContent = field.value;
-      }
-
-      function setTopologyDetailPanel(topologyType) {
-        topologyDetailPanels.forEach(function (panel) {
-          panel.hidden = panel.dataset.topologyDetailPanel !== topologyType;
-        });
-      }
-
-      function selectDevice(deviceId) {
-        const device = deviceCatalog[deviceId];
-        if (!device || !deviceName || !deviceIcon || !deviceStatus || !deviceDetailList) {
-          return;
-        }
-
-        deviceHotspots.forEach(function (hotspot) {
-          const isSelected = hotspot.dataset.deviceId === deviceId;
-          hotspot.classList.toggle("is-selected", isSelected);
-          hotspot.setAttribute("aria-pressed", String(isSelected));
-        });
-
-        deviceName.textContent = device.name;
-        deviceIcon.textContent = device.icon;
-        deviceStatus.className = "device-summary__state is-" + device.statusTone;
-        deviceStatus.replaceChildren();
-        const statusDot = document.createElement("span");
-        statusDot.className = "status-dot status-dot--" + device.statusTone;
-        statusDot.setAttribute("aria-hidden", "true");
-        deviceStatus.appendChild(statusDot);
-        deviceStatus.append(document.createTextNode(device.status));
-
-        deviceDetailList.replaceChildren();
-        device.fields.forEach(function (field) {
-          const row = document.createElement("div");
-          row.className = "device-detail-row";
-          const label = document.createElement("dt");
-          const value = document.createElement("dd");
-          label.textContent = field.label;
-          renderFieldValue(value, field);
-          row.append(label, value);
-          deviceDetailList.appendChild(row);
-        });
-      }
-
-      function selectNode(nodeId) {
-        const node = nodeCatalog[nodeId];
-        if (!node || !nodeName || !nodeIcon || !nodeStatus || !nodeDetailList || !nodeAlertList) {
-          return;
-        }
-
-        deviceHotspots.forEach(function (hotspot) {
-          const isSelected = hotspot.dataset.deviceId === nodeId;
-          hotspot.classList.toggle("is-selected", isSelected);
-          hotspot.setAttribute("aria-pressed", String(isSelected));
-        });
-
-        nodeName.textContent = node.name;
-        nodeIcon.textContent = node.icon;
-        nodeStatus.className = "device-summary__state is-" + node.statusTone;
-        nodeStatus.replaceChildren();
-        const statusDot = document.createElement("span");
-        statusDot.className = "status-dot status-dot--" + node.statusTone;
-        statusDot.setAttribute("aria-hidden", "true");
-        nodeStatus.appendChild(statusDot);
-        nodeStatus.append(document.createTextNode(node.status));
-
-        nodeDetailList.replaceChildren();
-        node.fields.forEach(function (field) {
-          const row = document.createElement("div");
-          row.className = "device-detail-row";
-          const label = document.createElement("dt");
-          const value = document.createElement("dd");
-          label.textContent = field.label;
-          renderFieldValue(value, field);
-          row.append(label, value);
-          nodeDetailList.appendChild(row);
-        });
-
-        nodeAlertList.replaceChildren();
-        node.alerts.forEach(function (alert) {
-          const item = document.createElement("li");
-          item.className = "node-alert-list__item";
-          const alertDot = document.createElement("span");
-          alertDot.className = "status-dot node-alert-dot--" + alert.tone;
-          alertDot.setAttribute("aria-hidden", "true");
-          const message = document.createElement("span");
-          message.className = "node-alert-list__message";
-          message.textContent = alert.message;
-          const time = document.createElement("time");
-          time.className = "node-alert-list__time";
-          time.textContent = alert.time;
-          item.append(alertDot, message, time);
-          nodeAlertList.appendChild(item);
-        });
-      }
-
-      deviceHotspots.forEach(function (hotspot) {
-        hotspot.addEventListener("click", function () {
-          const selectedId = hotspot.dataset.deviceId;
-          if (nodeCatalog[selectedId]) {
-            selectNode(selectedId);
-            return;
-          }
-          selectDevice(selectedId);
-        });
-      });
-
-      function bindTabs(options) {
-        const tabs = Array.from(document.querySelectorAll(options.tabSelector));
-        const panels = Array.from(document.querySelectorAll(options.panelSelector));
-        if (!tabs.length || !panels.length) {
-          return;
-        }
-
-        function activate(target, shouldFocus) {
-          const targetIndex = tabs.findIndex(function (tab) {
-            return tab.dataset[options.targetKey] === target;
-          });
-          if (targetIndex === -1) {
-            return;
-          }
-
-          tabs.forEach(function (tab, index) {
-            const isActive = index === targetIndex;
-            tab.classList.toggle("is-active", isActive);
-            tab.setAttribute("aria-selected", String(isActive));
-            tab.tabIndex = isActive ? 0 : -1;
-          });
-
-          panels.forEach(function (panel) {
-            panel.hidden = panel.dataset[options.panelKey] !== target;
-          });
-
-          if (typeof options.onActivate === "function") {
-            options.onActivate(target);
-          }
-          if (shouldFocus) {
-            tabs[targetIndex].focus();
-          }
-        }
-
-        tabs.forEach(function (tab, index) {
-          tab.addEventListener("click", function () {
-            activate(tab.dataset[options.targetKey], false);
-          });
-
-          tab.addEventListener("keydown", function (event) {
-            let nextIndex = index;
-            if (event.key === "ArrowRight") {
-              nextIndex = (index + 1) % tabs.length;
-            } else if (event.key === "ArrowLeft") {
-              nextIndex = (index - 1 + tabs.length) % tabs.length;
-            } else if (event.key === "Home") {
-              nextIndex = 0;
-            } else if (event.key === "End") {
-              nextIndex = tabs.length - 1;
-            } else {
-              return;
-            }
-            event.preventDefault();
-            activate(tabs[nextIndex].dataset[options.targetKey], true);
-          });
-        });
-      }
-
-      bindTabs({
-        tabSelector: "[data-feature-target]",
-        panelSelector: "[data-feature-panel]",
-        targetKey: "featureTarget",
-        panelKey: "featurePanel"
-      });
-
-      bindTabs({
-        tabSelector: "[data-topology-target]",
-        panelSelector: "[data-topology-panel]",
-        targetKey: "topologyTarget",
-        panelKey: "topologyPanel",
-        onActivate: function (target) {
-          const data = topologyData[target];
-          if (!data) {
-            return;
-          }
-          document.querySelector("[data-link-total]").textContent = data.total;
-          document.querySelector("[data-link-normal]").textContent = data.normal;
-          document.querySelector("[data-link-warning]").textContent = data.warning;
-          document.querySelector("[data-link-error]").textContent = data.error;
-          setTopologyDetailPanel(target);
-          if (target === "gateway") {
-            selectDevice("core-router-a");
-            return;
-          }
-          selectNode("transmission-fuzhou");
-        }
-      });
-
-      /* 初始选中网关网中的核心路由器 A，右侧面板立即可读。 */
-      setTopologyDetailPanel("gateway");
-      selectDevice("core-router-a");
-
-      const refreshButton = document.querySelector("[data-refresh-page]");
-      if (refreshButton) {
-        refreshButton.addEventListener("click", function () {
-          const now = new Date();
-          const twoDigits = function (value) { return String(value).padStart(2, "0"); };
-          const formatted = [
-            now.getFullYear(),
-            "-", twoDigits(now.getMonth() + 1),
-            "-", twoDigits(now.getDate()),
-            " ", twoDigits(now.getHours()),
-            ":", twoDigits(now.getMinutes()),
-            ":", twoDigits(now.getSeconds())
-          ].join("");
-
-          document.querySelectorAll("[data-page-updated-time]").forEach(function (element) {
-            element.textContent = formatted;
-          });
-          refreshButton.textContent = "✓ 已刷新";
-          window.setTimeout(function () {
-            refreshButton.textContent = "↻ 刷新";
-          }, 1600);
-        });
-      }
-    });
-  </script>
+  <script defer src="network-architecture-security-monitoring.js"></script>
 </body>
 </html>
