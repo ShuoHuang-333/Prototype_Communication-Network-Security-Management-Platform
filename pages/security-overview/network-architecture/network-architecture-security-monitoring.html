@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>网络架构安全监测 - 电力通信网网络安全监测平台</title>
+  <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260831-6">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260915-1">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -14,244 +14,190 @@
       <div class="prototype-canvas" id="prototype-canvas">
         <header id="app-header"></header>
 
-        <main class="page-content page-network-architecture" aria-label="网络架构安全监测">
+        <main class="page-content page-network-architecture" aria-label="福建省传输网管网安全防护架构图">
           <div class="page-heading">
             <div class="page-heading__main">
-              <h2 class="page-heading__title">网络架构安全监测</h2>
-              <nav class="breadcrumb" aria-label="面包屑导航">
-                <a href="../../../index.html">首页</a>
-                <span aria-hidden="true"> / </span>
-                <a href="../index.html">安全全景监测</a>
-                <span aria-hidden="true"> / </span>
-                <strong aria-current="page">网络架构安全监测</strong>
-              </nav>
+              <div class="page-heading__title-row">
+                <h2 class="page-heading__title">福建省传输网管网安全防护架构图</h2>
+                <span class="scope-badge">逻辑安全架构总览</span>
+              </div>
             </div>
             <div class="page-heading__actions">
-              <span>数据更新时间：<time data-page-updated-time>2026-08-31 10:20:18</time></span>
+              <span>更新时间：<time data-page-updated-time>2026-09-14 10:20:18</time></span>
               <button class="button-secondary" type="button" data-refresh-page>↻ 刷新</button>
             </div>
           </div>
 
-          <section class="overview-view" data-overview-view aria-label="全省架构安全总览">
-            <div class="status-overview" aria-label="架构安全状态统计">
-              <button class="status-metric is-active" type="button" data-architecture-filter="all" aria-pressed="true">
-                <span class="status-metric__icon" aria-hidden="true">全</span>
-                <span class="status-metric__body">
-                  <span class="status-metric__label">部署位置</span>
-                  <strong class="status-metric__value" data-metric-total>11</strong>
-                  <span class="status-metric__hint">主服、备服及 9 个地市</span>
-                </span>
-              </button>
-              <button class="status-metric status-metric--normal" type="button" data-architecture-filter="normal" aria-pressed="false">
-                <span class="status-metric__icon" aria-hidden="true">✓</span>
-                <span class="status-metric__body">
-                  <span class="status-metric__label">架构正常</span>
-                  <strong class="status-metric__value" data-metric-normal>8</strong>
-                  <span class="status-metric__hint">设备、位置和关系均正常</span>
-                </span>
-              </button>
-              <button class="status-metric status-metric--risk" type="button" data-architecture-filter="risk" aria-pressed="false">
-                <span class="status-metric__icon" aria-hidden="true">△</span>
-                <span class="status-metric__body">
-                  <span class="status-metric__label">存在风险</span>
-                  <strong class="status-metric__value" data-metric-risk>2</strong>
-                  <span class="status-metric__hint">满足必要要求但冗余不足</span>
-                </span>
-              </button>
-              <button class="status-metric status-metric--noncompliant" type="button" data-architecture-filter="noncompliant" aria-pressed="false">
-                <span class="status-metric__icon" aria-hidden="true">!</span>
-                <span class="status-metric__body">
-                  <span class="status-metric__label">架构不合规</span>
-                  <strong class="status-metric__value" data-metric-noncompliant>1</strong>
-                  <span class="status-metric__hint">关键设备缺失或位置错误</span>
-                </span>
-              </button>
-              <div class="status-metric status-metric--rate" role="group" aria-label="架构合规率 90.9%，其中包含 2 个风险位置">
-                <span class="status-metric__icon" aria-hidden="true">%</span>
-                <span class="status-metric__body">
-                  <span class="status-metric__label">架构合规率</span>
-                  <strong class="status-metric__value" data-metric-rate>90.9%</strong>
-                  <span class="status-metric__hint">满足必要部署要求，含风险项</span>
-                </span>
-              </div>
-            </div>
+          <section class="overview-view" data-overview-view aria-label="福建省传输网管网逻辑安全架构总览">
+            <div class="overview-resource-stats" data-overview-resource-stats aria-label="设备统计"></div>
 
-            <div class="panel-card overview-toolbar" aria-label="架构节点筛选">
-              <div class="overview-toolbar__left">
-                <label class="overview-toolbar__label" for="architecture-search">快速定位</label>
-                <input class="architecture-search" id="architecture-search" type="search" placeholder="搜索主服 / 备服 / 网管网 / 地市" autocomplete="off" data-architecture-search>
-                <button class="button-secondary" type="button" data-clear-search>重置</button>
-              </div>
-            </div>
-
-            <div class="architecture-overview-layout">
-              <section class="panel-card architecture-map-panel" aria-labelledby="architecture-map-title">
-                <header class="panel-card__header">
-                  <h3 class="panel-card__title" id="architecture-map-title">福建省网管网典型架构</h3>
-                  <span class="panel-header-note">
-                    <strong data-visible-location-count>12</strong> 个节点 · 2 个省侧服务节点 / 1 个网管网 / 9 个地市
-                  </span>
-                </header>
-                <div class="architecture-map-body">
-                  <div class="architecture-map-stage" aria-label="主服、备服、网管网及 9 个地市组成的网络架构图">
-                    <div class="architecture-map-artwork">
-                      <img class="architecture-map-backdrop" src="assets/fujian-architecture-overview-generated-v3.png" alt="" aria-hidden="true">
-                      <div class="architecture-map-node-layer" data-architecture-map-node-container></div>
+            <div class="overview-main-layout">
+              <section class="architecture-panel panel-card" aria-labelledby="architecture-title">
+                <header class="panel-card__header architecture-panel__header">
+                  <div>
+                    <h3 class="panel-card__title" id="architecture-title">福建省传输网管网安全防护架构图</h3>
+                  </div>
+                  <div class="architecture-panel__header-actions">
+                    <div class="architecture-panel__summary" aria-label="架构范围摘要">
+                      <span><strong>9</strong> 个地市公司</span>
+                      <span><strong>2</strong> 个主备调</span>
+                      <span><strong>11</strong> 个架构位置</span>
+                    </div>
+                    <div class="architecture-tools" aria-label="架构图缩放工具">
+                      <button type="button" data-architecture-zoom-out title="缩小架构图" aria-label="缩小架构图">－</button>
+                      <button type="button" data-architecture-reset title="恢复架构图默认大小和位置">恢复</button>
+                      <button type="button" data-architecture-zoom-in title="放大架构图" aria-label="放大架构图">＋</button>
+                      <strong data-architecture-scale>100%</strong>
                     </div>
                   </div>
-                  <div class="architecture-map-legend" aria-label="架构状态图例">
-                    <span><i class="legend-dot legend-dot--normal" aria-hidden="true"></i>架构正常</span>
-                    <span><i class="legend-dot legend-dot--risk" aria-hidden="true"></i>合规但存在风险</span>
-                    <span><i class="legend-dot legend-dot--noncompliant" aria-hidden="true"></i>架构不合规</span>
-                    <span class="architecture-map-legend__hint">点击任一节点查看详细拓扑</span>
+                </header>
+
+                <div class="architecture-viewport" data-architecture-viewport tabindex="0" aria-label="可上下左右滚动、拖拽和缩放的传输网管网安全防护架构图">
+                  <div class="architecture-canvas-stage" data-architecture-canvas-stage>
+                    <div class="architecture-canvas" data-architecture-canvas>
+                      <div class="control-center-row" data-control-center-row aria-label="主备调区域"></div>
+
+                      <button class="management-backbone" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑">
+                        <span class="management-backbone__line" aria-hidden="true"></span>
+                        <span class="management-backbone__node management-backbone__node--left" aria-hidden="true"></span>
+                        <span class="management-backbone__label">
+                          <strong>网管网</strong>
+                        </span>
+                        <span class="management-backbone__node management-backbone__node--right" aria-hidden="true"></span>
+                      </button>
+
+                      <div class="city-card-grid" data-city-card-grid aria-label="福建省九个地市公司区域"></div>
+
+                      <footer class="architecture-legend" aria-label="图例和操作说明">
+                        <span><i class="legend-swatch legend-swatch--service" aria-hidden="true"></i>网管服务器域仅存在于主备调</span>
+                        <span><i class="legend-swatch legend-swatch--operations" aria-hidden="true"></i>网管终端域</span>
+                        <span><i class="legend-swatch legend-swatch--gateway" aria-hidden="true"></i>网关网元域</span>
+                        <span><i class="legend-swatch legend-swatch--boundary" aria-hidden="true"></i>纵密安全边界</span>
+                        <span class="architecture-legend__hint">拖拽或滚动查看 · Ctrl + 滚轮缩放 · 点击区域下钻</span>
+                      </footer>
+                    </div>
                   </div>
                 </div>
               </section>
-            </div>
-          </section>
 
-          <section class="topology-detail-view" data-topology-detail-view aria-label="部署位置实际网络拓扑" hidden>
-            <div class="panel-card detail-context-bar">
-              <div class="detail-context-bar__main">
-                <button class="button-secondary" type="button" data-back-overview>← 返回全省总览</button>
-                <strong class="detail-context-bar__title" data-detail-context-title>泉州市网络架构详情</strong>
-              </div>
-              <div class="detail-context-bar__status">
-                <span class="detail-context-bar__issue" data-detail-context-issue>地市网管网出口未检测到纵向加密认证装置</span>
-                <span class="status-tag status-tag--danger" data-detail-context-status>架构不合规</span>
-              </div>
-            </div>
-
-            <div class="topology-detail-layout">
-              <article class="panel-card actual-topology-card" aria-label="实际网络拓扑">
-                <header class="actual-topology-card__header">
-                  <div class="actual-topology-card__heading">
-                    <h3 class="actual-topology-card__title" data-topology-title>泉州市实际网络拓扑</h3>
-                    <span class="actual-topology-card__subtitle" data-topology-subtitle>真实纳管资产与连接关系；设备、告警及问题位置由交互层标注</span>
+              <aside class="compliance-panel panel-card" aria-labelledby="compliance-title">
+                <header class="panel-card__header compliance-panel__header">
+                  <div>
+                    <h3 class="panel-card__title" id="compliance-title">不合规项</h3>
+                    <span class="panel-header-note">全省传输网管网</span>
                   </div>
-                  <div class="topology-tools" aria-label="拓扑操作工具栏">
-                    <button class="topology-tool" type="button" data-topology-zoom-in title="放大拓扑" aria-label="放大拓扑">＋</button>
-                    <button class="topology-tool" type="button" data-topology-zoom-out title="缩小拓扑" aria-label="缩小拓扑">－</button>
-                    <button class="topology-tool" type="button" data-topology-reset title="恢复默认大小和位置">恢复</button>
-                  </div>
+                  <span class="issue-total-badge"><strong data-overview-issue-count>0</strong> 项</span>
                 </header>
-
-                <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="可使用 Ctrl 加鼠标滚轮缩放、拖拽移动的实际网络拓扑">
-                  <div class="topology-transform" data-topology-transform>
-                    <div class="site-topology-layer" data-site-topology-layer>
-                      <img
-                        class="actual-topology-image"
-                        src="assets/actual-network-topology-light.png"
-                        alt="浅色企业平台风格的部署位置实际网络拓扑，节点文字和实时状态由页面交互层叠加"
-                      >
-                      <button class="device-node" type="button" style="left: 15%; top: 13%;" data-device-id="gateway-ne">
-                        <span class="device-node__icon" aria-hidden="true">网</span><span class="device-node__label">网关网元-01</span>
-                      </button>
-                      <button class="device-node" type="button" style="left: 34%; top: 14%;" data-device-id="management-host">
-                        <span class="device-node__icon" aria-hidden="true">服</span><span class="device-node__label">网管服务器-01</span>
-                      </button>
-                      <button class="device-node" type="button" style="left: 50%; top: 44%;" data-device-id="aggregation-switch">
-                        <span class="device-node__icon" aria-hidden="true">交</span><span class="device-node__label">汇聚交换机-01</span>
-                      </button>
-                      <button class="device-node is-alarm" type="button" style="left: 64%; top: 58%;" data-device-id="firewall">
-                        <span class="device-node__icon" aria-hidden="true">防</span><span class="device-node__label">边界防火墙-01</span>
-                      </button>
-                      <button class="device-node" type="button" style="left: 64%; top: 70%;" data-device-id="encryption">
-                        <span class="device-node__icon" aria-hidden="true">密</span><span class="device-node__label">纵向加密-01</span>
-                      </button>
-                      <button class="device-node" type="button" style="left: 64%; top: 84%;" data-device-id="router">
-                        <span class="device-node__icon" aria-hidden="true">路</span><span class="device-node__label">出口路由器-01</span>
-                      </button>
-                      <div class="topology-problem-marker" style="left: 79%; top: 70%;" data-topology-problem-marker>
-                        <span class="topology-problem-marker__symbol" aria-hidden="true">!</span>
-                        <span data-topology-problem-text>规定边界位置未检测到纵向加密认证装置</span>
-                      </div>
-                    </div>
-                    <div class="router-topology-layer" data-router-topology-layer aria-label="由省级核心路由器和 9 个地市双路由器组成的网管网拓扑" hidden></div>
+                <div class="compliance-summary">
+                  <span class="compliance-summary__icon" aria-hidden="true">!</span>
+                  <div>
+                    <strong><span data-overview-affected-site-count>0</span> 个位置存在不合规</strong>
                   </div>
                 </div>
-
-                <footer class="actual-topology-card__footer" aria-label="当前部署位置拓扑状态汇总">
-                  <span class="topology-summary-metric">纳管设备 <strong data-topology-device-count>11</strong> 台</span>
-                  <span class="topology-summary-metric">在线设备 <strong data-topology-online-count>10</strong> 台</span>
-                  <span class="topology-summary-metric topology-summary-metric--warning">当前告警 <strong data-topology-alarm-count>3</strong> 条</span>
-                  <span class="topology-summary-metric topology-summary-metric--error">架构问题 <strong data-topology-issue-count>1</strong> 项</span>
-                  <span class="topology-gesture-hint">Ctrl + 滚轮缩放 · 拖拽移动 · <strong data-topology-scale>100%</strong></span>
-                </footer>
-              </article>
-
-              <aside class="panel-card device-detail-panel" aria-label="设备详情">
-                <header class="panel-card__header">
-                  <h3 class="panel-card__title">设备详情</h3>
-                  <span class="panel-header-note">点击拓扑节点切换设备</span>
-                </header>
-                <div class="device-detail-scroll">
-                  <div class="device-summary">
-                    <span class="device-summary__icon" data-device-summary-icon aria-hidden="true">交</span>
-                    <div>
-                      <strong class="device-summary__name" data-device-summary-name>汇聚交换机-01</strong>
-                      <span class="device-summary__status" data-device-summary-status><span class="status-dot status-dot--success"></span>在线</span>
-                    </div>
-                  </div>
-                  <section class="device-detail-section" aria-labelledby="device-basic-title">
-                    <h4 class="device-detail-section__title" id="device-basic-title">① 基本信息</h4>
-                    <dl class="device-detail-list" data-device-basic-info></dl>
-                  </section>
-                  <section class="device-detail-section" aria-labelledby="device-runtime-title">
-                    <h4 class="device-detail-section__title" id="device-runtime-title">② 运行状态</h4>
-                    <div class="runtime-grid" data-device-runtime></div>
-                  </section>
-                  <section class="device-detail-section" aria-labelledby="device-config-title">
-                    <h4 class="device-detail-section__title" id="device-config-title">③ 配置入口</h4>
-                    <div class="config-entry">
-                      <p class="config-entry__note">配置项按设备类型展示。当前仅演示入口与交互，最终字段以现有二次平台可配置能力为准。</p>
-                      <button class="button-primary" type="button" data-open-config>进入参数配置</button>
-                    </div>
-                  </section>
-                </div>
+                <div class="issue-list" data-overview-issue-list></div>
               </aside>
             </div>
           </section>
 
-          <div class="config-modal-layer" data-config-modal-layer hidden>
-            <section class="config-modal" role="dialog" aria-modal="true" aria-labelledby="config-modal-title">
-              <header class="config-modal__header">
-                <h3 class="config-modal__title" id="config-modal-title">设备参数配置</h3>
-                <button class="config-modal__close" type="button" aria-label="关闭配置弹窗" data-close-config>×</button>
-              </header>
-              <form data-device-config-form>
-                <div class="config-modal__body">
-                  <p class="config-modal__notice">原型边界：此弹窗验证设备配置入口与交互流程，不代表后台已支持以下配置。字段、权限、下发与回退机制需对接现有二次平台后确认。</p>
-                  <div class="config-form-grid">
-                    <label class="config-field config-field--full">配置对象
-                      <input type="text" readonly data-config-device-name>
-                    </label>
-                    <label class="config-field">性能采集周期
-                      <select name="collectionInterval">
-                        <option value="1">1 分钟</option><option value="5" selected>5 分钟</option><option value="10">10 分钟</option>
-                      </select>
-                    </label>
-                    <label class="config-field">告警确认方式
-                      <select name="alarmMode">
-                        <option value="manual" selected>人工确认</option><option value="automatic">自动确认（待能力确认）</option>
-                      </select>
-                    </label>
-                    <label class="config-field">CPU 告警阈值
-                      <input type="number" min="1" max="100" value="80" name="cpuThreshold">
-                    </label>
-                    <label class="config-field">内存告警阈值
-                      <input type="number" min="1" max="100" value="85" name="memoryThreshold">
-                    </label>
-                    <label class="config-field config-field--full" data-port-monitor-field>端口状态采集
-                      <span class="config-switch-row"><span>启用端口状态与变化监测</span><input type="checkbox" checked name="portMonitoring"></span>
-                    </label>
+          <section class="topology-detail-view" data-topology-detail-view aria-label="区域实际网络拓扑" hidden>
+            <div class="detail-context-bar panel-card">
+              <div class="detail-context-bar__main">
+                <button class="button-secondary" type="button" data-back-overview>← 返回架构总览</button>
+                <div>
+                  <strong class="detail-context-bar__title" data-detail-context-title>福州主调实际网络拓扑</strong>
+                </div>
+              </div>
+              <div class="detail-context-bar__status">
+                <span class="detail-domain-indicator">当前定位：<strong data-current-domain-label>网管终端域</strong></span>
+                <span class="status-tag status-tag--success" data-detail-status>未发现不合规</span>
+              </div>
+            </div>
+
+            <div class="topology-detail-layout">
+              <article class="actual-topology-card panel-card" aria-labelledby="topology-title">
+                <header class="actual-topology-card__header">
+                  <div>
+                    <h3 class="actual-topology-card__title" id="topology-title" data-topology-title>福州主调实际网络拓扑</h3>
+                  </div>
+                  <div class="topology-header-actions">
+                    <div class="domain-tabs" data-domain-tabs aria-label="安全域定位"></div>
+                    <div class="topology-tools" aria-label="拓扑缩放工具">
+                      <button type="button" data-topology-zoom-out title="缩小拓扑" aria-label="缩小拓扑">－</button>
+                      <button type="button" data-topology-reset title="恢复默认大小和位置">恢复</button>
+                      <button type="button" data-topology-zoom-in title="放大拓扑" aria-label="放大拓扑">＋</button>
+                    </div>
+                  </div>
+                </header>
+
+                <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="实际网络拓扑，可按住 Ctrl 滚轮缩放并拖拽移动">
+                  <div class="topology-transform" data-topology-transform>
+                      <div class="topology-canvas" data-topology-canvas>
+                        <img class="generated-topology-art" data-generated-topology-art src="assets/control-center-topology-generated-v2.png" alt="图像模型参考用户拓扑生成的主备调三域实际网络拓扑图">
+                        <div class="backbone-topology-layer" data-backbone-topology-layer aria-label="省级核心与地市 PE 路由器逻辑承载拓扑" hidden></div>
+                        <div class="topology-domain-layer" data-topology-domain-layer></div>
+                        <div class="topology-asset-layer" data-topology-asset-layer aria-label="拓扑资产图标"></div>
+                        <div class="topology-encryption-lane" data-topology-encryption-lane></div>
+                    </div>
                   </div>
                 </div>
-                <footer class="config-modal__footer">
-                  <button class="button-secondary" type="button" data-close-config>取消</button>
-                  <button class="button-primary" type="submit">保存原型配置</button>
+
+                <footer class="actual-topology-card__footer">
+                  <span data-detail-metric="total"><span data-detail-metric-label="total">设备总数</span> <strong data-detail-device-total>0</strong><span data-detail-metric-unit="total"> 台</span></span>
+                  <span data-detail-metric="secondary"><span data-detail-metric-label="secondary">安全域</span> <strong data-detail-domain-total>0</strong><span data-detail-metric-unit="secondary"> 个</span></span>
+                  <span data-detail-metric="tertiary"><span data-detail-metric-label="tertiary">纵密设备</span> <strong data-detail-encryption-total>0</strong><span data-detail-metric-unit="tertiary"> 台</span></span>
+                  <span class="footer-issue-metric" data-detail-metric="issues"><span data-detail-metric-label="issues">不合规</span> <strong data-detail-issue-total>0</strong><span data-detail-metric-unit="issues"> 项</span></span>
+                  <span class="topology-gesture-hint">Ctrl + 滚轮缩放 · 拖拽移动 · <strong data-topology-scale>100%</strong></span>
                 </footer>
-              </form>
+              </article>
+
+              <aside class="detail-inspector panel-card" aria-label="当前区域问题和设备信息">
+                <section class="detail-issue-section">
+                  <header>
+                    <div>
+                      <h3>当前位置不合规项</h3>
+                    </div>
+                    <span class="issue-total-badge issue-total-badge--small"><strong data-detail-issue-count>0</strong> 项</span>
+                  </header>
+                  <div class="detail-issue-list" data-detail-issue-list></div>
+                </section>
+                <section class="device-inspector" aria-labelledby="device-inspector-title">
+                  <header>
+                    <div>
+                      <h3 id="device-inspector-title">资产信息</h3>
+                      <span>点击拓扑资产图标查看</span>
+                    </div>
+                  </header>
+                  <div class="device-inspector__body" data-device-inspector></div>
+                </section>
+                <footer class="detail-inspector__footer">
+                  <strong>拓扑边界</strong>
+                  <span data-topology-boundary-note>主备调包含网管服务器域；普通地市不配置网管服务器。</span>
+                </footer>
+              </aside>
+            </div>
+          </section>
+
+          <div class="page-toast" role="status" aria-live="polite" data-page-toast hidden></div>
+
+          <div class="asset-config-modal" data-config-modal hidden>
+            <div class="asset-config-modal__backdrop" data-config-close="backdrop"></div>
+            <section class="asset-config-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-config-title">
+              <header class="asset-config-dialog__header">
+                <div>
+                  <h2 id="asset-config-title">参数配置</h2>
+                  <span data-config-context>当前资产</span>
+                </div>
+                <button class="asset-config-dialog__close" type="button" data-config-close="button" aria-label="关闭参数配置">×</button>
+              </header>
+              <div class="asset-config-dialog__body">
+                <div class="asset-config-dialog__notice">原型入口：以下为示例配置项，正式参数需由配置采集接入后展示，不代表真实下发。</div>
+                <dl class="asset-config-summary" data-config-summary></dl>
+                <div class="asset-config-fields" data-config-fields></div>
+              </div>
+              <footer class="asset-config-dialog__footer">
+                <button class="button-secondary" type="button" data-config-close="cancel">取消</button>
+                <button class="button-primary" type="button" data-config-save>保存示例</button>
+              </footer>
             </section>
           </div>
         </main>
@@ -261,6 +207,6 @@
 
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20260831-6"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20260915-1"></script>
 </body>
 </html>
