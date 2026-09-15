@@ -6,7 +6,7 @@
   const MIN_PAGE_SCALE = 0.68;
   const ARCHITECTURE_BASE_WIDTH = 1660;
   const ARCHITECTURE_BASE_HEIGHT = 760;
-  const ARCHITECTURE_CITY_CARDS_PER_ROW = 5;
+  const ARCHITECTURE_CITY_CARDS_PER_ROW = 6;
   const ARCHITECTURE_CITY_ADDITIONAL_ROW_HEIGHT = 212;
   const MIN_ARCHITECTURE_SCALE = 0.7;
   const MAX_ARCHITECTURE_SCALE = 1.6;
@@ -165,7 +165,7 @@
   ];
 
   /*
-   * 总览画布采用固定 10 列微网格：每张地市卡片跨 2 列。
+   * 总览画布采用固定 12 列微网格：每张地市卡片跨 2 列。
    * 显式定义位置，避免为了视觉排序而改变 sites 的数据顺序，进而影响不合规项排序。
    */
   const CITY_CARD_LAYOUT_ORDER = [
@@ -174,10 +174,10 @@
     { id: "putian", row: 1, column: 5 },
     { id: "fuzhou-city", row: 1, column: 7 },
     { id: "ningde-city", row: 1, column: 9 },
-    { id: "longyan", row: 2, column: 2 },
-    { id: "zhangzhou", row: 2, column: 4 },
-    { id: "xiamen", row: 2, column: 6 },
-    { id: "quanzhou", row: 2, column: 8 }
+    { id: "quanzhou", row: 1, column: 11 },
+    { id: "longyan", row: 2, column: 4 },
+    { id: "zhangzhou", row: 2, column: 6 },
+    { id: "xiamen", row: 2, column: 8 }
   ];
 
   const sites = [
@@ -493,8 +493,8 @@
     connectionLayer.className = "city-card-grid__connections";
     connectionLayer.setAttribute("aria-hidden", "true");
 
-    const directOffsets = [-532, -266, 0, 266, 532];
-    const dropOffsets = [-399, -133, 133, 399];
+    const directOffsets = [-665, -399, -133, 133, 399, 665];
+    const dropOffsets = [-266, 0, 266];
     connectionLayer.innerHTML =
       directOffsets.map(function (offset) {
         return '<span class="city-card-grid__connector city-card-grid__connector--direct" style="--city-connection-x:' + offset + 'px"></span>';
@@ -870,29 +870,28 @@
     }
   }
 
-  function renderDetailIssues(topology) {
-    const list = document.querySelector("[data-detail-issue-list]");
-    const count = document.querySelector("[data-detail-issue-count]");
+  function renderDetailAlerts(topology) {
+    const list = document.querySelector("[data-detail-alert-list]");
+    const count = document.querySelector("[data-detail-alert-count]");
     if (!list || !count) return;
 
-    if (topology.siteType === "backbone") {
-      count.textContent = "0";
-      list.innerHTML =
-        '<div class="empty-state"><span class="empty-state__icon" aria-hidden="true">✓</span>' +
-        '<strong>未发现不合规项</strong><span>当前为省级核心与地市 PE 路由器逻辑承载示意，不代表完整物理链路。</span></div>';
-      return;
-    }
-
-    count.textContent = topology.issues.length;
+    const alerts = Array.isArray(topology.alerts) ? topology.alerts : [];
+    count.textContent = alerts.length;
     list.innerHTML = "";
-    if (topology.issues.length === 0) {
+    if (alerts.length === 0) {
       list.innerHTML =
         '<div class="empty-state"><span class="empty-state__icon" aria-hidden="true">✓</span>' +
-        '<strong>未发现不合规项</strong><span>该结论仅用于原型展示，正式判断以接入证据为准。</span></div>';
+        '<strong>当前无告警</strong><span>告警数据接入后将在此展示当前位置的实时告警。</span></div>';
       return;
     }
-    topology.issues.forEach(function (issue) {
-      list.appendChild(createIssueCard(topology, issue, false));
+    alerts.forEach(function (alert) {
+      const card = document.createElement("article");
+      card.className = "issue-card";
+      card.innerHTML =
+        '<span class="issue-card__meta"><span class="issue-card__location">' + escapeHtml(getDomainLabel(alert.domain)) + '</span></span>' +
+        '<strong class="issue-card__title">' + escapeHtml(alert.title) + '</strong>' +
+        '<span class="issue-card__description">' + escapeHtml(alert.description) + '</span>';
+      list.appendChild(card);
     });
   }
 
@@ -1144,7 +1143,7 @@
     updateDetailInspectorLayout(site);
     updateDetailHeader(site);
     renderTopology(site);
-    renderDetailIssues(site);
+    renderDetailAlerts(site);
     updateDomainSelection(activeDomain, false);
     resetTopologyTransform();
   }
@@ -1163,7 +1162,7 @@
     updateDetailInspectorLayout(backboneTopology);
     updateDetailHeader(backboneTopology);
     renderTopology(backboneTopology);
-    renderDetailIssues(backboneTopology);
+    renderDetailAlerts(backboneTopology);
     resetTopologyTransform();
   }
 

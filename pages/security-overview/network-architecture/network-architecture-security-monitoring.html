@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260915-1">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260915-3">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -61,6 +61,9 @@
                         <span class="management-backbone__line" aria-hidden="true"></span>
                         <span class="management-backbone__node management-backbone__node--left" aria-hidden="true"></span>
                         <span class="management-backbone__label">
+                          <span class="management-backbone__icon" aria-hidden="true">
+                            <img src="assets/management-backbone-cloud-generated-v1.png" alt="">
+                          </span>
                           <strong>网管网</strong>
                         </span>
                         <span class="management-backbone__node management-backbone__node--right" aria-hidden="true"></span>
@@ -150,15 +153,15 @@
                 </footer>
               </article>
 
-              <aside class="detail-inspector panel-card" aria-label="当前区域问题和设备信息">
+              <aside class="detail-inspector panel-card" aria-label="当前位置告警和设备信息">
                 <section class="detail-issue-section">
                   <header>
                     <div>
-                      <h3>当前位置不合规项</h3>
+                      <h3>当前位置告警</h3>
                     </div>
-                    <span class="issue-total-badge issue-total-badge--small"><strong data-detail-issue-count>0</strong> 项</span>
+                    <span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span>
                   </header>
-                  <div class="detail-issue-list" data-detail-issue-list></div>
+                  <div class="detail-issue-list" data-detail-alert-list></div>
                 </section>
                 <section class="device-inspector" aria-labelledby="device-inspector-title">
                   <header>
@@ -207,6 +210,6 @@
 
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20260915-1"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20260915-3"></script>
 </body>
 </html>
