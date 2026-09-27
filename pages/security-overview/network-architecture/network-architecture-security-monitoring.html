@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260915-3">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260925-1">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -142,6 +142,22 @@
                         <div class="topology-encryption-lane" data-topology-encryption-lane></div>
                     </div>
                   </div>
+                  <button class="topology-filter-tab" type="button" data-topology-filter-open aria-controls="topology-filter-drawer" aria-expanded="false">
+                    <span aria-hidden="true">筛</span>
+                    <strong>数据过滤</strong>
+                  </button>
+                  <div class="topology-context-menu" data-topology-context-menu role="menu" aria-label="拓扑操作菜单" hidden>
+                    <button type="button" role="menuitem" data-topology-menu-action="global-view">全局显示</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="remap">重新测绘</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="map-all">全部测绘</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="map-step">分步测绘</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="confirm-batch">批量确认</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="confirm-all">一键确认</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="spatial-profile">空间画像</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="mapping-log">测绘日志</button>
+                    <button type="button" role="menuitem" data-topology-menu-action="save-topology">保存拓扑</button>
+                  </div>
+                  <div class="asset-context-menu" data-asset-context-menu role="menu" aria-label="资产操作菜单" hidden></div>
                 </div>
 
                 <footer class="actual-topology-card__footer">
@@ -158,6 +174,7 @@
                   <header>
                     <div>
                       <h3>当前位置告警</h3>
+                      <span>点击告警查看详情</span>
                     </div>
                     <span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span>
                   </header>
@@ -172,19 +189,163 @@
                   </header>
                   <div class="device-inspector__body" data-device-inspector></div>
                 </section>
-                <footer class="detail-inspector__footer">
-                  <strong>拓扑边界</strong>
-                  <span data-topology-boundary-note>主备调包含网管服务器域；普通地市不配置网管服务器。</span>
-                </footer>
               </aside>
             </div>
           </section>
+
+          <div class="asset-drilldown-view" data-asset-drilldown-view hidden>
+            <div class="context-drawer__backdrop" data-back-topology></div>
+            <section class="asset-drilldown-panel" role="dialog" aria-modal="true" aria-labelledby="asset-view-title">
+              <header class="asset-drilldown-context">
+                <div class="asset-drilldown-context__main">
+                  <span class="asset-drilldown-context__icon" aria-hidden="true">资</span>
+                  <div>
+                    <strong id="asset-view-title" data-asset-view-title>资产详情</strong>
+                    <span data-asset-view-context>当前位置 / 当前资产</span>
+                  </div>
+                </div>
+                <div class="asset-drilldown-context__actions">
+                  <span class="status-tag status-tag--success" data-asset-view-status>在线</span>
+                  <button class="context-drawer__close" type="button" data-back-topology aria-label="关闭资产详情抽屉">×</button>
+                </div>
+              </header>
+
+              <div class="asset-drilldown-layout">
+                <aside class="asset-drilldown-sidebar" aria-label="当前资产摘要和详情导航">
+                  <div data-asset-view-summary></div>
+                  <nav class="asset-drilldown-nav" data-asset-view-navigation aria-label="资产详情抽屉导航"></nav>
+                  <div class="asset-drilldown-source-note">
+                    <strong>数据来源</strong>
+                    <span>字段结构依据空间资产模型规范，数值来自最近一次采集。</span>
+                  </div>
+                </aside>
+                <article class="asset-drilldown-content" data-asset-view-content aria-live="polite"></article>
+              </div>
+            </section>
+          </div>
+
+          <div class="alert-detail-drawer" data-alert-drawer hidden>
+            <div class="context-drawer__backdrop" data-alert-close="backdrop"></div>
+            <section class="alert-detail-panel" role="dialog" aria-modal="true" aria-labelledby="alert-detail-title">
+              <header class="alert-detail-panel__header">
+                <div>
+                  <span class="alert-severity-badge" data-alert-severity>重要</span>
+                  <h2 id="alert-detail-title" data-alert-title>告警详情</h2>
+                  <span data-alert-context>当前位置 / 当前资产</span>
+                </div>
+                <button class="context-drawer__close" type="button" data-alert-close="button" aria-label="关闭告警详情抽屉">×</button>
+              </header>
+              <div class="alert-detail-panel__body" data-alert-detail-body></div>
+              <footer class="alert-detail-panel__footer">
+                <button class="button-secondary" type="button" data-alert-close="cancel">关闭</button>
+                <button class="button-primary" type="button" data-alert-locate-device>定位告警资产</button>
+              </footer>
+            </section>
+          </div>
+
+          <div class="topology-filter-drawer" id="topology-filter-drawer" data-topology-filter-drawer hidden>
+            <div class="topology-filter-drawer__backdrop" data-topology-filter-close="backdrop"></div>
+            <section class="topology-filter-panel" role="dialog" aria-modal="true" aria-labelledby="topology-filter-title">
+              <header class="topology-filter-panel__header">
+                <div>
+                  <h2 id="topology-filter-title">数据过滤</h2>
+                  <span data-topology-filter-context>当前位置</span>
+                </div>
+                <button class="context-drawer__close" type="button" data-topology-filter-close="button" aria-label="关闭数据过滤">×</button>
+              </header>
+              <div class="topology-filter-panel__body">
+                <fieldset class="topology-filter-group">
+                  <legend>节点状态</legend>
+                  <div class="topology-filter-options">
+                    <label><input type="checkbox" value="new" data-topology-state-filter checked><span>新接入</span></label>
+                    <label><input type="checkbox" value="disconnected" data-topology-state-filter checked><span>已断开</span></label>
+                    <label><input type="checkbox" value="connected" data-topology-state-filter checked><span>已接入</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="topology-filter-group">
+                  <legend>资产范围</legend>
+                  <div class="topology-filter-options topology-filter-options--scope">
+                    <label><input type="checkbox" value="lan" data-topology-scope-filter checked><span>展示局域网</span></label>
+                    <label><input type="checkbox" value="data" data-topology-scope-filter checked><span>展示数据网</span></label>
+                    <label><input type="checkbox" value="frontend" data-topology-scope-filter checked><span>展示前置机</span></label>
+                    <label><input type="checkbox" value="encryption" data-topology-scope-filter checked><span>纵向加密</span></label>
+                    <label><input type="checkbox" value="monitor" data-topology-scope-filter checked><span>监测装置</span></label>
+                    <label><input type="checkbox" value="unknown" data-topology-scope-filter checked><span>未知资产</span></label>
+                  </div>
+                </fieldset>
+                <label class="topology-filter-highlight"><input type="checkbox" data-topology-highlight-links><span>高亮显示人工连线</span></label>
+                <div class="topology-filter-data-tabs" role="tablist" aria-label="过滤数据类型">
+                  <button class="is-active" type="button" role="tab" aria-selected="true" data-topology-filter-tab="nodes">节点数据</button>
+                  <button type="button" role="tab" aria-selected="false" data-topology-filter-tab="connections">连接数据</button>
+                </div>
+                <div class="topology-filter-results" data-topology-filter-results aria-live="polite"></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="asset-portrait-modal" data-asset-portrait-modal hidden>
+            <div class="asset-portrait-modal__backdrop" data-asset-portrait-close="backdrop"></div>
+            <section class="asset-portrait-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-portrait-title">
+              <header class="asset-portrait-dialog__header">
+                <div>
+                  <h2 id="asset-portrait-title">资产画像</h2>
+                  <span data-asset-portrait-context>当前资产</span>
+                </div>
+                <button class="context-drawer__close" type="button" data-asset-portrait-close="button" aria-label="关闭资产画像">×</button>
+              </header>
+              <nav class="asset-portrait-tabs" data-asset-portrait-tabs role="tablist" aria-label="资产画像功能"></nav>
+              <div class="asset-portrait-layout">
+                <aside class="asset-portrait-sidebar" data-asset-portrait-sidebar aria-label="当前资产信息"></aside>
+                <article class="asset-portrait-content" data-asset-portrait-content aria-live="polite"></article>
+              </div>
+            </section>
+          </div>
+
+          <div class="space-portrait-modal" data-space-portrait-modal hidden>
+            <div class="space-portrait-modal__backdrop" data-space-portrait-close="backdrop"></div>
+            <section class="space-portrait-dialog" role="dialog" aria-modal="true" aria-labelledby="space-portrait-title">
+              <header class="space-portrait-dialog__header">
+                <div>
+                  <h2 id="space-portrait-title">空间画像</h2>
+                  <span data-space-portrait-context>当前位置 · 原型演示数据</span>
+                </div>
+                <button class="context-drawer__close" type="button" data-space-portrait-close="button" aria-label="关闭空间画像">×</button>
+              </header>
+              <nav class="space-portrait-tabs" data-space-portrait-tabs role="tablist" aria-label="空间画像功能"></nav>
+              <div class="space-portrait-kpis" data-space-portrait-kpis></div>
+              <div class="space-portrait-layout">
+                <aside class="space-portrait-sidebar" data-space-portrait-sidebar aria-label="当前空间统计"></aside>
+                <article class="space-portrait-content" data-space-portrait-content aria-live="polite"></article>
+              </div>
+            </section>
+          </div>
+
+          <div class="asset-alert-confirm-modal" data-asset-alert-confirm-modal hidden>
+            <div class="asset-alert-confirm-modal__backdrop" data-asset-alert-confirm-close="backdrop"></div>
+            <section class="asset-alert-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="asset-alert-confirm-title" aria-describedby="asset-alert-confirm-message">
+              <header>
+                <h2 id="asset-alert-confirm-title">告警确认</h2>
+                <button type="button" data-asset-alert-confirm-close="button" aria-label="关闭告警确认弹窗">×</button>
+              </header>
+              <div class="asset-alert-confirm-dialog__body">
+                <span class="asset-alert-confirm-dialog__icon" aria-hidden="true">!</span>
+                <div>
+                  <strong>是否确认该告警？</strong>
+                  <p id="asset-alert-confirm-message" data-asset-alert-confirm-message>确认后，该告警将进入处置中状态。</p>
+                </div>
+              </div>
+              <footer>
+                <button class="button-secondary" type="button" data-asset-alert-confirm-close="cancel">否</button>
+                <button class="button-primary" type="button" data-asset-alert-confirm-submit>是，确认告警</button>
+              </footer>
+            </section>
+          </div>
 
           <div class="page-toast" role="status" aria-live="polite" data-page-toast hidden></div>
 
           <div class="asset-config-modal" data-config-modal hidden>
             <div class="asset-config-modal__backdrop" data-config-close="backdrop"></div>
-            <section class="asset-config-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-config-title">
+            <section class="asset-config-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-config-title" aria-label="资产参数配置抽屉">
               <header class="asset-config-dialog__header">
                 <div>
                   <h2 id="asset-config-title">参数配置</h2>
@@ -193,13 +354,13 @@
                 <button class="asset-config-dialog__close" type="button" data-config-close="button" aria-label="关闭参数配置">×</button>
               </header>
               <div class="asset-config-dialog__body">
-                <div class="asset-config-dialog__notice">原型入口：以下为示例配置项，正式参数需由配置采集接入后展示，不代表真实下发。</div>
+                <div class="asset-config-dialog__notice">以下为当前资产配置参数；保存后更新当前页面记录，不直接下发设备。</div>
                 <dl class="asset-config-summary" data-config-summary></dl>
                 <div class="asset-config-fields" data-config-fields></div>
               </div>
               <footer class="asset-config-dialog__footer">
                 <button class="button-secondary" type="button" data-config-close="cancel">取消</button>
-                <button class="button-primary" type="button" data-config-save>保存示例</button>
+                <button class="button-primary" type="button" data-config-save>保存</button>
               </footer>
             </section>
           </div>
@@ -210,6 +371,6 @@
 
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20260915-3"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20260925-1"></script>
 </body>
 </html>
