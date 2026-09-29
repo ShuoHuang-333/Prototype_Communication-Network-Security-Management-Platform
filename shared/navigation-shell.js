@@ -92,7 +92,7 @@
       "<span>" +
       label +
       "</span>" +
-      '<span class="dropdown-item__status">待生成</span>' +
+      '<span class="dropdown-item__status">暂不可用</span>' +
       "</button>"
     );
   }
@@ -149,19 +149,31 @@
       "</div>" +
       '<div class="app-header__utilities" aria-label="平台辅助操作">' +
       '<button class="header-utility-button header-utility-button--time" type="button" ' +
-      'data-demo-message="当前为原型演示时间。后续接入平台后，这里可显示系统实时日期和时间。">' +
-      "<span>2025-05-20 14:32:56</span><span class=\"utility-caret\" aria-hidden=\"true\">▾</span>" +
+      'data-header-time>' +
+      "<span data-header-clock></span><span class=\"utility-caret\" aria-hidden=\"true\">▾</span>" +
       "</button>" +
       '<span class="notification-control">' +
       '<button class="header-utility-button header-utility-button--compact" type="button" aria-label="消息通知" ' +
-      'data-demo-message="通知中心入口已预留。后续可跳转至告警、待办或消息列表。">♧</button>' +
+      'data-demo-message="消息通知暂不可用。">♧</button>' +
       '<span class="notification-badge" aria-label="12 条未读通知">12</span>' +
       "</span>" +
       '<button class="header-utility-button header-utility-button--user" type="button" ' +
-      'data-demo-message="用户菜单入口已预留。后续可放入个人信息、退出登录等操作。">' +
+      'data-demo-message="用户菜单暂不可用。">' +
       "<span>张值班</span><span class=\"utility-caret\" aria-hidden=\"true\">▾</span>" +
       "</button>" +
       "</div>";
+  }
+
+  function formatCurrentTime() {
+    const now = new Date();
+    const twoDigits = function (value) { return String(value).padStart(2, "0"); };
+    return now.getFullYear() + "-" + twoDigits(now.getMonth() + 1) + "-" + twoDigits(now.getDate()) +
+      " " + twoDigits(now.getHours()) + ":" + twoDigits(now.getMinutes()) + ":" + twoDigits(now.getSeconds());
+  }
+
+  function updateHeaderClock() {
+    const clock = document.querySelector("[data-header-clock]");
+    if (clock) clock.textContent = formatCurrentTime();
   }
   
   /*
@@ -232,7 +244,7 @@
   
         const futurePage = event.target.closest("[data-future-page]");
         if (futurePage) {
-          showToast("“" + futurePage.dataset.futurePage + "”目录已预留，页面代码尚未生成。");
+          showToast("“" + futurePage.dataset.futurePage + "”暂不可用。");
           closeAllPrimaryDropdowns();
         }
       });
@@ -241,12 +253,16 @@
     document.addEventListener("click", function (event) {
       const futurePage = event.target.closest("[data-future-page]");
       if (futurePage && !futurePage.closest("#app-header")) {
-        showToast("“" + futurePage.dataset.futurePage + "”目录已预留，页面代码尚未生成。");
+        showToast("“" + futurePage.dataset.futurePage + "”暂不可用。");
       }
   
       const demoAction = event.target.closest("[data-demo-message]");
       if (demoAction) {
         showToast(demoAction.dataset.demoMessage);
+      }
+
+      if (event.target.closest("[data-header-time]")) {
+        showToast("当前时间：" + formatCurrentTime());
       }
   
       if (!event.target.closest("#app-header")) {
@@ -262,5 +278,7 @@
   }
   
   renderHeader();
+  updateHeaderClock();
+  window.setInterval(updateHeaderClock, 1000);
   bindNavigationEvents();
 }());

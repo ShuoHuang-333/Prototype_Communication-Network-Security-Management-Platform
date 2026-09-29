@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网络攻击监测 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css">
+  <link rel="stylesheet" href="../monitoring-pages.css">
+</head>
+<body data-page-id="security-overview.network-attack">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="page-content monitor-page" aria-label="网络攻击监测">
+      <header class="monitor-heading"><div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>网络攻击监测</nav><h2>网络攻击监测</h2><p>按当前区域查看攻击事件，进入事件后分析相关资产、攻击路径与处置过程。</p></div><label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label></header>
+      <section data-attack-list aria-label="攻击事件列表">
+        <div class="monitor-kpis" data-attack-kpis></div>
+        <section class="panel-card monitor-list-card attack-list-card" aria-labelledby="attack-list-title"><header class="monitor-card-head"><div><h3 id="attack-list-title">当前区域攻击事件</h3><p>从事件列表进入详情，查看告警原因、相关资产、攻击拓扑及事件时序。</p></div><span class="monitor-result-count" data-attack-count></span></header><div class="monitor-filters"><label>事件名称 <input type="search" data-attack-search placeholder="输入事件名称筛选"></label><label>告警级别 <select data-attack-severity><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="一般">一般</option><option value="告知">告知</option></select></label><label>处置状态 <select data-attack-status><option value="">全部状态</option><option value="未确认">未确认</option><option value="处理中">处理中</option><option value="处置完成">处置完成</option></select></label><button type="button" class="button-secondary" data-attack-reset>重置</button></div><div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">事件名称</th><th scope="col">关联资产</th><th scope="col">级别</th><th scope="col">最近发生时间</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody data-attack-rows></tbody></table></div></section>
+      </section>
+      <section class="attack-detail" data-attack-detail aria-label="攻击事件详情" hidden><div class="monitor-detail-back"><button type="button" class="button-secondary" data-attack-back>← 返回事件列表</button><span data-attack-position></span></div>
+        <div class="attack-detail-top">
+          <article class="panel-card attack-event-summary"><header class="monitor-card-head"><h3>告警概况</h3><span data-attack-summary-status></span></header><div data-attack-summary></div></article>
+          <article class="panel-card attack-cause-card"><header class="monitor-card-head"><h3>告警原因</h3></header><div data-attack-cause></div></article>
+          <article class="panel-card attack-related-card"><header class="monitor-card-head"><h3>相关资产</h3></header><div data-attack-related></div></article>
+          <article class="panel-card attack-process-card"><header class="monitor-card-head"><h3>处置流程</h3></header><div data-attack-process></div></article>
+        </div>
+        <div class="attack-detail-bottom"><section class="panel-card attack-analysis-card" aria-labelledby="attack-analysis-title"><header class="monitor-card-head"><h3 id="attack-analysis-title">事件分析</h3><div class="monitor-tabs" role="tablist" aria-label="事件分析视图"><button type="button" role="tab" data-attack-tab="assets" aria-selected="false">资产分析</button><button type="button" role="tab" data-attack-tab="topology" aria-selected="true">攻击拓扑</button><button type="button" role="tab" data-attack-tab="behavior" aria-selected="false">告警行为</button></div></header><div class="attack-analysis-body" data-attack-analysis></div></section><aside class="panel-card attack-timeline-card" aria-label="事件时序与处置建议"><header class="monitor-card-head"><div class="attack-sidebar-tabs" role="tablist" aria-label="事件详情内容"><button type="button" id="attack-sidebar-timeline" role="tab" data-attack-sidebar-tab="timeline" aria-selected="true" aria-controls="attack-sidebar-panel">事件时序</button><button type="button" id="attack-sidebar-advice" role="tab" data-attack-sidebar-tab="advice" aria-selected="false" aria-controls="attack-sidebar-panel">处置建议和手段</button></div></header><div id="attack-sidebar-panel" role="tabpanel" aria-labelledby="attack-sidebar-timeline" data-attack-sidebar-panel></div></aside></div>
+      </section>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js"></script>
+  <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../monitoring-demo.js"></script>
+  <script defer src="network-attack-monitoring.js"></script>
+</body>
+</html>

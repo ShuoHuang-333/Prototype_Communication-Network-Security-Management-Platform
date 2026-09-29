@@ -813,7 +813,7 @@
      * 中间页签：告警图层
      * ---------------------------------------------------------------------
      * “告警”不是只改变页签颜色，而是替换为各地市高 / 中 / 低风险告警的图层。
-     * 后续接入真实数据时，只需替换每个 .alarm-city 中的三个数字即可。
+     * 地市告警数量集中维护在各个 .alarm-city 中。
      */
     .page-home .trend-view {
       min-height: 411px;
@@ -1599,14 +1599,9 @@
           <div class="panel-card__header">
             <h2 class="panel-card__title" id="asset-card-title">资产运行状况</h2>
 
-            <!-- 这是一个真正的按钮；当前不跳转，只显示已预留说明。 -->
-            <button
-              class="text-button"
-              type="button"
-              data-demo-message="“资产运行状况”详情入口已预留。后续可跳转至资产管理或资产运行详情页面。"
-            >
+            <a class="text-button" href="pages/security-overview/operation-security/operation-security-monitoring.html">
               更多 <span class="text-button__arrow" aria-hidden="true">›</span>
-            </button>
+            </a>
           </div>
 
           <div class="panel-card__body">
@@ -1669,13 +1664,9 @@
         <section class="panel-card baseline-card" aria-labelledby="baseline-card-title">
           <div class="panel-card__header">
             <h2 class="panel-card__title" id="baseline-card-title">基线合规情况</h2>
-            <button
-              class="text-button"
-              type="button"
-              data-demo-message="“基线合规情况”详情入口已预留。后续可跳转至基线安全监测页面。"
-            >
+            <a class="text-button" href="pages/security-overview/baseline-security/baseline-security-monitoring.html">
               更多 <span class="text-button__arrow" aria-hidden="true">›</span>
-            </button>
+            </a>
           </div>
 
           <div class="panel-card__body">
@@ -1733,7 +1724,7 @@
             <button
               class="text-button"
               type="button"
-              data-demo-message="“边界防护状况”详情入口已预留。后续可跳转至边界或安全核查详情。"
+              data-demo-message="“边界防护状况”详情暂不可用。"
             >
               更多 <span class="text-button__arrow" aria-hidden="true">›</span>
             </button>
@@ -1778,7 +1769,7 @@
               <button
                 class="text-button"
                 type="button"
-                data-demo-message="异常边界详情入口已预留。后续可跳转至对应风险或处置页面。"
+                data-demo-message="异常边界详情暂不可用。"
               >
                 查看详情 <span class="text-button__arrow" aria-hidden="true">›</span>
               </button>
@@ -1886,7 +1877,7 @@
                 <button
                   class="text-button city-summary__detail"
                   type="button"
-                  data-demo-message="福州市详情入口已预留。后续可展示城市级资产、告警、链路和基线数据。"
+                  data-demo-message="福州市详情暂不可用。"
                 >
                   查看详情 <span class="text-button__arrow" aria-hidden="true">›</span>
                 </button>
@@ -1913,31 +1904,31 @@
                 <span class="topology-link topology-link--dashed link-longyan-zhangzhou" aria-hidden="true"></span>
 
                 <!-- 城市节点：均设计成未来可跳转的按钮。 -->
-                <button class="topology-node node-nanping" type="button" data-demo-message="南平市节点详情入口已预留。">
+                <button class="topology-node node-nanping" type="button" data-demo-message="南平市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>南平市</span>
                 </button>
-                <button class="topology-node topology-node--attention node-ningde" type="button" data-demo-message="宁德市节点详情入口已预留。">
+                <button class="topology-node topology-node--attention node-ningde" type="button" data-demo-message="宁德市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>宁德市</span>
                 </button>
-                <button class="topology-node topology-node--attention node-sanming" type="button" data-demo-message="三明市节点详情入口已预留。">
+                <button class="topology-node topology-node--attention node-sanming" type="button" data-demo-message="三明市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>三明市</span>
                 </button>
-                <button class="topology-node topology-node--risk node-fuzhou" type="button" data-demo-message="福州市节点详情入口已预留。">
+                <button class="topology-node topology-node--risk node-fuzhou" type="button" data-demo-message="福州市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>福州市</span>
                 </button>
-                <button class="topology-node node-putian" type="button" data-demo-message="莆田市节点详情入口已预留。">
+                <button class="topology-node node-putian" type="button" data-demo-message="莆田市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>莆田市</span>
                 </button>
-                <button class="topology-node topology-node--attention node-quanzhou" type="button" data-demo-message="泉州市节点详情入口已预留。">
+                <button class="topology-node topology-node--attention node-quanzhou" type="button" data-demo-message="泉州市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>泉州市</span>
                 </button>
-                <button class="topology-node topology-node--risk node-xiamen" type="button" data-demo-message="厦门市节点详情入口已预留。">
+                <button class="topology-node topology-node--risk node-xiamen" type="button" data-demo-message="厦门市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>厦门市</span>
                 </button>
-                <button class="topology-node topology-node--attention node-zhangzhou" type="button" data-demo-message="漳州市节点详情入口已预留。">
+                <button class="topology-node topology-node--attention node-zhangzhou" type="button" data-demo-message="漳州市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>漳州市</span>
                 </button>
-                <button class="topology-node node-longyan" type="button" data-demo-message="龙岩市节点详情入口已预留。">
+                <button class="topology-node node-longyan" type="button" data-demo-message="龙岩市节点详情暂不可用。">
                   <span class="topology-node__dot" aria-hidden="true"></span><span>龙岩市</span>
                 </button>
 
@@ -1949,9 +1940,9 @@
                 </div>
 
                 <div class="map-controls" aria-label="地图操作按钮">
-                  <button class="map-control-button" type="button" aria-label="放大地图" data-demo-message="地图放大功能已预留。">+</button>
-                  <button class="map-control-button" type="button" aria-label="缩小地图" data-demo-message="地图缩小功能已预留。">−</button>
-                  <button class="map-control-button" type="button" aria-label="全屏查看地图" data-demo-message="地图全屏查看功能已预留。">⛶</button>
+                  <button class="map-control-button" type="button" aria-label="放大地图" data-demo-message="地图放大暂不可用。">+</button>
+                  <button class="map-control-button" type="button" aria-label="缩小地图" data-demo-message="地图缩小暂不可用。">−</button>
+                  <button class="map-control-button" type="button" aria-label="全屏查看地图" data-demo-message="地图全屏查看暂不可用。">⛶</button>
                 </div>
               </section>
             </div>
@@ -1959,7 +1950,7 @@
 
             <!--
               视图二：告警图层。
-              每个地市卡片按“高 / 中 / 低”显示风险告警数量；数值为当前原型数据，
+              每个地市卡片按“高 / 中 / 低”显示风险告警数量；数值由页面数据维护，
               日后对接接口时可以由真实告警统计替换。
             -->
             <div
@@ -1998,14 +1989,14 @@
                     </div>
                   </dl>
 
-                  <p class="alarm-summary__note">点击地市标记，可在后续版本进入该地市的告警详情。</p>
+                  <p class="alarm-summary__note">按地市查看告警分布。</p>
                 </aside>
 
                 <section class="alarm-map-stage" aria-label="福建省各地市风险告警图层">
                   <span class="province-silhouette" aria-hidden="true"></span>
                   <span class="alarm-map-caption">福建省地市告警图层</span>
 
-                  <button class="alarm-city alarm-city--nanping" type="button" data-demo-message="南平市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--nanping" type="button" data-demo-message="南平市告警详情暂不可用。">
                     <span class="alarm-city__name">南平市</span>
                     <span class="alarm-city__levels" aria-label="高风险 22，中风险 32，低风险 31">
                       <span class="alarm-city__level alarm-city__level--high">高22</span>
@@ -2013,7 +2004,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低31</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--ningde" type="button" data-demo-message="宁德市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--ningde" type="button" data-demo-message="宁德市告警详情暂不可用。">
                     <span class="alarm-city__name">宁德市</span>
                     <span class="alarm-city__levels" aria-label="高风险 27，中风险 38，低风险 32">
                       <span class="alarm-city__level alarm-city__level--high">高27</span>
@@ -2021,7 +2012,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低32</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--sanming" type="button" data-demo-message="三明市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--sanming" type="button" data-demo-message="三明市告警详情暂不可用。">
                     <span class="alarm-city__name">三明市</span>
                     <span class="alarm-city__levels" aria-label="高风险 25，中风险 40，低风险 38">
                       <span class="alarm-city__level alarm-city__level--high">高25</span>
@@ -2029,7 +2020,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低38</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--fuzhou" type="button" data-demo-message="福州市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--fuzhou" type="button" data-demo-message="福州市告警详情暂不可用。">
                     <span class="alarm-city__name">福州市</span>
                     <span class="alarm-city__levels" aria-label="高风险 76，中风险 86，低风险 68">
                       <span class="alarm-city__level alarm-city__level--high">高76</span>
@@ -2037,7 +2028,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低68</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--putian" type="button" data-demo-message="莆田市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--putian" type="button" data-demo-message="莆田市告警详情暂不可用。">
                     <span class="alarm-city__name">莆田市</span>
                     <span class="alarm-city__levels" aria-label="高风险 31，中风险 44，低风险 39">
                       <span class="alarm-city__level alarm-city__level--high">高31</span>
@@ -2045,7 +2036,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低39</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--quanzhou" type="button" data-demo-message="泉州市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--quanzhou" type="button" data-demo-message="泉州市告警详情暂不可用。">
                     <span class="alarm-city__name">泉州市</span>
                     <span class="alarm-city__levels" aria-label="高风险 61，中风险 78，低风险 61">
                       <span class="alarm-city__level alarm-city__level--high">高61</span>
@@ -2053,7 +2044,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低61</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--xiamen" type="button" data-demo-message="厦门市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--xiamen" type="button" data-demo-message="厦门市告警详情暂不可用。">
                     <span class="alarm-city__name">厦门市</span>
                     <span class="alarm-city__levels" aria-label="高风险 52，中风险 65，低风险 57">
                       <span class="alarm-city__level alarm-city__level--high">高52</span>
@@ -2061,7 +2052,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低57</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--zhangzhou" type="button" data-demo-message="漳州市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--zhangzhou" type="button" data-demo-message="漳州市告警详情暂不可用。">
                     <span class="alarm-city__name">漳州市</span>
                     <span class="alarm-city__levels" aria-label="高风险 38，中风险 54，低风险 45">
                       <span class="alarm-city__level alarm-city__level--high">高38</span>
@@ -2069,7 +2060,7 @@
                       <span class="alarm-city__level alarm-city__level--low">低45</span>
                     </span>
                   </button>
-                  <button class="alarm-city alarm-city--longyan" type="button" data-demo-message="龙岩市告警详情入口已预留。">
+                  <button class="alarm-city alarm-city--longyan" type="button" data-demo-message="龙岩市告警详情暂不可用。">
                     <span class="alarm-city__name">龙岩市</span>
                     <span class="alarm-city__levels" aria-label="高风险 24，中风险 52，低风险 69">
                       <span class="alarm-city__level alarm-city__level--high">高24</span>
@@ -2232,13 +2223,9 @@
         <section class="panel-card risk-card" aria-labelledby="risk-card-title">
           <div class="panel-card__header">
             <h2 class="panel-card__title" id="risk-card-title">安全告警风险</h2>
-            <button
-              class="text-button"
-              type="button"
-              data-demo-message="“安全告警风险”详情入口已预留。后续可跳转至告警监视或风险处置页面。"
-            >
+            <a class="text-button" href="pages/security-overview/alarm-monitoring/alarm-monitoring.html">
               更多 <span class="text-button__arrow" aria-hidden="true">›</span>
-            </button>
+            </a>
           </div>
 
           <div class="panel-card__body">
@@ -2309,7 +2296,7 @@
             <button
               class="text-button"
               type="button"
-              data-demo-message="“待处置事项”详情入口已预留。后续可跳转至安全处置或工单页面。"
+              data-demo-message="“待处置事项”详情暂不可用。"
             >
               更多 <span class="text-button__arrow" aria-hidden="true">›</span>
             </button>

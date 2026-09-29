@@ -4,7 +4,7 @@
  * 以后新增、删除、改名、排序一级/二级菜单，优先只改这个文件。
  *
  * ready: true  表示该二级功能的页面 HTML 已生成，可以正常跳转。
- * ready: false 表示目录已经预留，但页面代码尚未生成；点击时会显示提示，
+ * ready: false 表示该目录项当前不可用；点击时会显示提示，
  *              不会让用户跳到 404 页面。
  *
  * href 使用“相对项目根目录”的写法。navigation-shell.js 会自动把它转换为
@@ -38,7 +38,7 @@
           label: "基线安全监测",
           icon: "▤",
           href: "pages/security-overview/baseline-security/baseline-security-monitoring.html",
-          ready: false
+          ready: true
         },
         {
           id: "operation-security",
@@ -46,7 +46,7 @@
           label: "运行安全监测",
           icon: "◔",
           href: "pages/security-overview/operation-security/operation-security-monitoring.html",
-          ready: false
+          ready: true
         },
         {
           id: "operation-management-security",
@@ -62,7 +62,7 @@
           label: "网络攻击监测",
           icon: "◇",
           href: "pages/security-overview/network-attack/network-attack-monitoring.html",
-          ready: false
+          ready: true
         },
         {
           id: "alarm-monitoring",
@@ -70,7 +70,7 @@
           label: "告警监视",
           icon: "♧",
           href: "pages/security-overview/alarm-monitoring/alarm-monitoring.html",
-          ready: false
+          ready: true
         }
       ]
     },

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运行安全监测 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css">
+  <link rel="stylesheet" href="../monitoring-pages.css">
+</head>
+<body data-page-id="security-overview.operation-security">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="page-content monitor-page" aria-label="运行安全监测">
+      <header class="monitor-heading"><div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>运行安全监测</nav><h2>运行安全监测</h2><p>查看当前区域拓扑资产的在线状态与按设备类型区分的运行指标。</p></div><label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label></header>
+      <div class="monitor-kpis" data-operation-kpis></div>
+      <div class="operation-layout">
+        <section class="panel-card monitor-list-card operation-list-card" aria-labelledby="operation-list-title"><header class="monitor-card-head"><div><h3 id="operation-list-title">当前区域资产运行情况</h3><p>服务器、终端优先展示 CPU 和内存；其他设备显示适用的端口、链路、会话或处理指标。</p></div><span class="monitor-result-count" data-operation-count></span></header><div class="monitor-filters"><label>设备名称 <input type="search" data-operation-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-operation-type><option value="">全部类型</option></select></label><label>在线状态 <select data-operation-state><option value="">全部</option><option value="online">在线</option><option value="offline">离线</option></select></label><button type="button" class="button-secondary" data-operation-reset>重置</button></div><div class="monitor-table-scroll"><table class="monitor-table monitor-table--operation"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">在线状态</th><th scope="col">主要运行数据</th><th scope="col">操作</th></tr></thead><tbody data-operation-rows></tbody></table></div></section>
+        <aside class="panel-card operation-detail" aria-labelledby="operation-detail-title"><header class="monitor-card-head"><div><h3 id="operation-detail-title">资产运行详情</h3><p>按所选设备类型展示适用指标</p></div></header><div data-operation-detail></div></aside>
+      </div>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js"></script>
+  <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../monitoring-demo.js"></script>
+  <script defer src="operation-security-monitoring.js"></script>
+</body>
+</html>

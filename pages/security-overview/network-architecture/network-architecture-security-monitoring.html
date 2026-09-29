@@ -107,8 +107,9 @@
               <div class="detail-context-bar__main">
                 <button class="button-secondary" type="button" data-back-overview>← 返回架构总览</button>
                 <div>
-                  <strong class="detail-context-bar__title" data-detail-context-title>福州主调实际网络拓扑</strong>
+                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title>福州主调实际网络拓扑</strong>
                 </div>
+                <nav class="domain-tabs detail-context-bar__domains" data-domain-tabs aria-label="安全域定位" hidden></nav>
               </div>
               <div class="detail-context-bar__status">
                 <span class="detail-domain-indicator">当前定位：<strong data-current-domain-label>网管终端域</strong></span>
@@ -117,21 +118,7 @@
             </div>
 
             <div class="topology-detail-layout">
-              <article class="actual-topology-card panel-card" aria-labelledby="topology-title">
-                <header class="actual-topology-card__header">
-                  <div>
-                    <h3 class="actual-topology-card__title" id="topology-title" data-topology-title>福州主调实际网络拓扑</h3>
-                  </div>
-                  <div class="topology-header-actions">
-                    <div class="domain-tabs" data-domain-tabs aria-label="安全域定位"></div>
-                    <div class="topology-tools" aria-label="拓扑缩放工具">
-                      <button type="button" data-topology-zoom-out title="缩小拓扑" aria-label="缩小拓扑">－</button>
-                      <button type="button" data-topology-reset title="恢复默认大小和位置">恢复</button>
-                      <button type="button" data-topology-zoom-in title="放大拓扑" aria-label="放大拓扑">＋</button>
-                    </div>
-                  </div>
-                </header>
-
+              <article class="actual-topology-card panel-card" aria-labelledby="detail-context-title">
                 <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="实际网络拓扑，可按住 Ctrl 滚轮缩放并拖拽移动">
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
@@ -174,7 +161,7 @@
                   <header>
                     <div>
                       <h3>当前位置告警</h3>
-                      <span>点击告警查看详情</span>
+                      <span>点击告警查看关联资产的安全告警</span>
                     </div>
                     <span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span>
                   </header>
@@ -221,25 +208,6 @@
                 </aside>
                 <article class="asset-drilldown-content" data-asset-view-content aria-live="polite"></article>
               </div>
-            </section>
-          </div>
-
-          <div class="alert-detail-drawer" data-alert-drawer hidden>
-            <div class="context-drawer__backdrop" data-alert-close="backdrop"></div>
-            <section class="alert-detail-panel" role="dialog" aria-modal="true" aria-labelledby="alert-detail-title">
-              <header class="alert-detail-panel__header">
-                <div>
-                  <span class="alert-severity-badge" data-alert-severity>重要</span>
-                  <h2 id="alert-detail-title" data-alert-title>告警详情</h2>
-                  <span data-alert-context>当前位置 / 当前资产</span>
-                </div>
-                <button class="context-drawer__close" type="button" data-alert-close="button" aria-label="关闭告警详情抽屉">×</button>
-              </header>
-              <div class="alert-detail-panel__body" data-alert-detail-body></div>
-              <footer class="alert-detail-panel__footer">
-                <button class="button-secondary" type="button" data-alert-close="cancel">关闭</button>
-                <button class="button-primary" type="button" data-alert-locate-device>定位告警资产</button>
-              </footer>
             </section>
           </div>
 
@@ -298,6 +266,11 @@
                 <aside class="asset-portrait-sidebar" data-asset-portrait-sidebar aria-label="当前资产信息"></aside>
                 <article class="asset-portrait-content" data-asset-portrait-content aria-live="polite"></article>
               </div>
+              <section class="asset-baseline-confirm-popover" data-asset-baseline-confirm role="dialog" aria-modal="false" aria-labelledby="asset-baseline-confirm-title" aria-describedby="asset-baseline-confirm-message" hidden>
+                <h3 id="asset-baseline-confirm-title">基线核查确认</h3>
+                <p id="asset-baseline-confirm-message" data-asset-baseline-confirm-message></p>
+                <div><button class="button-secondary" type="button" data-asset-baseline-cancel>否</button><button class="button-primary" type="button" data-asset-baseline-submit>是</button></div>
+              </section>
             </section>
           </div>
 
@@ -307,7 +280,7 @@
               <header class="space-portrait-dialog__header">
                 <div>
                   <h2 id="space-portrait-title">空间画像</h2>
-                  <span data-space-portrait-context>当前位置 · 原型演示数据</span>
+                  <span data-space-portrait-context>当前位置</span>
                 </div>
                 <button class="context-drawer__close" type="button" data-space-portrait-close="button" aria-label="关闭空间画像">×</button>
               </header>
@@ -371,6 +344,9 @@
 
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../../../shared/security-scan-tasks.js"></script>
+  <script defer src="../../../shared/province-alerts-demo.js"></script>
   <script defer src="network-architecture-security-monitoring.js?v=20260925-1"></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>告警监视 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css">
+  <link rel="stylesheet" href="../monitoring-pages.css">
+</head>
+<body data-page-id="security-overview.alarm-monitoring">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="page-content monitor-page province-alarm-page" aria-label="全省告警监视">
+      <header class="monitor-heading">
+        <div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>告警监视</nav><h2>告警监视</h2><p>汇总主调、备调和九个地市网络拓扑中的告警，统一查看级别、关联资产与处置状态。</p></div>
+        <span class="province-scope">全省范围 · 主备调及九地市</span>
+      </header>
+      <div class="monitor-kpis" data-alarm-kpis></div>
+      <section class="panel-card monitor-list-card alarm-list-card" aria-labelledby="alarm-list-title">
+        <header class="monitor-card-head"><div><h3 id="alarm-list-title">全省告警信息</h3><p>默认按发生时间倒序排列，所属区域在列表中直接标明。</p></div><span class="monitor-result-count" data-alarm-count></span></header>
+        <div class="monitor-filters"><label>告警或资产 <input type="search" data-alarm-search placeholder="搜索告警名称、资产或所属区域"></label><label>告警级别 <select data-alarm-severity><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="一般">一般</option><option value="告知">告知</option></select></label><label>处置状态 <select data-alarm-status><option value="">全部状态</option><option value="未确认">未确认</option><option value="处理中">处理中</option><option value="处置完成">处置完成</option></select></label><button type="button" class="button-secondary" data-alarm-reset>重置</button></div>
+        <div class="monitor-table-scroll" data-alarm-scroll><table class="monitor-table alarm-table"><thead><tr><th scope="col">序号</th><th scope="col">所属区域</th><th scope="col">告警名称</th><th scope="col">关联资产</th><th scope="col">级别</th><th scope="col">发生时间</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody data-alarm-rows></tbody></table></div>
+        <nav class="alarm-pagination" aria-label="告警分页" data-alarm-pagination></nav>
+      </section>
+      <div class="alarm-drawer" data-alarm-drawer hidden><div class="alarm-drawer__backdrop" data-alarm-close="backdrop"></div><section class="alarm-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="alarm-detail-title"><header><div><span>全省告警 / <span data-alarm-detail-site></span></span><h3 id="alarm-detail-title" data-alarm-detail-title>告警详情</h3></div><button type="button" data-alarm-close="button" aria-label="关闭告警详情">×</button></header><div class="alarm-drawer__body" data-alarm-detail></div></section></div>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js"></script>
+  <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../../../shared/province-alerts-demo.js"></script>
+  <script defer src="../monitoring-demo.js"></script>
+  <script defer src="alarm-monitoring.js"></script>
+</body>
+</html>
