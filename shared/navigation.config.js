@@ -85,7 +85,7 @@
           label: "合规性安全分析",
           icon: "◈",
           href: "pages/situation-analysis/compliance-analysis/compliance-security-analysis.html",
-          ready: false
+          ready: true
         },
         {
           id: "operation-security-trend",
@@ -93,7 +93,7 @@
           label: "运行安全趋势分析",
           icon: "⌁",
           href: "pages/situation-analysis/operation-security-trend/operation-security-trend-analysis.html",
-          ready: false
+          ready: true
         },
         {
           id: "operation-management-anomaly",
@@ -109,7 +109,7 @@
           label: "网络攻击趋势分析",
           icon: "↗",
           href: "pages/situation-analysis/network-attack-trend/network-attack-trend-analysis.html",
-          ready: false
+          ready: true
         }
       ]
     },

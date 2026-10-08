@@ -95,6 +95,9 @@
   let vulnerabilityReturnFocus = null;
   let pendingScanType = "";
   let scanConfirmReturnTarget = null;
+  let baselinePage = 1;
+  let baselinePageSize = 20;
+  let baselineTotalPages = 1;
 
   function rateMarkup(record) {
     if (record.rate === null) return '<span class="monitor-state is-pending">待核查</span>';
@@ -111,7 +114,7 @@
     const rate = checked ? (passed / checked * 100).toFixed(1) + "%" : "待核查";
     document.querySelector("[data-baseline-kpis]").innerHTML = [
       ["拓扑资产", records.length + " 台", "当前区域全部资产", ""],
-      ["适用基线项", totalItems + " 项", "每台资产固定 " + scanTasks.BASELINE_ITEM_COUNT + " 项", ""],
+      ["适用基线项", totalItems + " 项", "", ""],
       ["区域基线合规率", rate, "合格项 / 已核查项", "is-primary"],
       ["存在不合格资产", failedAssets + " 台", pending + " 项待核查", "is-warning"]
     ].map(function (item) { return '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + item[0] + '</span><strong class="monitor-kpi__value ' + item[3] + '">' + item[1] + '</strong></div><span class="monitor-kpi__hint">' + item[2] + '</span></article>'; }).join("");
@@ -132,10 +135,32 @@
     const visible = records.filter(function (record) {
       return (!search || record.asset.name.toLowerCase().includes(search)) && (!type || record.asset.type === type) && (!state || record.state === state);
     });
+    baselineTotalPages = Math.max(1, Math.ceil(visible.length / baselinePageSize));
+    baselinePage = Math.min(baselinePage, baselineTotalPages);
+    const offset = (baselinePage - 1) * baselinePageSize;
+    const pageRecords = visible.slice(offset, offset + baselinePageSize);
     document.querySelector("[data-baseline-count]").textContent = "显示 " + visible.length + " / " + records.length + " 台";
-    document.querySelector("[data-baseline-rows]").innerHTML = visible.length ? visible.map(function (record, index) {
-      return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + rateMarkup(record) + '</td><td><button class="monitor-link" type="button" data-baseline-open="' + escapeHtml(record.asset.id) + '">查看详情</button></td></tr>';
+    document.querySelector("[data-baseline-rows]").innerHTML = pageRecords.length ? pageRecords.map(function (record, index) {
+      return '<tr><td>' + (offset + index + 1) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + rateMarkup(record) + '</td><td><button class="monitor-link" type="button" data-baseline-open="' + escapeHtml(record.asset.id) + '">查看详情</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="5">当前筛选条件下没有资产。可重置筛选后查看全部拓扑资产。</td></tr>';
+    document.querySelector("[data-baseline-total]").textContent = "总共 " + visible.length + " 条数据";
+    document.querySelector("[data-baseline-page]").textContent = baselinePage;
+    document.querySelector("[data-baseline-prev]").disabled = baselinePage === 1;
+    document.querySelector("[data-baseline-next]").disabled = baselinePage === baselineTotalPages;
+    const jump = document.querySelector("[data-baseline-jump]");
+    jump.value = baselinePage;
+    jump.max = baselineTotalPages;
+    jump.disabled = visible.length === 0;
+  }
+
+  function changeBaselinePage(page) {
+    baselinePage = Math.max(1, Math.min(baselineTotalPages, Math.trunc(page) || 1));
+    renderRows();
+    document.querySelector(".baseline-list-card .monitor-table-scroll").scrollTop = 0;
+  }
+
+  function resetBaselinePage() {
+    changeBaselinePage(1);
   }
 
   function showView(view) {
@@ -322,6 +347,7 @@
   }
 
   function loadSite() {
+    baselinePage = 1;
     demo.syncNavigationSite(site.id);
     closeScanConfirm(false);
     const baselineTask = scanTasks.latest(taskQuery("baseline"), true);
@@ -339,7 +365,7 @@
     document.querySelector("[data-vulnerability-state]").value = "";
     renderTypes();
     renderKpis();
-    renderRows();
+    resetBaselinePage();
     renderVulnerabilityKpis();
     renderVulnerabilityRows();
     active = null;
@@ -360,9 +386,14 @@
     document.querySelector("[data-show-baseline-view]").addEventListener("click", function () { closeVulnerabilityDetail(); active = null; showView("baseline"); });
     document.querySelector("[data-show-vulnerability-view]").addEventListener("click", function () { active = null; showView("vulnerability"); });
     window.setInterval(refreshTaskResults, 500);
-    document.querySelector("[data-baseline-search]").addEventListener("input", renderRows);
-    document.querySelector("[data-baseline-type]").addEventListener("change", renderRows);
-    document.querySelector("[data-baseline-state]").addEventListener("change", renderRows);
+    document.querySelector("[data-baseline-search]").addEventListener("input", resetBaselinePage);
+    document.querySelector("[data-baseline-type]").addEventListener("change", resetBaselinePage);
+    document.querySelector("[data-baseline-state]").addEventListener("change", resetBaselinePage);
+    document.querySelector("[data-baseline-prev]").addEventListener("click", function () { changeBaselinePage(baselinePage - 1); });
+    document.querySelector("[data-baseline-next]").addEventListener("click", function () { changeBaselinePage(baselinePage + 1); });
+    document.querySelector("[data-baseline-page-size]").addEventListener("change", function (event) { baselinePageSize = Number(event.currentTarget.value); resetBaselinePage(); });
+    document.querySelector("[data-baseline-jump]").addEventListener("change", function (event) { changeBaselinePage(Number(event.currentTarget.value)); });
+    document.querySelector("[data-baseline-jump]").addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); changeBaselinePage(Number(event.currentTarget.value)); } });
     document.querySelector("[data-baseline-item-filter]").addEventListener("change", renderItems);
     document.querySelector("[data-vulnerability-search]").addEventListener("input", renderVulnerabilityRows);
     document.querySelector("[data-vulnerability-state]").addEventListener("change", renderVulnerabilityRows);
@@ -374,7 +405,7 @@
       if (!document.querySelector("[data-scan-confirm]").hidden) closeScanConfirm();
       else if (!document.querySelector("[data-vulnerability-drawer]").hidden) closeVulnerabilityDetail();
     });
-    document.querySelector("[data-baseline-reset]").addEventListener("click", function () { document.querySelector("[data-baseline-search]").value = ""; document.querySelector("[data-baseline-type]").value = ""; document.querySelector("[data-baseline-state]").value = ""; renderRows(); });
+    document.querySelector("[data-baseline-reset]").addEventListener("click", function () { document.querySelector("[data-baseline-search]").value = ""; document.querySelector("[data-baseline-type]").value = ""; document.querySelector("[data-baseline-state]").value = ""; resetBaselinePage(); });
     document.querySelector("[data-baseline-back]").addEventListener("click", function () { showView("baseline"); active = null; });
     document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; document.querySelector("[data-baseline-item-filter]").value = ""; renderDetail(); });
   });

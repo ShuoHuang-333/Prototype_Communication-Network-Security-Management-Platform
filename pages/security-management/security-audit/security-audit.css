@@ -476,7 +476,7 @@
   color:var(--color-text-secondary);
   white-space:nowrap}
 
-.audit-pill.flagged {
+.audit-pill.matched {
   color:#986000;
   background:#fff3df}
 
@@ -680,13 +680,14 @@
 .audit-assessment p {
   margin:4px 0}
 
-.audit-related {
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap}
+.audit-label-button {
+  cursor:pointer}
 
-.audit-related button {
-  font-size:12px}
+.audit-label-button:hover {
+  text-decoration:underline}
+
+.audit-label-table {
+  border:1px solid var(--color-border)}
 
 button:focus-visible,input:focus-visible,select:focus-visible {
   outline:2px solid var(--color-info);

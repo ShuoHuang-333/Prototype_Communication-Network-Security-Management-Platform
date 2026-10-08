@@ -77,6 +77,19 @@
 .monitor-table tbody tr.is-selected { background: var(--color-surface-subtle); }
 .baseline-monitor-page .monitor-list-card .monitor-table th:nth-child(2) { width: 235px; }
 .baseline-monitor-page .monitor-list-card .monitor-table th:nth-child(4) { width: 300px; }
+.baseline-monitor-page .baseline-list-card { grid-template-rows: 66px 58px minmax(0, 1fr) 56px; }
+.baseline-monitor-page .baseline-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 16px; color: var(--color-text-secondary); background: var(--color-surface); border-top: 1px solid var(--color-divider); font-size: 14px; white-space: nowrap; }
+.baseline-monitor-page .baseline-pagination > span:first-child { margin-right: 8px; }
+.baseline-monitor-page .baseline-pagination button, .baseline-monitor-page .baseline-pagination__current { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 14px; }
+.baseline-monitor-page .baseline-pagination button { color: var(--color-text); background: var(--color-surface); }
+.baseline-monitor-page .baseline-pagination button:not(:disabled):hover { color: var(--color-primary); border-color: var(--color-primary); }
+.baseline-monitor-page .baseline-pagination button:not(:disabled):active { color: var(--color-primary-active); background: var(--color-surface-subtle); }
+.baseline-monitor-page .baseline-pagination button:disabled { color: var(--color-text-disabled); cursor: default; }
+.baseline-monitor-page .baseline-pagination__current { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); font-variant-numeric: tabular-nums; }
+.baseline-monitor-page .baseline-pagination select, .baseline-monitor-page .baseline-pagination input { height: 32px; }
+.baseline-monitor-page .baseline-pagination label { display: flex; align-items: center; gap: 8px; }
+.baseline-monitor-page .baseline-pagination input { width: 56px; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.baseline-monitor-page .baseline-pagination input:disabled { color: var(--color-text-disabled); background: var(--color-surface-subtle); }
 .monitor-state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .monitor-state::before { width: 8px; height: 8px; content: ""; background: var(--color-success); border-radius: 50%; }
 .monitor-state.is-offline::before { background: var(--color-error); }

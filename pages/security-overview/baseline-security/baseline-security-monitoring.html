@@ -12,7 +12,7 @@
     <header id="app-header"></header>
     <main class="page-content monitor-page baseline-monitor-page" aria-label="基线安全监测">
       <header class="monitor-heading">
-        <div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>基线安全监测</nav><h2>基线安全监测</h2><p>按主调、备调和地市实际网络拓扑，核查当前区域内每台资产的适用基线项。</p></div>
+        <div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>基线安全监测</nav><h2>基线安全监测</h2></div>
         <div class="monitor-heading__actions"><label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label><button type="button" class="button-primary" data-run-baseline>基线核查</button><button type="button" class="button-secondary" data-run-vulnerability>漏洞扫描</button></div>
       </header>
       <div class="monitor-task-toolbar">
@@ -27,10 +27,18 @@
 
       <section data-baseline-list aria-label="当前区域资产基线合规情况">
         <div class="monitor-kpis" data-baseline-kpis></div>
-        <section class="panel-card monitor-list-card" aria-labelledby="baseline-list-title">
+        <section class="panel-card monitor-list-card baseline-list-card" aria-labelledby="baseline-list-title">
           <header class="monitor-card-head"><div><h3 id="baseline-list-title">当前区域资产基线合规情况</h3><p>合规率 = 合格项 ÷ 已核查的适用项；待核查项不计入分母。</p></div><span class="monitor-result-count" data-baseline-count></span></header>
           <div class="monitor-filters"><label>设备名称 <input type="search" data-baseline-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-baseline-type><option value="">全部类型</option></select></label><label>核查结果 <select data-baseline-state><option value="">全部</option><option value="pass">全部合格</option><option value="fail">存在不合格</option><option value="pending">待核查</option></select></label><button type="button" class="button-secondary" data-baseline-reset>重置</button></div>
           <div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">基线合规率</th><th scope="col">操作</th></tr></thead><tbody data-baseline-rows></tbody></table></div>
+          <nav class="baseline-pagination" aria-label="基线资产表格分页">
+            <span data-baseline-total aria-live="polite"></span>
+            <button type="button" data-baseline-prev aria-label="上一页" title="上一页">‹</button>
+            <span class="baseline-pagination__current" data-baseline-page aria-current="page"></span>
+            <button type="button" data-baseline-next aria-label="下一页" title="下一页">›</button>
+            <select data-baseline-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select>
+            <label>跳至 <input type="number" data-baseline-jump aria-label="跳至页码" min="1" step="1" value="1"> 页</label>
+          </nav>
         </section>
       </section>
 

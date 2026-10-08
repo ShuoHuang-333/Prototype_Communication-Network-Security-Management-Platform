@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网络攻击趋势分析 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css">
+  <link rel="stylesheet" href="../situation-analysis.css?v=20261008-main">
+</head>
+<body data-page-id="situation-analysis.network-attack-trend" data-analysis-kind="attack">
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <header id="app-header"></header>
+        <main class="sa-page" data-analysis-main aria-label="网络攻击趋势分析">
+          <header class="sa-heading">
+            <div><nav class="sa-breadcrumb" aria-label="面包屑"><a href="../../../index.html">首页</a> / 安全态势分析 / <span data-page-title>网络攻击趋势分析</span></nav><div class="sa-heading-copy"><h2 data-title>网络攻击趋势分析</h2><p data-subtitle></p></div></div>
+            <div class="sa-actions"><button type="button" class="sa-button" data-action="definitions">统计口径</button><button type="button" class="sa-button" data-action="export">导出明细</button></div>
+          </header>
+          <form class="sa-filters" data-query-form aria-label="分析范围筛选">
+            <label>区域 <select data-site aria-label="分析区域"></select></label>
+            <label>时间 <select data-range aria-label="时间范围"><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option><option value="custom">自定义</option></select></label>
+            <div class="sa-period"><label><span class="visually-hidden">开始日期</span><input type="date" data-date-from aria-label="开始日期" required></label><span>至</span><label><span class="visually-hidden">结束日期</span><input type="date" data-date-to aria-label="结束日期" required></label></div>
+            <label>粒度 <select data-grain aria-label="统计粒度"><option value="day">日</option><option value="week">周</option><option value="month">月</option></select></label>
+            <div class="sa-filter-extra" data-extra-filters></div>
+            <label class="sa-check"><input type="checkbox" data-compare checked>对比上期</label>
+            <button type="submit" class="sa-button is-primary" data-query>查询</button>
+            <span class="sa-scope-note" data-scope-note aria-live="polite"></span>
+          </form>
+          <section class="sa-kpis" data-kpis aria-label="分析摘要指标"></section>
+          <div class="sa-row sa-row-two" data-row-primary></div>
+          <div class="sa-row sa-row-three" data-row-secondary></div>
+          <section class="sa-panel sa-table-panel" aria-labelledby="sa-table-title">
+            <header class="sa-panel-head"><h3 id="sa-table-title" data-table-title></h3><div class="sa-tabs" data-table-tabs role="group" aria-label="明细筛选"></div><div class="sa-chip" data-drill-chip hidden><span data-drill-label></span><button type="button" data-clear-drill aria-label="取消图表筛选">×</button></div><div class="sa-table-tools"><input type="search" data-table-search aria-label="搜索明细" placeholder="搜索区域、设备或问题"><button type="button" class="sa-button" data-reset>重置</button></div></header>
+            <div class="sa-table-wrap" data-table-body></div>
+            <footer class="sa-pagination"><span data-table-count aria-live="polite"></span><div class="sa-actions"><button type="button" class="sa-button" data-page-prev aria-label="上一页">‹</button><span data-current-page aria-current="page">1</span><button type="button" class="sa-button" data-page-next aria-label="下一页">›</button><select data-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select><label>跳至 <input type="number" data-page-jump aria-label="跳至页码" min="1" step="1" value="1"> 页</label></div></footer>
+          </section>
+        </main>
+        <div class="sa-overlay" data-sa-overlay hidden>
+          <section class="sa-dialog" role="dialog" aria-modal="true" aria-labelledby="sa-modal-title" tabindex="-1">
+            <header class="sa-dialog-head"><div><h3 id="sa-modal-title" data-modal-title></h3><p data-modal-subtitle></p></div><button type="button" class="sa-close" data-action="close-modal" data-modal-close aria-label="关闭详情">×</button></header>
+            <div class="sa-dialog-body" data-modal-body></div>
+            <footer class="sa-dialog-foot"><button type="button" class="sa-button is-primary" data-action="close-modal">关闭</button></footer>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sa-toast" data-sa-toast role="status" aria-live="polite" hidden></div>
+  <script defer src="../../../shared/navigation.config.js"></script>
+  <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../situation-analysis-data.js"></script>
+  <script defer src="../situation-analysis.js?v=20261008-main"></script>
+</body>
+</html>

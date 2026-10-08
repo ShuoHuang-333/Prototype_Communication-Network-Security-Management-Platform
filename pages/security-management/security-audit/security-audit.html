@@ -11,7 +11,7 @@
   <div id="audit-background">
     <header id="app-header"></header>
     <main class="page-content audit-page">
-      <header class="audit-heading"><div class="audit-heading-title"><span class="audit-breadcrumb">安全管理 /</span><h1>安全审计</h1><p>沿资产与主机账户追溯历史行为，核查异常线索与操作证据。</p></div><span class="audit-heading-meta">查询基准：2026-10-02 · 北京时间</span></header>
+      <header class="audit-heading"><div class="audit-heading-title"><span class="audit-breadcrumb">安全管理 /</span><h1>安全审计</h1><p>沿资产与主机账户追溯历史行为，查看安全标签与操作证据。</p></div><span class="audit-heading-meta">查询基准：2026-10-02 · 北京时间</span></header>
       <section class="panel-card audit-query" aria-label="审计查询条件">
         <form id="audit-query-form">
           <label>所属区域<select id="audit-site"></select></label>
@@ -20,7 +20,7 @@
           <div class="audit-presets" aria-label="快捷时间范围"><button type="button" data-days="1">最近一天</button><button type="button" data-days="7" class="is-active">最近7天</button><button type="button" data-days="30">最近30天</button></div>
           <label>行为类型<select id="audit-type"><option value="">全部类型</option></select></label>
           <label>执行结果<select id="audit-result"><option value="">全部结果</option><option value="0">成功</option><option value="1">失败</option><option value="2">未知</option></select></label>
-          <label>分析状态<select id="audit-analysis"><option value="">全部状态</option><option value="flagged">有异常线索</option><option value="clear">未匹配标签</option><option value="pending">未分析</option></select></label>
+          <label>标签匹配<select id="audit-analysis"><option value="">全部状态</option><option value="unmatched">未匹配标签</option><option value="matched">已匹配标签</option></select></label>
           <button type="submit" class="button-primary">查询</button><button type="button" class="button-secondary" id="audit-reset">重置</button>
         </form><p id="audit-query-error" role="alert" hidden></p>
       </section>
@@ -29,10 +29,10 @@
         <aside class="panel-card audit-objects"><header><h2 id="audit-objects-title">审计资产</h2><span id="audit-object-count"></span></header><label class="audit-object-search"><span id="audit-search-label">查找资产</span><input id="audit-object-search" type="search" placeholder="资产名称 / 类型" aria-describedby="audit-search-note"></label><p id="audit-search-note">资产记录数随查询条件联动</p><div id="audit-object-list"></div><footer id="audit-object-footer"></footer></aside>
         <section class="audit-content" aria-label="审计历史">
           <div class="panel-card audit-summary"><div class="audit-selection"><h2 id="audit-selection-title">全部资产</h2><p id="audit-selection-description"></p></div><div class="audit-kpis" id="audit-kpis" aria-live="polite"></div></div>
-          <div class="audit-insights" id="audit-insights" hidden><section class="panel-card"><header class="audit-card-head"><h2>行为时间分布</h2><span id="audit-chart-caption"></span></header><div id="audit-chart" class="audit-chart"></div></section><section class="panel-card"><header class="audit-card-head"><h2>异常线索</h2><span>需结合证据核查</span></header><div id="audit-findings"></div></section></div>
+          <div class="audit-insights" id="audit-insights" hidden><section class="panel-card"><header class="audit-card-head"><h2>行为时间分布</h2><span id="audit-chart-caption"></span></header><div id="audit-chart" class="audit-chart"></div></section><section class="panel-card"><header class="audit-card-head"><h2>匹配标签分布</h2><span>点击标签筛选明细</span></header><div id="audit-findings"></div></section></div>
           <section class="panel-card audit-history">
-            <header class="audit-card-head"><div class="audit-history-title"><h2>历史行为明细</h2><span id="audit-row-count"></span><button id="audit-clear-drill" class="audit-link" hidden>清除下钻条件</button></div><div class="audit-history-actions"><button class="audit-link" id="audit-toggle-insights" aria-expanded="false" aria-controls="audit-insights">展开时间分布与异常线索 ▾</button><button class="button-secondary" id="audit-export">导出当前明细</button><div class="audit-view-switch"><button data-view="table" aria-pressed="true">列表</button><button data-view="timeline" aria-pressed="false">时间线</button></div></div></header>
-            <div class="audit-history-toolbar"><label>内容检索<input type="search" id="audit-event-search" placeholder="指令 / 对象 / 账户 / 来源IP"></label><label>时间排序<select id="audit-sort"><option value="desc">最新在前</option><option value="asc">最早在前</option></select></label><span>点击记录查看行为证据</span></div>
+            <header class="audit-card-head"><div class="audit-history-title"><h2>历史行为明细</h2><span id="audit-row-count"></span><button id="audit-clear-drill" class="audit-link" hidden>清除下钻条件</button></div><div class="audit-history-actions"><button class="audit-link" id="audit-toggle-insights" aria-expanded="false" aria-controls="audit-insights">展开时间分布与匹配标签 ▾</button><button class="button-secondary" id="audit-export">导出当前明细</button><div class="audit-view-switch"><button data-view="table" aria-pressed="true">列表</button><button data-view="timeline" aria-pressed="false">时间线</button></div></div></header>
+            <div class="audit-history-toolbar"><label>内容检索<input type="search" id="audit-event-search" placeholder="指令 / 对象 / 账户 / 来源IP / 标签"></label><label>时间排序<select id="audit-sort"><option value="desc">最新在前</option><option value="asc">最早在前</option></select></label><span>点击详情查看标签；— 表示未提供标签集合</span></div>
             <div id="audit-history-body"></div>
             <footer class="audit-pagination"><span id="audit-page-info"></span><div><nav aria-label="历史行为分页"><button class="button-secondary" id="audit-prev" aria-label="上一页" title="上一页">‹</button><span id="audit-page-number" aria-current="page"></span><button class="button-secondary" id="audit-next" aria-label="下一页" title="下一页">›</button></nav><select id="audit-page-size" aria-label="每页记录数"><option value="10">10条/页</option><option value="20" selected>20条/页</option><option value="50">50条/页</option></select><label>跳至<input type="number" id="audit-page-jump" min="1" step="1" value="1" aria-label="跳转页码">页</label></div></footer>
           </section>
@@ -43,5 +43,5 @@
   </div>
   <div class="audit-modal-layer" id="audit-modal-layer" hidden><section class="audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-detail-title" tabindex="-1"><header><div><span class="audit-eyebrow">行为证据</span><h2 id="audit-detail-title"></h2></div><button class="button-secondary" id="audit-close" aria-label="关闭行为详情">关闭 ×</button></header><div id="audit-detail"></div></section></div>
 </div></div></div>
-<script defer src="../../../shared/navigation.config.js"></script><script defer src="../../../shared/navigation-shell.js"></script><script defer src="../../../shared/site-inventory-demo.js"></script><script defer src="security-audit-data.js"></script><script defer src="security-audit.js"></script>
+<script defer src="../../../shared/navigation.config.js"></script><script defer src="../../../shared/navigation-shell.js"></script><script defer src="../../../shared/site-inventory-demo.js"></script><script defer src="security-audit-labels.js"></script><script defer src="security-audit-data.js"></script><script defer src="security-audit.js"></script>
 </body></html>

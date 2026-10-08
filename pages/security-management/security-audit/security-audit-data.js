@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const inventory = window.PlatformSiteInventory;
+  const categories = { hardware: '物理硬件类', system: '系统软件类', network: '网络通信类', application: '业务应用类', connection: '连接行为类', composite: '复合行为类' };
   const catalog = {
     SESSION_LOGIN: { name: '会话登录', code: '0x021a', table: '表186', actions: ['登录', '登录中'] },
     SESSION_LOGOUT: { name: '会话退出', code: '0x021b', table: '表187', actions: ['退出', '阻断'] },
@@ -16,6 +17,7 @@
     NET_ACCESS: { name: '网络访问', code: '0x0503', table: '表205', actions: ['通信建立', '通信发现', '通信持续', '通信断开', '通信超时', '阻断'] },
     NODE_ONLINE_OFFLINE: { name: '空间节点在离线', code: '0x0502', table: '表204', actions: ['上线', '下线'] }
   };
+  Object.values(catalog).forEach(model => { model.category = model.code.startsWith('0x01') ? 'hardware' : model.code.startsWith('0x02') ? 'system' : 'connection'; });
   const referenceEnd = '2026-10-02';
   function dateAt(days) { return new Date(Date.parse(referenceEnd + 'T00:00:00+08:00') - days * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }); }
   const isHost = asset => ['服务器', '终端'].includes(asset.category);
@@ -78,6 +80,7 @@
     });
     return { assets, records, ipFor };
   }
-  const analysisState = event => event.labels === undefined ? 'pending' : event.labels.length ? 'flagged' : 'clear';
-  window.SecurityAuditData = Object.freeze({ catalog, referenceEnd, forSite, isHost, analysisState, dateAt });
+  const analysisState = event => Array.isArray(event.labels) ? (event.labels.length ? 'matched' : 'unmatched') : null;
+  const matchedLabels = event => Array.isArray(event.labels) ? event.labels.flatMap(label => String(label.L || '').split(',').map(code => code.trim()).filter(Boolean).map(code => ({ ...label, L: code }))) : [];
+  window.SecurityAuditData = Object.freeze({ categories, catalog, labels: window.SecurityAuditLabels, labelSources: { BL: '基线分析', RL: '规则分析', AI: '智能检测' }, referenceEnd, forSite, isHost, analysisState, matchedLabels, dateAt });
 }());

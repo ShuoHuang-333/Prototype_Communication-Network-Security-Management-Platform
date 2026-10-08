@@ -6,23 +6,62 @@
   <title>运行安全监测 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
   <link rel="stylesheet" href="../monitoring-pages.css">
+  <link rel="stylesheet" href="operation-security-monitoring.css">
 </head>
 <body data-page-id="security-overview.operation-security">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
-    <header id="app-header"></header>
-    <main class="page-content monitor-page" aria-label="运行安全监测">
-      <header class="monitor-heading"><div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>运行安全监测</nav><h2>运行安全监测</h2><p>查看当前区域拓扑资产的在线状态与按设备类型区分的运行指标。</p></div><label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label></header>
+    <header id="app-header" data-operation-background></header>
+    <main class="page-content monitor-page operation-monitor-page" aria-label="运行安全监测" data-operation-background>
+      <header class="monitor-heading">
+        <div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>运行安全监测</nav><h2>运行安全监测</h2><p>查看当前区域全部资产的在线状态与各类设备的关键运行参数。</p></div>
+        <label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label>
+      </header>
       <div class="monitor-kpis" data-operation-kpis></div>
       <div class="operation-layout">
-        <section class="panel-card monitor-list-card operation-list-card" aria-labelledby="operation-list-title"><header class="monitor-card-head"><div><h3 id="operation-list-title">当前区域资产运行情况</h3><p>服务器、终端优先展示 CPU 和内存；其他设备显示适用的端口、链路、会话或处理指标。</p></div><span class="monitor-result-count" data-operation-count></span></header><div class="monitor-filters"><label>设备名称 <input type="search" data-operation-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-operation-type><option value="">全部类型</option></select></label><label>在线状态 <select data-operation-state><option value="">全部</option><option value="online">在线</option><option value="offline">离线</option></select></label><button type="button" class="button-secondary" data-operation-reset>重置</button></div><div class="monitor-table-scroll"><table class="monitor-table monitor-table--operation"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">在线状态</th><th scope="col">主要运行数据</th><th scope="col">操作</th></tr></thead><tbody data-operation-rows></tbody></table></div></section>
-        <aside class="panel-card operation-detail" aria-labelledby="operation-detail-title"><header class="monitor-card-head"><div><h3 id="operation-detail-title">资产运行详情</h3><p>按所选设备类型展示适用指标</p></div></header><div data-operation-detail></div></aside>
+        <section class="panel-card operation-list-card" aria-labelledby="operation-list-title">
+          <header class="monitor-card-head"><div><h3 id="operation-list-title">当前区域资产运行情况</h3><p data-operation-view-hint></p></div><span class="monitor-result-count" data-operation-count aria-live="polite"></span></header>
+          <div class="monitor-filters">
+            <label>设备名称 <input type="search" data-operation-search placeholder="名称或资产编号"></label>
+            <label>设备类型 <select data-operation-type><option value="">全部类型</option></select></label>
+            <label>连接状态 <select data-operation-state><option value="">全部</option><option value="online">在线 / 通信正常</option><option value="offline">离线 / 通信中断</option><option value="unknown">未知</option></select></label>
+            <button type="button" class="button-secondary" data-operation-reset>重置</button>
+          </div>
+          <div class="monitor-table-scroll operation-table-wrap" data-operation-scroll tabindex="0" aria-label="资产运行状态表，可滚动查看全部资产"><table class="monitor-table operation-assets-table" data-operation-table aria-label="资产运行情况"><colgroup data-operation-columns></colgroup><thead data-operation-head></thead><tbody data-operation-rows></tbody></table></div>
+          <footer class="operation-list-footer"><span>丢包与错包数量保留累计值；接口四率显示规范原值。</span><span>数据时间：北京时间</span></footer>
+        </section>
+
       </div>
     </main>
+    <div class="operation-runtime-modal" data-operation-modal hidden>
+      <div class="operation-runtime-backdrop" data-operation-close="backdrop"></div>
+      <section class="operation-runtime-dialog" role="dialog" aria-modal="true" aria-labelledby="operation-runtime-title">
+        <header class="operation-runtime-heading">
+          <div><p data-operation-detail-context></p><h3 id="operation-runtime-title" tabindex="-1">资产运行态详情</h3></div>
+          <button type="button" class="operation-runtime-close" data-operation-close="button" aria-label="关闭资产运行态详情">×</button>
+        </header>
+        <div class="operation-runtime-overview" data-operation-detail-overview></div>
+        <div class="operation-runtime-toolbar">
+          <span data-operation-detail-count aria-live="polite"></span>
+          <label><span data-operation-detail-search-label>运行项查询</span> <input type="search" data-operation-detail-search placeholder="运行项名称或对象名称"></label>
+          <label data-operation-detail-state-filter>值状态 <select data-operation-detail-state><option value="">全部</option><option value="available">有值</option><option value="missing">暂无数据</option><option value="history">历史值</option></select></label>
+          <label data-operation-interface-filter hidden>接口状态 <select data-operation-interface-state><option value="">全部</option><option value="up">UP</option><option value="down">DOWN</option><option value="unknown">未知</option><option value="missing">暂无当前状态</option></select></label>
+          <button type="button" class="button-secondary" data-operation-detail-reset>重置</button>
+        </div>
+        <div class="operation-runtime-body">
+          <nav class="operation-runtime-nav" aria-label="运行态数据分组" data-operation-detail-nav></nav>
+          <div class="operation-runtime-content" data-operation-detail-content tabindex="0" aria-label="全部运行态数据，可滚动查看"></div>
+        </div>
+        <footer class="operation-runtime-footer"><span>按资产及组件归属展示运行值；累计计数保留原口径。</span><div><button type="button" class="button-secondary" data-operation-all-runtime hidden>全部运行态</button><button type="button" class="button-secondary" data-operation-close="footer">关闭</button></div></footer>
+      </section>
+    </div>
   </div></div></div>
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../monitoring-demo.js"></script>
+  <script defer src="operation-runtime-models.js"></script>
+  <script defer src="operation-metric-catalog.js"></script>
+  <script defer src="operation-runtime-preview.js"></script>
   <script defer src="operation-security-monitoring.js"></script>
 </body>
 </html>
