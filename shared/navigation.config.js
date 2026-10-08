@@ -140,7 +140,7 @@
           label: "安全审计",
           icon: "◫",
           href: "pages/security-management/security-audit/security-audit.html",
-          ready: false
+          ready: true
         }
       ]
     },
