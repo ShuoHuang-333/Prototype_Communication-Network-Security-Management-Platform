@@ -27,7 +27,7 @@
             <button type="button" class="button-secondary" data-operation-reset>重置</button>
           </div>
           <div class="monitor-table-scroll operation-table-wrap" data-operation-scroll tabindex="0" aria-label="资产运行状态表，可滚动查看全部资产"><table class="monitor-table operation-assets-table" data-operation-table aria-label="资产运行情况"><colgroup data-operation-columns></colgroup><thead data-operation-head></thead><tbody data-operation-rows></tbody></table></div>
-          <footer class="operation-list-footer"><span>丢包与错包数量保留累计值；接口四率显示规范原值。</span><span>数据时间：北京时间</span></footer>
+          <footer class="operation-list-footer"><span>数据时间：北京时间</span><div data-operation-list-pagination></div></footer>
         </section>
 
       </div>
@@ -43,7 +43,7 @@
         <div class="operation-runtime-toolbar">
           <span data-operation-detail-count aria-live="polite"></span>
           <label><span data-operation-detail-search-label>运行项查询</span> <input type="search" data-operation-detail-search placeholder="运行项名称或对象名称"></label>
-          <label data-operation-detail-state-filter>值状态 <select data-operation-detail-state><option value="">全部</option><option value="available">有值</option><option value="missing">暂无数据</option><option value="history">历史值</option></select></label>
+          <label data-operation-detail-state-filter>值状态 <select data-operation-detail-state><option value="">全部</option><option value="available">有值</option><option value="missing">暂无数据</option><option value="history">历史值</option><option value="unsupported">不支持</option></select></label>
           <label data-operation-interface-filter hidden>接口状态 <select data-operation-interface-state><option value="">全部</option><option value="up">UP</option><option value="down">DOWN</option><option value="unknown">未知</option><option value="missing">暂无当前状态</option></select></label>
           <button type="button" class="button-secondary" data-operation-detail-reset>重置</button>
         </div>
@@ -51,7 +51,7 @@
           <nav class="operation-runtime-nav" aria-label="运行态数据分组" data-operation-detail-nav></nav>
           <div class="operation-runtime-content" data-operation-detail-content tabindex="0" aria-label="全部运行态数据，可滚动查看"></div>
         </div>
-        <footer class="operation-runtime-footer"><span>按资产及组件归属展示运行值；累计计数保留原口径。</span><div><button type="button" class="button-secondary" data-operation-all-runtime hidden>全部运行态</button><button type="button" class="button-secondary" data-operation-close="footer">关闭</button></div></footer>
+        <footer class="operation-runtime-footer"><span>按组件归属查看运行值</span><div data-operation-detail-pagination hidden></div><div><button type="button" class="button-secondary" data-operation-all-runtime hidden>全部运行态</button><button type="button" class="button-secondary" data-operation-close="footer">关闭</button></div></footer>
       </section>
     </div>
   </div></div></div>

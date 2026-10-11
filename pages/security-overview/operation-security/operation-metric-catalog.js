@@ -130,5 +130,43 @@
     if (type === "安全数据采集设备" && record && ["monitoring", "collector"].includes(record.profile)) key = record.profile;
     return profiles[key];
   }
-  window.OperationMetricCatalog = Object.freeze({ metrics: Object.freeze(metrics), profiles, typeProfiles, profileFor, views, viewFor });
+  // List columns and detail sections are presentation choices, not collection guarantees.
+  const column = (title, ids) => ({ title, ids });
+  const applicationState = column("应用状态 / 主备", ["app.status", "app.primary"]);
+  const assetColumns = asset.map(id => column(metrics[id].label, [id]));
+  const hostColumns = [column("CPU使用率", ["hardware.cpu"]), column("物理内存使用率", ["hardware.memory"]), column("磁盘使用率", ["hardware.disk"]), column("系统运行", ["system.load5", "system.processes", "system.zombies"]), { title:"业务应用", summary:"applications" }];
+  const interfaceColumns = [{ title:"已关联接口", summary:"interfaceTotal" }, { title:"接口状态", summary:"interfaces" }, { title:"接口运行明细", summary:"interfaceAction" }];
+  const tableColumns = {
+    host:hostColumns, terminal:hostColumns, switch:interfaceColumns,
+    router:[...interfaceColumns, column("VRRP主备", ["vrrp.role"])],
+    encryption:[applicationState, { title:"隧道协商", summary:"tunnels" }, column("业务明密文数据量", ["traffic.plain", "traffic.cipher"]), { title:"隧道加解密", summary:"tunnelErrors" }],
+    firewall:[applicationState, column("应用CPU / 内存", ["app.cpu", "app.memory"]), column("应用异常", ["app.exception"]), column("运行时长", ["app.runtime"])],
+    ids:[column("应用状态", ["app.status"]), column("应用CPU / 内存", ["app.cpu", "app.memory"]), column("应用异常", ["app.exception"]), column("运行时长", ["app.runtime"])],
+    bastion:[column("运维应用", ["app.status", "app.exception"]), column("用户多点登录", ["bastion.multiLogin"])],
+    monitoring:[applicationState, column("资产注册", ["monitoring.assetRegistration"]), column("注册认证链路", ["monitoring.registration"])],
+    collector:[column("采集应用", ["app.status", "app.exception"]), column("应用资源", ["app.cpu", "app.memory"])],
+    generic:assetColumns, protection:assetColumns,
+    gateway:[column("网元管理状态", ["nce.admin"]), column("单板在位", ["nce.cardPresence"]), column("端口接收 / 发送光功率", ["nce.rxPower", "nce.txPower"])]
+  };
+  const detailSection = (id, title, tables) => ({ id, title, tables });
+  const assetSection = detailSection("asset", "资产在线与异常", [104]);
+  const resourceSection = detailSection("hardware", "硬件资源", [2,4,5,8,10,12,13,19]);
+  const networkSection = detailSection("network", "网络与接口", [39,40,41,42,49,112,113,118,143]);
+  const systemSection = detailSection("system", "系统与进程", [21,22,24,26,28,29,30,31,32]);
+  const detailSections = {
+    host:[resourceSection,systemSection,detailSection("application","主机应用",[50,51,55,56,57]),networkSection,assetSection],
+    encryption:[detailSection("encryptionApp","纵密应用",[51,71]),detailSection("tunnel","加密隧道",[72]),detailSection("policy","策略匹配",[73]),detailSection("businessTraffic","业务明密文",[74]),detailSection("manageTraffic","管理通信",[75]),assetSection,resourceSection,networkSection,systemSection],
+    switch:[detailSection("interface","交换接口",[41,42,118]),detailSection("redundancy","VRRP主备",[49]),detailSection("application","交换机应用",[50,51]),assetSection,resourceSection,networkSection,systemSection],
+    router:[detailSection("interface","路由接口",[41,42]),detailSection("redundancy","VRRP主备",[49]),detailSection("application","路由应用",[50,51]),assetSection,resourceSection,networkSection,systemSection],
+    firewall:[detailSection("firewallApp","防火墙应用",[51,84]),assetSection,resourceSection,networkSection,systemSection],
+    ids:[detailSection("detectionApp","检测应用",[51]),assetSection,resourceSection,networkSection,systemSection],
+    bastion:[detailSection("bastionApp","运维应用与登录",[51,89]),assetSection,resourceSection,networkSection,systemSection],
+    monitoring:[detailSection("monitoringApp","监测应用与注册",[51,64,65,66]),assetSection,resourceSection,networkSection,systemSection],
+    collector:[detailSection("collectorApp","采集应用",[51]),assetSection,resourceSection,networkSection,systemSection],
+    generic:[assetSection,resourceSection,systemSection,networkSection],
+    protection:[assetSection,resourceSection,systemSection,networkSection],
+    gateway:[detailSection("network","网元状态",["NCE.0"]),detailSection("board","单板运行",["NCE.1"]),detailSection("port","端口性能",["NCE.2"])]
+  };
+  detailSections.terminal = detailSections.host;
+  window.OperationMetricCatalog = Object.freeze({ metrics: Object.freeze(metrics), profiles, typeProfiles, profileFor, views, viewFor, tableColumns, detailSections });
 }());

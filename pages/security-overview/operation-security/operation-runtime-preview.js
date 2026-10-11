@@ -25,7 +25,18 @@
   function buildRuntime(asset, index, siteIndex, site, metrics, offline, issue) {
     const profile = window.OperationMetricCatalog.profileFor(asset.type);
     const key = Object.keys(window.OperationMetricCatalog.profiles).find(key => window.OperationMetricCatalog.profiles[key] === profile) || "generic";
-    const tables = runtimeSchema.profiles[key === "terminal" ? "host" : key] || runtimeSchema.profiles.generic;
+    // Fixture objects are explicit per asset role. Inheritance is not an inventory.
+    // Unknown product roles and transmission gateways have only asset-level evidence here.
+    const fixtureTables = {
+      host: [104,2,4,5,8,10,21,22,24,26,28,29,30,31,32,39,40,41,42,50,51,143,112,113],
+      terminal: [104,2,4,5,8,10,21,22,24,26,28,29,30,31,32,39,40,41,42,50,51,143,112,113],
+      switch: [104,2,39,40,41,42,49,51,118,143],
+      router: [104,2,39,40,41,42,49,51,143],
+      firewall: [104,2,39,41,42,51,84,143],
+      encryption: [104,2,39,41,42,51,71,72,73,74,75,143],
+      ids: [104,2,39,41,42,51,143]
+    };
+    const tables = fixtureTables[key] || [104];
     const position = index % cpu.length;
     const cpuRate = Number((cpu[position] + (siteIndex % 3) * 1.25).toFixed(2));
     const memRate = Number((memory[position] + (siteIndex % 3) * 1.25).toFixed(2));
@@ -175,7 +186,8 @@
       const position = index % cpu.length;
       const offset = (siteIndex % 3) * 1.25;
       ["hardware", "software", "network", "application"].forEach(kind => put("asset." + kind, issue && kind === "application"));
-      {
+      const knownRole = ["网管服务器", "网管终端", "交换机", "路由器", "防火墙", "纵向加密装置", "入侵检测设备"].includes(asset.type);
+      if (knownRole) {
         component("hardware.cpu", Number((cpu[position] + offset).toFixed(2)));
         component("hardware.memory", Number((memory[position] + offset).toFixed(2)));
         component("hardware.disk", disk[position]);
@@ -185,7 +197,7 @@
         put("system.zombies", 0, "00", "单主板系统", offline);
         put("system.uptime", "2026-09-29T08:30:00+08:00", "00", "单主板系统", offline);
       }
-      {
+      if (knownRole) {
         const subtype = { "入侵检测设备": "IDS", "防火墙": "FW", "纵向加密装置": "VEAD", "路由器": "RT", "交换机": "SW" }[asset.type] || "BAPP";
         const app = "P" + subtype.padStart(10, "0") + "00001";
         const name = asset.type === "入侵检测设备" ? "检测应用" : asset.type === "防火墙" ? "防火墙应用" : asset.type === "纵向加密装置" ? "纵密应用" : "管理应用";

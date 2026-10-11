@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20260925-1">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261008-1">
+  <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -251,6 +252,22 @@
             </section>
           </div>
 
+          <div class="topology-business-modal" data-topology-business-modal hidden>
+            <div class="topology-business-modal__backdrop" data-topology-business-close="backdrop"></div>
+            <section class="topology-business-dialog" role="dialog" aria-modal="true" aria-labelledby="topology-business-title" aria-describedby="topology-business-context">
+              <header class="topology-business-dialog__header">
+                <div>
+                  <h2 id="topology-business-title" data-topology-business-title>拓扑操作</h2>
+                  <span id="topology-business-context" data-topology-business-context>传输网管网</span>
+                </div>
+                <button class="context-drawer__close" type="button" data-topology-business-close="button" aria-label="关闭拓扑操作">×</button>
+              </header>
+              <div class="topology-business-dialog__content" data-topology-business-content></div>
+              <div class="topology-business-dialog__status" role="status" aria-live="polite" data-topology-business-status></div>
+              <footer class="topology-business-dialog__footer" data-topology-business-footer></footer>
+            </section>
+          </div>
+
           <div class="asset-portrait-modal" data-asset-portrait-modal hidden>
             <div class="asset-portrait-modal__backdrop" data-asset-portrait-close="backdrop"></div>
             <section class="asset-portrait-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-portrait-title">
@@ -347,6 +364,7 @@
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../../../shared/province-alerts-demo.js"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20260925-1"></script>
+  <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261008-1"></script>
 </body>
 </html>

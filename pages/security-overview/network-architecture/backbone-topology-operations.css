@@ -1,0 +1,526 @@
+.page-network-architecture .topology-business-modal[hidden],
+.page-network-architecture .is-backbone-menu button[hidden] {
+  display: none !important;
+}
+
+.page-network-architecture .is-backbone-menu {
+  width: 180px;
+  padding: 8px;
+}
+
+.page-network-architecture .is-backbone-menu button {
+  height: 40px;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-modal {
+  position: absolute;
+  z-index: 260;
+  inset: 0;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--color-overlay);
+}
+
+.page-network-architecture .topology-business-dialog {
+  position: absolute;
+  inset: 24px 40px;
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr) auto 64px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px var(--color-overlay);
+}
+
+.page-network-architecture .topology-business-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-network-architecture .topology-business-dialog__header h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.page-network-architecture .topology-business-dialog__header span {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.page-network-architecture .topology-business-dialog__content {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  background: var(--color-page-background);
+  scrollbar-gutter: stable;
+}
+
+.page-network-architecture .topology-business-dialog__status {
+  padding: 0 24px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+}
+
+.page-network-architecture .topology-business-dialog__status:not(:empty) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.page-network-architecture .topology-business-dialog__status.is-warning { color: var(--color-warning); }
+.page-network-architecture .topology-business-dialog__status.is-error { color: var(--color-error); }
+
+.page-network-architecture .topology-business-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--color-border);
+}
+
+.page-network-architecture .topology-business-dialog button,
+.page-network-architecture .topology-business-router-view button,
+.page-network-architecture .topology-business-actions button,
+.page-network-architecture .topology-business-subnav button {
+  min-height: 34px;
+  padding: 4px 12px;
+  cursor: pointer;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-dialog .button-primary {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.page-network-architecture .topology-business-dialog .context-drawer__close {
+  width: 36px;
+  padding: 0;
+  font-size: 24px;
+}
+
+.page-network-architecture .topology-business-dialog button:disabled {
+  cursor: default;
+  color: var(--color-text-disabled);
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border);
+}
+
+.page-network-architecture .topology-business-dialog button:focus-visible,
+.page-network-architecture .is-router-portrait button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.page-network-architecture .topology-business-notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-network-architecture .topology-business-metrics article {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.page-network-architecture .topology-business-metrics span,
+.page-network-architecture .topology-business-metrics small {
+  color: var(--color-text-secondary);
+}
+
+.page-network-architecture .topology-business-metrics strong {
+  color: var(--color-primary);
+  font-size: 22px;
+  line-height: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-network-architecture .topology-business-metrics small {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.page-network-architecture .topology-business-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-network-architecture .topology-business-panel {
+  min-width: 0;
+  margin-bottom: 16px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.page-network-architecture .topology-business-grid > .topology-business-panel {
+  margin-bottom: 0;
+}
+
+.page-network-architecture .topology-business-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.page-network-architecture .topology-business-panel h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.page-network-architecture .topology-business-panel > header > span {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.page-network-architecture .topology-business-panel > .topology-business-notice,
+.page-network-architecture .topology-business-panel > .topology-business-metrics {
+  margin: 16px;
+}
+
+.page-network-architecture .topology-business-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 8px 16px 16px;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-fields > div {
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.page-network-architecture .topology-business-fields dt {
+  color: var(--color-text-secondary);
+}
+
+.page-network-architecture .topology-business-fields dt small,
+.page-network-architecture .topology-business-table small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.page-network-architecture .topology-business-fields dd {
+  margin: 4px 0 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.page-network-architecture .topology-business-actions,
+.page-network-architecture .topology-business-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-network-architecture .topology-business-panel > .topology-business-actions {
+  padding: 0 16px 16px;
+}
+
+.page-network-architecture .topology-business-subnav {
+  margin-bottom: 16px;
+}
+
+.page-network-architecture .topology-business-subnav .is-active {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.page-network-architecture .topology-business-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.page-network-architecture .topology-business-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-network-architecture .topology-business-table th,
+.page-network-architecture .topology-business-table td {
+  min-width: 104px;
+  max-width: 300px;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-divider);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.page-network-architecture .topology-business-table th {
+  color: var(--color-text);
+  background: var(--color-surface-subtle);
+  font-weight: 600;
+}
+
+.page-network-architecture .topology-business-table th:first-child,
+.page-network-architecture .topology-business-table td:first-child {
+  min-width: 56px;
+}
+
+.page-network-architecture .topology-business-table tbody tr:hover {
+  background: var(--color-surface-subtle);
+}
+
+.page-network-architecture .topology-business-table .topology-business-link {
+  min-width: 100px;
+  color: var(--color-primary);
+  border-color: var(--color-border);
+}
+
+.page-network-architecture .topology-business-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 16px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-pagination > span:first-child {
+  margin-right: auto;
+}
+
+.page-network-architecture .topology-business-pagination .is-current {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.page-network-architecture .topology-business-pagination input {
+  width: 64px;
+}
+
+.page-network-architecture .topology-business-pagination select {
+  width: 100px;
+}
+
+.page-network-architecture .topology-business-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 8px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.page-network-architecture .topology-business-badge.is-success { color: var(--color-success); }
+.page-network-architecture .topology-business-badge.is-warning { color: var(--color-warning); }
+.page-network-architecture .topology-business-badge.is-danger { color: var(--color-error); }
+
+.page-network-architecture .topology-business-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 160px;
+  padding: 24px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.page-network-architecture .topology-business-empty > span {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  background: var(--color-surface-subtle);
+  border-radius: 50%;
+  font-size: 20px;
+  place-items: center;
+}
+
+.page-network-architecture .topology-business-empty p { margin: 0; }
+.page-network-architecture .topology-business-empty strong { color: var(--color-text); }
+
+.page-network-architecture .topology-business-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.page-network-architecture .topology-business-toolbar > div { display: flex; gap: 8px; margin-left: auto; }
+.page-network-architecture .topology-business-toolbar label { display: flex; align-items: center; gap: 8px; }
+
+.page-network-architecture .topology-business-dialog input:not([type='checkbox']),
+.page-network-architecture .topology-business-dialog select,
+.page-network-architecture .topology-business-dialog textarea,
+.page-network-architecture .is-router-portrait .topology-business-pagination input,
+.page-network-architecture .is-router-portrait .topology-business-pagination select {
+  min-height: 34px;
+  padding: 6px 8px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.page-network-architecture .topology-business-toolbar input { width: 240px; }
+.page-network-architecture .topology-business-toolbar select { min-width: 120px; }
+.page-network-architecture .topology-business-dialog input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--color-primary); }
+.page-network-architecture .topology-business-dialog textarea { resize: vertical; }
+
+.page-network-architecture .topology-business-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.page-network-architecture .topology-business-steps li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 8px;
+  padding: 12px 16px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.page-network-architecture .topology-business-steps b {
+  display: grid;
+  grid-row: 1 / 3;
+  width: 32px;
+  height: 32px;
+  background: var(--color-surface-subtle);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.page-network-architecture .topology-business-steps .is-done { border-color: var(--color-success); }
+.page-network-architecture .topology-business-steps .is-done b { color: var(--color-success); }
+.page-network-architecture .topology-business-steps .is-current { border-color: var(--color-primary); }
+.page-network-architecture .topology-business-steps .is-current b { color: var(--color-on-primary); background: var(--color-primary); }
+.page-network-architecture .topology-business-steps small { font-size: 12px; line-height: 20px; }
+
+.page-network-architecture .topology-business-save-name { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.page-network-architecture .topology-business-save-name input { width: 420px; }
+.page-network-architecture .topology-business-code { max-height: 300px; overflow: auto; margin: 16px; font-size: 12px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.page-network-architecture .topology-business-baseline-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.page-network-architecture .topology-business-baseline-form label { display: grid; gap: 8px; min-width: 0; }
+.page-network-architecture .topology-business-baseline-form .is-wide { grid-column: 1 / -1; }
+.page-network-architecture .topology-business-baseline-form .topology-business-check { display: flex; align-items: center; }
+
+.page-network-architecture .topology-node-confirmation {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  color: var(--color-warning);
+  background: var(--color-surface);
+  border: 1px solid var(--color-warning);
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 20px;
+  place-items: center;
+}
+
+.page-network-architecture .is-node-confirmed .topology-node-confirmation { color: var(--color-success); border-color: var(--color-success); }
+.page-network-architecture .backbone-topology-link.is-link-confirmed { stroke: var(--color-primary); }
+
+.page-network-architecture .is-router-portrait .asset-portrait-dialog__header span,
+.page-network-architecture .is-router-portrait .asset-portrait-tabs button { font-size: 14px; line-height: 22px; }
+.page-network-architecture .is-router-portrait .asset-portrait-layout { grid-template-columns: 320px minmax(0, 1fr); }
+.page-network-architecture .is-router-portrait .asset-portrait-content { padding: 16px; font-size: 14px; line-height: 22px; }
+.page-network-architecture .is-router-portrait .topology-business-fields,
+.page-network-architecture .topology-business-inspector .topology-business-fields { grid-template-columns: 1fr; padding: 8px 0 16px; }
+.page-network-architecture .is-router-portrait .asset-portrait-content .topology-business-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 16px 16px; }
+.page-network-architecture .topology-business-identity { display: grid; justify-items: start; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--color-border); }
+.page-network-architecture .topology-business-identity img { width: 72px; height: 56px; object-fit: contain; }
+.page-network-architecture .topology-business-identity h3 { margin: 0; font-size: 16px; line-height: 24px; }
+.page-network-architecture .topology-business-identity > span { color: var(--color-text-secondary); font-size: 14px; line-height: 22px; }
+.page-network-architecture .topology-business-inspector { padding-bottom: 16px; }
