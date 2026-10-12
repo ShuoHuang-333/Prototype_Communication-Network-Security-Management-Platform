@@ -2,11 +2,13 @@
   "use strict";
   const demo = window.SecurityMonitoringDemo;
   const { inventory, escapeHtml } = demo;
+  const layers = window.PlatformContentLayers;
   let site = demo.getInitialSite();
   let events = [];
   let activeId = "";
   let activeTab = "topology";
   let activeSidebarTab = "timeline";
+  let detailReturnFocus = null;
 
   function makeEvents(currentSite) {
     const assets = inventory.getSiteAssets(currentSite);
@@ -50,6 +52,7 @@
     document.querySelector("[data-attack-rows]").innerHTML = visible.length ? visible.map(function (item, index) {
       return '<tr><td>' + (index + 1) + '</td><td class="monitor-asset-name">' + escapeHtml(item.title) + '</td><td>' + escapeHtml(item.target.name) + '</td><td>' + tag(item.severity) + '</td><td>' + escapeHtml(item.time) + '</td><td>' + tag(item.status) + '</td><td><button type="button" class="monitor-link" data-attack-open="' + escapeHtml(item.id) + '">查看详情</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="7">当前筛选条件下没有事件。可重置筛选查看全部事件。</td></tr>';
+    layers.paginate(document.querySelector('.attack-list-card table')).update(true);
   }
 
   function renderSummary(item) {
@@ -100,13 +103,23 @@
     const item = activeEvent();
     if (!item) return;
     renderSummary(item); renderProcess(item); renderSidebar(item); renderAnalysis(item);
-    document.querySelector("[data-attack-list]").hidden = true;
-    document.querySelector("[data-attack-detail]").hidden = false;
+    layers.open(document.querySelector('[data-attack-detail]'), { trigger: detailReturnFocus, onClose: closeDetail, focus: document.querySelector('button[data-attack-back]') });
+  }
+
+  function closeDetail() {
+    layers.close(document.querySelector('[data-attack-detail]'));
+    if (detailReturnFocus && !detailReturnFocus.isConnected) {
+      const replacement = Array.from(document.querySelectorAll('[data-attack-open]')).find(button => button.dataset.attackOpen === activeId);
+      (replacement || document.querySelector('[data-attack-search]')).focus({ preventScroll: true });
+    }
+    activeId = "";
+    detailReturnFocus = null;
   }
 
   function loadSite() {
     demo.syncNavigationSite(site.id);
     events = makeEvents(site);
+    closeDetail();
     activeId = "";
     renderKpis(); renderRows();
     document.querySelector("[data-attack-list]").hidden = false;
@@ -121,8 +134,8 @@
     document.querySelector("[data-attack-severity]").addEventListener("change", renderRows);
     document.querySelector("[data-attack-status]").addEventListener("change", renderRows);
     document.querySelector("[data-attack-reset]").addEventListener("click", function () { document.querySelector("[data-attack-search]").value = ""; document.querySelector("[data-attack-severity]").value = ""; document.querySelector("[data-attack-status]").value = ""; renderRows(); });
-    document.querySelector("[data-attack-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-attack-open]"); if (!button) return; activeId = button.dataset.attackOpen; activeTab = "topology"; activeSidebarTab = "timeline"; renderDetail(); });
-    document.querySelector("[data-attack-back]").addEventListener("click", function () { document.querySelector("[data-attack-detail]").hidden = true; document.querySelector("[data-attack-list]").hidden = false; activeId = ""; renderRows(); });
+    document.querySelector("[data-attack-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-attack-open]"); if (!button) return; detailReturnFocus = button; activeId = button.dataset.attackOpen; activeTab = "topology"; activeSidebarTab = "timeline"; renderDetail(); });
+    document.querySelectorAll('[data-attack-back]').forEach(button => button.addEventListener('click', closeDetail));
     document.querySelector("[data-attack-detail]").addEventListener("click", function (event) {
       const sidebarTab = event.target.closest("[data-attack-sidebar-tab]");
       if (sidebarTab) { activeSidebarTab = sidebarTab.dataset.attackSidebarTab; renderSidebar(activeEvent()); return; }

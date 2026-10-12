@@ -193,7 +193,10 @@ menu("mapping-log"); equal($$("[data-business-table='mapping-logs'] tbody tr").l
 change("[data-business-page-jump]", "1.9"); equal($("[data-business-page-jump]").value, "1", "Fractional page numbers normalize to integers");
 change("[data-business-page-size]", "50"); check($$("[data-business-table='mapping-logs'] tbody tr").length > 20, "Log page size selectable");
 set("[data-business-search]", "基线"); click("[data-business-query]"); equal($$("[data-business-table='mapping-logs'] tbody tr").length, 3, "Log search works");
-click($$("[data-business-log-detail]")[0]); check(businessText().includes("recordId"), "Log details contain result identity");
+const logTrigger = $$("[data-business-log-detail]")[0];
+click(logTrigger); check($(".content-layer .content-dialog__body").textContent.includes("recordId"), "Log detail modal contains result identity");
+check(!$("[data-topology-business-modal]").hidden, "Log drawer stays mounted behind detail modal");
+click('.content-layer button[data-content-dismiss]'); equal(win.document.activeElement, logTrigger, "Closing log detail restores row focus");
 click("[data-business-export-logs]"); check((JSON.parse(await app.downloads.at(-1).blob.text())).length >= 20, "Log export contains records"); operationClose();
 
 const serialized = win.localStorage.getItem(storageKey);

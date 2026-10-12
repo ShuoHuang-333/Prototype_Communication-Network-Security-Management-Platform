@@ -3,6 +3,7 @@
   const demo = window.SecurityMonitoringDemo;
   const { inventory, escapeHtml, seedFor, familyFor } = demo;
   const scanTasks = window.SecurityScanTasks;
+  const layers = window.PlatformContentLayers;
 
   // The following are prototype check-item examples, not a published baseline library.
   const commonRules = [
@@ -92,12 +93,12 @@
   let vulnerabilityRecords = [];
   let baselineRound = 0;
   let vulnerabilityRound = 0;
-  let vulnerabilityReturnFocus = null;
   let pendingScanType = "";
   let scanConfirmReturnTarget = null;
   let baselinePage = 1;
   let baselinePageSize = 20;
   let baselineTotalPages = 1;
+  let baselineReturnFocus = null;
 
   function rateMarkup(record) {
     if (record.rate === null) return '<span class="monitor-state is-pending">待核查</span>';
@@ -164,11 +165,11 @@
   }
 
   function showView(view) {
+    closeBaselineDetail();
     document.querySelector("[data-baseline-list]").hidden = view !== "baseline";
     document.querySelector("[data-vulnerability-list]").hidden = view !== "vulnerability";
-    document.querySelector("[data-baseline-detail]").hidden = view !== "detail";
-    document.querySelector("[data-show-baseline-view]").setAttribute("aria-pressed", String(view !== "vulnerability"));
-    document.querySelector("[data-show-vulnerability-view]").setAttribute("aria-pressed", String(view === "vulnerability"));
+    document.querySelectorAll('[data-show-baseline-view]').forEach(button => button.setAttribute('aria-pressed', String(view !== 'vulnerability')));
+    document.querySelectorAll('[data-show-vulnerability-view]').forEach(button => button.setAttribute('aria-pressed', String(view === 'vulnerability')));
   }
 
   function taskQuery(type) {
@@ -242,7 +243,7 @@
     scanTasks.start({
       type: type, scope: "site", siteId: site.id, siteLabel: inventory.getSiteLabel(site),
       totalUnits: assets.length * (baseline ? scanTasks.BASELINE_ITEM_COUNT : 1),
-      unitLabel: baseline ? "项" : "台", durationMs: 16000
+      unitLabel: baseline ? "项" : "台"
     });
     closeScanConfirm();
     closeVulnerabilityDetail();
@@ -296,26 +297,23 @@
     document.querySelector("[data-vulnerability-rows]").innerHTML = visible.length ? visible.map(function (record, index) {
       return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + record.findings.length + ' 项</td><td>' + (record.findings.length ? '<span class="status-tag status-tag--warning">发现问题</span>' : '<span class="status-tag status-tag--success">未发现问题</span>') + '</td><td><button class="monitor-link" type="button" data-vulnerability-open="' + escapeHtml(record.asset.id) + '">查看结果</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="6">' + emptyMessage + '</td></tr>';
+    layers.paginate(document.querySelector('.vulnerability-table')).update(true);
   }
 
   function openVulnerabilityDetail(id, trigger) {
     const record = vulnerabilityRecords.find(function (item) { return item.asset.id === id; });
     if (!record) return;
-    vulnerabilityReturnFocus = trigger;
     document.querySelector("[data-vulnerability-detail-site]").textContent = record.asset.site;
     document.querySelector("[data-vulnerability-detail-title]").textContent = record.asset.name;
     const findings = record.findings.length ? record.findings.map(function (finding, index) {
       return '<article class="vulnerability-finding"><strong>' + (index + 1) + '. ' + escapeHtml(finding.title) + '</strong><p>' + escapeHtml(finding.suggestion) + '</p></article>';
     }).join("") : '<p class="vulnerability-empty">本次扫描未发现问题。</p>';
     document.querySelector("[data-vulnerability-detail]").innerHTML = '<div class="alarm-drawer__badges"><span class="status-tag status-tag--info">扫描完成</span><span class="status-tag ' + (record.findings.length ? 'status-tag--warning">发现 ' + record.findings.length + ' 项' : 'status-tag--success">未发现问题') + '</span></div><section class="alarm-detail-section"><h4>资产信息</h4><dl><div><dt>设备名称</dt><dd>' + escapeHtml(record.asset.name) + '</dd></div><div><dt>设备类型</dt><dd>' + escapeHtml(record.asset.type) + '</dd></div><div><dt>所属区域</dt><dd>' + escapeHtml(record.asset.site) + '</dd></div></dl></section><section class="alarm-detail-section"><h4>发现项</h4>' + findings + '</section>';
-    document.querySelector("[data-vulnerability-drawer]").hidden = false;
-    document.querySelector('[data-vulnerability-close="button"]').focus({ preventScroll: true });
+    layers.open(document.querySelector('[data-vulnerability-drawer]'), { trigger, onClose: closeVulnerabilityDetail, focus: document.querySelector('[data-vulnerability-close="button"]') });
   }
 
   function closeVulnerabilityDetail() {
-    document.querySelector("[data-vulnerability-drawer]").hidden = true;
-    if (vulnerabilityReturnFocus && vulnerabilityReturnFocus.isConnected) vulnerabilityReturnFocus.focus({ preventScroll: true });
-    vulnerabilityReturnFocus = null;
+    layers.close(document.querySelector('[data-vulnerability-drawer]'));
   }
 
   function resultTag(status) {
@@ -334,7 +332,17 @@
     const groups = Array.from(new Set(active.items.map(function (item) { return item.group; })));
     document.querySelector("[data-baseline-dimensions]").innerHTML = '<div class="baseline-history__dimensions">' + groups.map(function (group) { return '<span>' + escapeHtml(group) + '</span>'; }).join("") + '</div><div class="baseline-history__note">涉及当前设备适用的核查维度；逐项要求和结果见下表。</div>';
     renderItems();
-    showView("detail");
+    layers.open(document.querySelector('[data-baseline-detail]'), { trigger: baselineReturnFocus, onClose: closeBaselineDetail, focus: document.querySelector('button[data-baseline-back]') });
+  }
+
+  function closeBaselineDetail() {
+    const wasOpen = !document.querySelector('[data-baseline-detail]').hidden;
+    layers.close(document.querySelector('[data-baseline-detail]'));
+    if (wasOpen && baselineReturnFocus && !baselineReturnFocus.isConnected) {
+      const replacement = Array.from(document.querySelectorAll('[data-baseline-open]')).find(button => active && button.dataset.baselineOpen === active.asset.id);
+      (replacement || document.querySelector('[data-baseline-search]')).focus({ preventScroll: true });
+    }
+    baselineReturnFocus = null;
   }
 
   function renderItems() {
@@ -344,6 +352,7 @@
     document.querySelector("[data-baseline-items]").innerHTML = items.length ? items.map(function (item, index) {
       return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.group) + '</td><td class="monitor-asset-name">' + escapeHtml(item.name) + '</td><td>' + escapeHtml(item.expected) + '</td><td>' + escapeHtml(item.observation) + '</td><td>' + resultTag(item.status) + '</td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="6">该筛选条件下没有基线项。</td></tr>';
+    layers.paginate(document.querySelector('.monitor-table--baseline-items')).update(true);
   }
 
   function loadSite() {
@@ -383,8 +392,8 @@
     document.querySelector("[data-run-vulnerability]").addEventListener("click", function (event) { openScanConfirm("vulnerability", event.currentTarget); });
     document.querySelector("[data-scan-confirm-cancel]").addEventListener("click", function () { closeScanConfirm(); });
     document.querySelector("[data-scan-confirm-submit]").addEventListener("click", startConfirmedScan);
-    document.querySelector("[data-show-baseline-view]").addEventListener("click", function () { closeVulnerabilityDetail(); active = null; showView("baseline"); });
-    document.querySelector("[data-show-vulnerability-view]").addEventListener("click", function () { active = null; showView("vulnerability"); });
+    document.querySelectorAll('[data-show-baseline-view]').forEach(button => button.addEventListener('click', function () { closeVulnerabilityDetail(); active = null; showView('baseline'); }));
+    document.querySelectorAll('[data-show-vulnerability-view]').forEach(button => button.addEventListener('click', function () { active = null; showView('vulnerability'); }));
     window.setInterval(refreshTaskResults, 500);
     document.querySelector("[data-baseline-search]").addEventListener("input", resetBaselinePage);
     document.querySelector("[data-baseline-type]").addEventListener("change", resetBaselinePage);
@@ -406,7 +415,7 @@
       else if (!document.querySelector("[data-vulnerability-drawer]").hidden) closeVulnerabilityDetail();
     });
     document.querySelector("[data-baseline-reset]").addEventListener("click", function () { document.querySelector("[data-baseline-search]").value = ""; document.querySelector("[data-baseline-type]").value = ""; document.querySelector("[data-baseline-state]").value = ""; resetBaselinePage(); });
-    document.querySelector("[data-baseline-back]").addEventListener("click", function () { showView("baseline"); active = null; });
-    document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; document.querySelector("[data-baseline-item-filter]").value = ""; renderDetail(); });
+    document.querySelectorAll('[data-baseline-back]').forEach(button => button.addEventListener('click', closeBaselineDetail));
+    document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; baselineReturnFocus = button; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; document.querySelector("[data-baseline-item-filter]").value = ""; renderDetail(); });
   });
 }());

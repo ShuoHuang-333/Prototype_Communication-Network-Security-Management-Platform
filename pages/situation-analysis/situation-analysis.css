@@ -151,3 +151,8 @@
 .sa-pagination label { display: flex; align-items: center; gap: 6px; }
 .sa-pagination input { width: 56px; height: 26px; font-size: 12px; }
 .sa-pagination [data-current-page] { min-width: 28px; text-align: center; color: var(--color-primary); }
+
+/* Business subfunctions stay in a drawer; record evidence opens above it. */
+.sa-overlay--drawer { align-items: stretch; justify-content: flex-end; }
+.sa-overlay--drawer .sa-dialog { width: 1380px; height: 100%; max-height: 100%; border-radius: 0; animation: content-drawer-open 160ms ease-out; }
+.sa-dialog-body { min-height: 0; }

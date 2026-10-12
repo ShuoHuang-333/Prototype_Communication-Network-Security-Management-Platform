@@ -30,7 +30,8 @@
 
 .page-network-architecture .topology-business-dialog {
   position: absolute;
-  inset: 24px 40px;
+  inset: 0 0 0 auto;
+  width: 1440px;
   display: grid;
   grid-template-rows: 64px minmax(0, 1fr) auto 64px;
   overflow: hidden;
@@ -524,3 +525,6 @@
 .page-network-architecture .topology-business-identity h3 { margin: 0; font-size: 16px; line-height: 24px; }
 .page-network-architecture .topology-business-identity > span { color: var(--color-text-secondary); font-size: 14px; line-height: 22px; }
 .page-network-architecture .topology-business-inspector { padding-bottom: 16px; }
+
+.page-network-architecture [data-presentation="drawer"] .topology-business-dialog { border-radius: 0; animation: context-drawer-open 160ms ease-out; }
+.page-network-architecture [data-presentation="modal"] .topology-business-dialog { inset: 48px 220px; width: auto; }

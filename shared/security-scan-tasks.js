@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = "security-monitoring-demo-scan-tasks-v1";
   const BASELINE_ITEM_COUNT = 8;
+  const DEFAULT_DURATION_MS = 2000;
   let fallbackTasks = [];
   let memoryOnly = false;
 
@@ -72,7 +73,7 @@
       totalUnits: Math.max(1, Number(options.totalUnits) || 1),
       unitLabel: options.unitLabel,
       startedAt: Date.now(),
-      durationMs: Math.max(1000, Number(options.durationMs) || 15000)
+      durationMs: Math.max(1000, Number(options.durationMs) || DEFAULT_DURATION_MS)
     };
     const tasks = readTasks();
     tasks.push(task);

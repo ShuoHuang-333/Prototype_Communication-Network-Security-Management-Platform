@@ -11,9 +11,17 @@
   const severityColors = { "紧急": C.red, "重要": C.orange, "一般": C.blue, "告知": C.green };
   const state = { site: "", from: D.dates[150], to: D.dates[179], grain: "day", compare: true, type: "", search: "", tab: "all", page: 1, size: 20,
     drill: null, objectId: "", objectAsset: "", eventId: "" };
-  let context, tableContext, tableRows = [], chartTables = {}, lastFocus, modalOptions, toastTimer;
+  let context, tableContext, tableRows = [], chartTables = {}, toastTimer;
+  const layers = window.PlatformContentLayers;
+  const dialogs = [];
+  let dialogSerial = 0;
   const e = v => String(v === null || v === undefined ? "" : v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
-  const $ = selector => document.querySelector(selector);
+  const $ = selector => {
+    const top = dialogs[dialogs.length - 1];
+    if (top && selector === '[data-sa-overlay]') return top.node;
+    if (top && selector.startsWith('[data-modal-')) return top.node.querySelector(selector);
+    return document.querySelector(selector);
+  };
   const sum = (list, fn) => list.reduce((v, x) => v + fn(x), 0);
   const number = v => Number(v).toLocaleString("zh-CN");
   const pct = v => v === null || !Number.isFinite(v) ? "—" : v.toFixed(1) + "%";
@@ -406,21 +414,28 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { host.hidden = true; }, 3600);
   }
   function openModal(title, html, options) {
-    const overlay = $('[data-sa-overlay]');
-    if (overlay.hidden) lastFocus = document.activeElement;
-    modalOptions = options || {};
+    const overlay = document.querySelector('[data-sa-overlay]').cloneNode(true);
+    const trigger = document.activeElement;
+    options = options || {};
+    overlay.classList.toggle('sa-overlay--drawer', options.presentation !== 'modal');
+    const heading = overlay.querySelector('[data-modal-title]');
+    heading.id = 'sa-modal-title-' + (++dialogSerial);
+    overlay.querySelector('[role="dialog"]').setAttribute('aria-labelledby', heading.id);
+    document.getElementById('prototype-canvas').appendChild(overlay);
+    dialogs.push({ node: overlay, trigger });
     $('[data-modal-title]').textContent = title;
     $('[data-modal-subtitle]').textContent = (state.site ? D.siteLabel(state.site) : '全省全部区域') + ' · ' + state.from + ' 至 ' + state.to;
     $('[data-modal-body]').innerHTML = html;
-    overlay.hidden = false;
-    $('#app-header').inert = true; $('[data-analysis-main]').inert = true;
-    $('[data-modal-close]').focus();
+    layers.paginateTables($('[data-modal-body]'));
+    layers.open(overlay, { trigger, onClose: closeModal, focus: $('[data-modal-close]') });
   }
-  function closeModal() {
-    $('[data-sa-overlay]').hidden = true;
-    $('#app-header').inert = false; $('[data-analysis-main]').inert = false;
-    if (lastFocus && lastFocus.isConnected) lastFocus.focus(); else $('[data-query]').focus();
-    modalOptions = null;
+  function closeModal(all) {
+    do {
+      const top = dialogs.pop();
+      if (!top) return;
+      layers.close(top.node, !all || dialogs.length === 0);
+      top.node.remove();
+    } while (all && dialogs.length);
   }
   function dl(items) { return '<dl class="sa-dl">' + items.map(([name, value]) => '<dt>' + e(name) + '</dt><dd>' + value + '</dd>').join('') + '</dl>'; }
   function block(title, content) { return '<article class="sa-detail-block"><h4>' + e(title) + '</h4>' + content + '</article>'; }
@@ -438,12 +453,12 @@
     const i = D.dates.indexOf(r.date);
     const history = D.dates.slice(Math.max(0, i - 13), i + 1).map((d, k) => [d, D.stateNames[D.status(r, Math.max(0, i - 13) + k)], D.status(r, Math.max(0, i - 13) + k) === 'fail' ? r.actual : '按核查结果保留记录']);
     const html = '<div class="sa-detail-grid">' + block('对象与规则', dl([['对象', e(r.objectName)], ['合规维度', e(D.dimensions[r.dimension])], ['核查项', e(r.name)], ['规则版本', e(r.version)], ['核查时间', e(r.date + ' 23:55 +08:00')]])) + block('结果与证据', dl([['核查要求', e(r.expected)], ['当前配置', e(r.actual)], ['核查结果', badge('不合格', C.red)], ['证据编号', e(r.evidence)], ['责任与状态', e(r.owner + ' · ' + r.stage)]])) + '</div>' + block('整改建议与复核', '<p>' + e(r.suggestion) + '</p><p class="sa-muted">整改完成后重新执行适用核查项，保留复核证据；提交整改完成不直接改变核查结果。</p>') + '<div style="margin-top:16px">' + table(['核查日期', '历史结果', '记录摘要'], history.map(row => row.map(e))) + '</div>';
-    openModal('风险证据 · ' + r.name, html);
+    openModal('风险证据 · ' + r.name, html, { presentation: 'modal' });
   }
   function showObjects() {
     const rows = context.objects.map(o => {
       const s = context.objectStats.get(o.id);
-      return [e(asset(o.assetId).name), e(o.name), e(o.metric), o.available ? (s.p95 === null ? '暂无有效数据' : e(s.p95 + o.unit)) : '无适用指标', o.available ? s.valid + ' / ' + s.expected : '—', action('select-object', '查看趋势', o.id)];
+      return [e(asset(o.assetId).name), e(o.name), e(o.metric), o.available ? (s.p95 === null ? '暂无有效数据' : e(s.p95 + o.unit)) : '无适用指标', o.available ? s.valid + ' / ' + s.expected : '—', action('object-detail', '查看趋势', o.id)];
     });
     openModal('全部运行对象', '<p class="sa-dialog-note">共 ' + context.assets.length + ' 台资产，' + context.objects.length + ' 个对象。设备没有适用指标时仍保留身份；缺失值与无适用指标分别展示。</p><div class="sa-dialog-toolbar"><input type="search" data-modal-search aria-label="搜索运行对象" placeholder="搜索设备、CPU、接口或指标"><span data-modal-count>共 ' + rows.length + ' 个对象</span></div>' + table(['资产', '对象', '指标', '本期 P95', '有效统计日', '操作'], rows), { searchable: true });
   }
@@ -456,7 +471,7 @@
     const body = o ? '<div class="sa-detail-chart">' + line(labels, [{ name: o.metric, color: C.blue, values: context.indices.map(i => D.reading(o, i)) }], { max: o.unit === '%' ? 100 : undefined, threshold: o.threshold, unit: o.unit === '%' ? '%' : '', title: '对象历史趋势' }) + '</div>' : '';
     const histories = context.indices.map(i => { const st = D.operation(a, i); return [e(D.dates[i]), (st.online / 60).toFixed(1), (st.offline / 60).toFixed(1), (st.unknown / 60).toFixed(1), e(st.episodes), o ? (D.reading(o, i) === null ? '数据缺失' : D.reading(o, i) + o.unit) : '—']; });
     const alarms = context.alerts.filter(x => x.assetId === a.id && context.indices.includes(x.index));
-    openModal('运行趋势 · ' + (o ? o.name : '设备在线状态'), '<div class="sa-detail-grid">' + block('对象身份', dl([['设备', e(a.name)], ['设备类型', e(a.type)], ['对象', e(o ? o.name : '设备在线状态')], ['指标', e(o ? o.metric : '在线 / 离线 / 未知时长')]])) + block('统计与研判', dl([['统计粒度', '日'], ['数据缺失', '缺失区间不连接、不填 0'], ['异常判定', o && o.threshold !== null ? '按对象阈值 ' + o.threshold + o.unit : '按状态与有效观测记录'], ['关联告警', alarms.length + ' 条']])) + '</div>' + body + table(['日期', '在线 / 小时', '离线 / 小时', '未知 / 小时', '中断次数', '对象指标'], histories) + '<p class="sa-muted">时间关联提供排查线索，不能直接认定因果。超限持续与累计在本页以统计日展示，分钟级研判需要分钟级历史采样。</p>');
+    openModal('运行趋势 · ' + (o ? o.name : '设备在线状态'), '<div class="sa-detail-grid">' + block('对象身份', dl([['设备', e(a.name)], ['设备类型', e(a.type)], ['对象', e(o ? o.name : '设备在线状态')], ['指标', e(o ? o.metric : '在线 / 离线 / 未知时长')]])) + block('统计与研判', dl([['统计粒度', '日'], ['数据缺失', '缺失区间不连接、不填 0'], ['异常判定', o && o.threshold !== null ? '按对象阈值 ' + o.threshold + o.unit : '按状态与有效观测记录'], ['关联告警', alarms.length + ' 条']])) + '</div>' + body + table(['日期', '在线 / 小时', '离线 / 小时', '未知 / 小时', '中断次数', '对象指标'], histories) + '<p class="sa-muted">时间关联提供排查线索，不能直接认定因果。超限持续与累计在本页以统计日展示，分钟级研判需要分钟级历史采样。</p>', { presentation: 'modal' });
   }
   function eventDetail(id) {
     const r = context.events.find(x => x.id === id);
@@ -475,7 +490,7 @@
       ['防护回执', e(time), e(r.outcome), r.outcome === '已阻断' ? '执行回执可追溯' : '需结合后续记录复核'],
       ['事件研判', e(time), '核对授权操作、目标行为与日志时序', e(r.stage)]
     ]) + '</div><p class="sa-muted">来源地址不代表攻击者身份。检测到、已阻断和入侵成功分别判定；证据不足的关联保留待核实状态。</p>';
-    openModal('攻击事件证据', html);
+    openModal('攻击事件证据', html, { presentation: 'modal' });
   }
   function showChartTable(key) {
     const data = chartTables[key]; if (!data) return;
@@ -590,20 +605,20 @@
       else if (key === 'definitions') definitions();
       else if (key === 'export') exportRows();
       else if (key === 'close-modal') closeModal();
-      else if (key === 'select-object') { closeModal(); state.objectId = value; const node = $('[data-object-panel]'); node.outerHTML = objectPanel(); $('[data-object-id]').focus(); }
-      else if (key === 'source-filter' || key === 'target-filter') { closeModal(); applyDrill({ field: key === 'source-filter' ? 'source' : 'assetId', value, label: key === 'source-filter' ? value : asset(value).name }); }
+      else if (key === 'select-object') { closeModal(true); state.objectId = value; const node = $('[data-object-panel]'); node.outerHTML = objectPanel(); $('[data-object-id]').focus(); }
+      else if (key === 'source-filter' || key === 'target-filter') { closeModal(true); applyDrill({ field: key === 'source-filter' ? 'source' : 'assetId', value, label: key === 'source-filter' ? value : asset(value).name }); }
     });
     document.addEventListener('change', event => {
       if (event.target.hasAttribute('data-object-asset')) { state.objectId = context.objects.find(o => o.assetId === event.target.value).id; $('[data-object-panel]').outerHTML = objectPanel(); $('[data-object-id]').focus(); }
       if (event.target.hasAttribute('data-object-id')) { state.objectId = event.target.value; $('[data-object-panel]').outerHTML = objectPanel(); $('[data-object-id]').focus(); }
     });
-    $('[data-modal-body]').addEventListener('input', event => {
+    document.addEventListener('input', event => {
       if (!event.target.hasAttribute('data-modal-search')) return;
       const q = event.target.value.toLowerCase(); let count = 0;
-      $('[data-modal-body]').querySelectorAll('tbody tr').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(q); if (!row.hidden) count++; });
+      $('[data-modal-body]').querySelectorAll('table').forEach(table => { count += layers.paginate(table).search(q); });
       $('[data-modal-count]').textContent = '显示 ' + count + ' 条记录';
     });
-    $('[data-sa-overlay]').addEventListener('click', event => { if (event.target === $('[data-sa-overlay]')) closeModal(); });
+    document.addEventListener('click', event => { if (dialogs.length && event.target === $('[data-sa-overlay]')) closeModal(); });
     document.addEventListener('keydown', event => {
       if (!$('[data-sa-overlay]').hidden) {
         if (event.key === 'Escape') { event.preventDefault(); closeModal(); return; }

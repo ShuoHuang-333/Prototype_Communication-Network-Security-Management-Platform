@@ -692,3 +692,11 @@
 button:focus-visible,input:focus-visible,select:focus-visible {
   outline:2px solid var(--color-info);
   outline-offset:2px}
+
+.audit-insights-body { display: grid; grid-template-rows: 280px minmax(0, 1fr); gap: 16px; }
+.audit-insights-body > .panel-card { min-width: 0; }
+.audit-insights-body > .panel-card > header { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--color-divider); }
+.audit-insights-body > .panel-card > header h2 { margin: 0; font-size: 16px; }
+.audit-insights-body #audit-chart { height: 210px; }
+.audit-insights-body > .panel-card { display: flex; flex-direction: column; }
+.audit-insights-body #audit-findings { flex: 1; height: auto; min-height: 0; }

@@ -1,15 +1,15 @@
 (function () {
   "use strict";
   const { inventory, escapeHtml } = window.SecurityMonitoringDemo;
+  const layers = window.PlatformContentLayers;
   const alarms = inventory.sites.flatMap(function (site, siteIndex) {
     const assets = new Map(inventory.getSiteAssets(site).map(function (asset) { return [asset.templateId, asset]; }));
     return window.PlatformProvinceAlarms.createForSite(site, siteIndex).map(function (alert) {
       return Object.assign({}, alert, { asset: assets.get(alert.assetTemplateId) || null });
     });
   }).sort(function (left, right) { return right.occurredAt.localeCompare(left.occurredAt); });
-  const PAGE_SIZE = 20;
+  let pageSize = 20;
   let page = 1;
-  let returnFocus = null;
 
   function severityTag(alert) {
     const css = { urgent: "status-tag--danger", important: "status-tag--warning", general: "status-tag--info", notice: "status-tag--success" }[alert.severityCode] || "status-tag--info";
@@ -39,19 +39,15 @@
     const visible = alarms.filter(function (alert) {
       return (!search || [alert.title, alert.siteLabel, alert.asset ? alert.asset.name : ""].some(function (value) { return value.toLowerCase().includes(search); })) && (!severity || alert.severity === severity) && (!status || alert.status === status);
     });
-    const totalPages = Math.ceil(visible.length / PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
     page = Math.min(page, Math.max(1, totalPages));
-    const start = (page - 1) * PAGE_SIZE;
-    const currentRows = visible.slice(start, start + PAGE_SIZE);
+    const start = (page - 1) * pageSize;
+    const currentRows = visible.slice(start, start + pageSize);
     document.querySelector("[data-alarm-count]").textContent = visible.length ? "显示 " + (start + 1) + "—" + (start + currentRows.length) + " / " + visible.length + " 条" : "显示 0 / 0 条";
     document.querySelector("[data-alarm-rows]").innerHTML = currentRows.length ? currentRows.map(function (alert, index) {
       return '<tr><td>' + (start + index + 1) + '</td><td>' + escapeHtml(alert.siteLabel) + '</td><td class="monitor-asset-name">' + escapeHtml(alert.title) + '</td><td>' + escapeHtml(alert.asset ? alert.asset.name : "未关联资产") + '</td><td>' + severityTag(alert) + '</td><td>' + escapeHtml(alert.occurredAt) + '</td><td>' + statusTag(alert.status) + '</td><td><button type="button" class="monitor-link" data-alarm-open="' + escapeHtml(alert.id) + '">查看详情</button></td></tr>';
     }).join("") : '<tr><td colspan="8" class="monitor-empty">当前筛选条件下没有告警。可重置筛选查看全省信息。</td></tr>';
-    const numbers = Array.from({ length: totalPages }, function (_, index) {
-      const number = index + 1;
-      return '<button type="button" data-alarm-page="' + number + '"' + (number === page ? ' aria-current="page"' : '') + ' aria-label="第 ' + number + ' 页">' + number + '</button>';
-    }).join("");
-    document.querySelector("[data-alarm-pagination]").innerHTML = '<span>每页 ' + PAGE_SIZE + ' 条 · 共 ' + visible.length + ' 条</span><div class="alarm-pagination__buttons"><button type="button" data-alarm-page="prev"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>' + numbers + '<button type="button" data-alarm-page="next"' + (page >= totalPages ? ' disabled' : '') + '>下一页</button></div>';
+    document.querySelector("[data-alarm-pagination]").innerHTML = '<span>总共 ' + visible.length + ' 条数据</span><button type="button" data-alarm-page="prev" aria-label="上一页"' + (page <= 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + page + '</span><button type="button" data-alarm-page="next" aria-label="下一页"' + (page >= totalPages ? ' disabled' : '') + '>›</button><select data-alarm-page-size aria-label="每页条数">' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-alarm-jump aria-label="跳至页码" min="1" max="' + totalPages + '" value="' + page + '"> 页</label>';
   }
 
   function resetPageAndRender() {
@@ -65,7 +61,6 @@
   function openDetail(id, trigger) {
     const alert = alarms.find(function (item) { return item.id === id; });
     if (!alert) return;
-    returnFocus = trigger;
     document.querySelector("[data-alarm-detail-site]").textContent = alert.siteLabel;
     document.querySelector("[data-alarm-detail-title]").textContent = alert.title;
     document.querySelector("[data-alarm-detail]").innerHTML =
@@ -84,14 +79,11 @@
         detailRow("当前观测", escapeHtml(alert.observed)) +
       '</dl></section>' +
       '<section class="alarm-detail-section"><h4>处置建议</h4><p>' + escapeHtml(alert.suggestion) + '</p></section>';
-    document.querySelector("[data-alarm-drawer]").hidden = false;
-    document.querySelector('[data-alarm-close="button"]').focus({ preventScroll: true });
+    layers.open(document.querySelector('[data-alarm-drawer]'), { trigger, onClose: closeDetail, focus: document.querySelector('[data-alarm-close="button"]') });
   }
 
   function closeDetail() {
-    document.querySelector("[data-alarm-drawer]").hidden = true;
-    if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
-    returnFocus = null;
+    layers.close(document.querySelector('[data-alarm-drawer]'));
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -107,8 +99,19 @@
       page = action === "prev" ? page - 1 : (action === "next" ? page + 1 : Number(action));
       renderRows();
       document.querySelector("[data-alarm-scroll]").scrollTop = 0;
-      document.querySelector('[data-alarm-page="' + page + '"]').focus({ preventScroll: true });
+      const replacement = document.querySelector('[data-alarm-page="' + action + '"]');
+      if (replacement) replacement.focus({ preventScroll: true });
     });
+    const pagination = document.querySelector('[data-alarm-pagination]');
+    function changePagination(event) {
+      if (event.target.matches('[data-alarm-page-size]')) { pageSize = Number(event.target.value); page = 1; }
+      else if (event.target.matches('[data-alarm-jump]')) page = Math.max(1, Math.trunc(Number(event.target.value)) || 1);
+      else return;
+      const selector = event.target.matches('[data-alarm-page-size]') ? '[data-alarm-page-size]' : '[data-alarm-jump]';
+      renderRows(); document.querySelector('[data-alarm-scroll]').scrollTop = 0; pagination.querySelector(selector).focus({ preventScroll: true });
+    }
+    pagination.addEventListener('change', changePagination);
+    pagination.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-alarm-jump]')) { event.preventDefault(); changePagination(event); } });
     document.querySelector("[data-alarm-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-alarm-open]"); if (button) openDetail(button.dataset.alarmOpen, button); });
     document.querySelectorAll("[data-alarm-close]").forEach(function (button) { button.addEventListener("click", closeDetail); });
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !document.querySelector("[data-alarm-drawer]").hidden) closeDetail(); });

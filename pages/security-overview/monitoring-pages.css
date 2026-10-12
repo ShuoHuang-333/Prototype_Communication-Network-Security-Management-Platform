@@ -31,7 +31,7 @@
 .baseline-monitor-page .monitor-task-progress progress { width: 100%; height: 10px; overflow: hidden; border: 0; border-radius: 99px; background: var(--color-divider); accent-color: var(--color-primary); }
 .baseline-monitor-page .monitor-task-progress progress::-webkit-progress-bar { background: var(--color-divider); border-radius: 99px; }
 .baseline-monitor-page .monitor-task-progress progress::-webkit-progress-value { background: var(--color-primary); border-radius: 99px; }
-.baseline-monitor-page .monitor-confirm-popover { position: absolute; z-index: 20; top: 82px; right: 24px; width: 390px; padding: 18px 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16); }
+.baseline-monitor-page .monitor-confirm-popover { position: absolute; z-index: 20; top: 142px; right: 24px; width: 390px; padding: 18px 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16); }
 .baseline-monitor-page .monitor-confirm-popover h3 { margin: 0; font-size: 16px; line-height: 24px; }
 .baseline-monitor-page .monitor-confirm-popover p { margin: 14px 0 18px; color: var(--color-text); font-size: 14px; line-height: 22px; }
 .baseline-monitor-page .monitor-confirm-popover__actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -255,7 +255,16 @@
 .alarm-detail-section dl > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 22px; }
 .alarm-detail-section dt { color: var(--color-text-secondary); }
 .alarm-detail-section dd { margin: 0; overflow-wrap: anywhere; }
-.province-alarm-page .alarm-drawer__panel { inset: 24px 40px; width: auto; height: auto; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16); }
+.monitor-page .content-layer .alarm-drawer__panel { position: relative; inset: auto; width: 1260px; height: auto; max-height: 880px; min-height: 360px; grid-template-rows: 86px minmax(0, 1fr); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px var(--color-overlay); }
 .province-alarm-page .alarm-drawer__body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 16px; background: var(--color-page-background); }
 .province-alarm-page .alarm-drawer__badges { grid-column: 1 / -1; margin: 0; }
 .province-alarm-page .alarm-detail-section { min-width: 0; min-height: 0; margin: 0; overflow: auto; }
+
+.baseline-table-actions { display: flex; align-items: center; gap: 16px; }
+.baseline-table-actions .monitor-task-views { height: 36px; }
+.baseline-monitor-page .monitor-heading__actions { align-self: center; }
+.baseline-monitor-page .monitor-list-card { height: 658px; }
+.baseline-monitor-page [data-vulnerability-list] .monitor-list-card, .attack-list-card { grid-template-rows: 66px 58px minmax(0, 1fr) 52px; }
+.baseline-monitor-page .content-dialog .baseline-items-card { height: 492px; grid-template-rows: 66px minmax(0, 1fr) 52px; }
+.attack-detail .attack-detail-top { grid-template-columns: 290px 330px minmax(0, 1fr) 310px; }
+.attack-detail .attack-detail-bottom { height: 520px; }

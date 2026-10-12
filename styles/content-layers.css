@@ -1,0 +1,24 @@
+/* All dimensions are logical pixels on the shared 1920 × 1080 canvas. */
+.content-layer { position: absolute; inset: 0; z-index: 320; display: flex; align-items: center; justify-content: center; }
+.content-layer[hidden], .content-layer [hidden], .content-pagination[hidden] { display: none !important; }
+.content-layer__backdrop { position: absolute; inset: 0; background: var(--color-overlay); }
+.content-dialog { position: relative; display: flex; flex-direction: column; width: 1180px; max-height: calc(100% - 64px); min-height: 0; overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px var(--color-overlay); }
+.content-dialog--wide { width: 1720px; }
+.content-dialog__header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 14px 24px; border-bottom: 1px solid var(--color-divider); }
+.content-dialog__header h3 { margin: 0; font-size: 20px; line-height: 28px; }
+.content-dialog__header p { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 20px; }
+.content-dialog__close { flex: 0 0 auto; width: 34px; height: 34px; color: var(--color-text-secondary); background: var(--color-surface-subtle); border-radius: var(--radius-sm); font-size: 24px; cursor: pointer; }
+.content-dialog__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px; }
+.content-layer--drawer { justify-content: flex-end; }
+.content-layer--drawer .content-dialog { width: 1180px; height: 100%; max-height: 100%; border-radius: 0; animation: content-drawer-open 160ms ease-out; }
+.content-pagination { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 8px; min-height: 52px; padding: 8px 16px; color: var(--color-text-secondary); background: var(--color-surface); border-top: 1px solid var(--color-divider); font-size: 14px; }
+.content-pagination button, .content-pagination select, .content-pagination input { height: 32px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; }
+.content-pagination button { min-width: 32px; cursor: pointer; }
+.content-pagination button:disabled { color: var(--color-text-disabled); cursor: default; }
+.content-pagination [aria-current="page"] { min-width: 32px; line-height: 32px; color: var(--color-on-primary); background: var(--color-primary); border-radius: var(--radius-sm); text-align: center; }
+.content-pagination select { padding: 0 8px; }
+.content-pagination label { display: flex; align-items: center; gap: 8px; }
+.content-pagination input { width: 56px; padding: 0 6px; text-align: center; }
+.content-pagination-empty { padding: 32px 16px; color: var(--color-text-secondary); text-align: center; }
+.content-dialog button:focus-visible, .content-pagination :is(button, select, input):focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+@keyframes content-drawer-open { from { transform: translateX(28px); opacity: .8; } to { transform: translateX(0); opacity: 1; } }

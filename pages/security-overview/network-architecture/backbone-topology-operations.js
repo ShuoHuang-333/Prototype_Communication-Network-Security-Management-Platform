@@ -319,6 +319,7 @@
     if (!bridge.isBackbone()) return;
     closeOperation(false);
     operation = Object.assign({ kind: kind, assetId: assetId || "", returnTarget: trigger || document.activeElement, tab: "nodes", search: "", status: "pending", selected: new Set(), stage: 0, completed: false, startedAt: null }, options || {});
+    operationHost().dataset.presentation = operation.evidenceId || kind === 'node-info' ? 'modal' : 'drawer';
     operation.returnBookmark = focusBookmark(operation.returnTarget);
     if (kind === "confirm") {
       if (assetId) {
@@ -646,7 +647,11 @@
     }
     if (button.matches("[data-business-reset]")) { operation.search = ""; operation.status = "pending"; operation.logKind = "all"; clearOperationTables(); renderOperation(); return; }
     if (button.matches("[data-business-open-logs]")) { const target = operation.returnTarget; closeOperation(false); openOperation("logs", "", target, { logKind: "all" }); return; }
-    if (button.matches("[data-business-log-detail]")) { operation.detailLogId = button.dataset.businessLogDetail; renderOperation(); return; }
+    if (button.matches("[data-business-log-detail]")) {
+      const record = state.logs.find(item => item.id === button.dataset.businessLogDetail);
+      if (record) window.PlatformContentLayers.showDetail('测绘日志详情', '<pre class="topology-business-code">' + escape(JSON.stringify(record, null, 2)) + '</pre>', button);
+      return;
+    }
     if (button.matches("[data-business-export-logs]")) { download("网管网测绘日志.json", state.logs); return; }
     if (button.matches("[data-business-save]")) { saveSnapshot(); return; }
     if (button.matches("[data-business-export-current]")) { download("网管网拓扑.json", getSnapshot(operationHost().querySelector("[data-business-snapshot-name]").value.trim())); return; }

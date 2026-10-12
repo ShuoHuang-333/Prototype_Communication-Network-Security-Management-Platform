@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../../../styles/common.css">
   <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261008-1">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -16,24 +17,11 @@
         <header id="app-header"></header>
 
         <main class="page-content page-network-architecture" aria-label="福建省传输网管网安全防护架构图">
-          <div class="page-heading">
-            <div class="page-heading__main">
-              <div class="page-heading__title-row">
-                <h2 class="page-heading__title">福建省传输网管网安全防护架构图</h2>
-                <span class="scope-badge">逻辑安全架构总览</span>
-              </div>
-            </div>
-            <div class="page-heading__actions">
-              <span>更新时间：<time data-page-updated-time>2026-09-14 10:20:18</time></span>
-              <button class="button-secondary" type="button" data-refresh-page>↻ 刷新</button>
-            </div>
-          </div>
+          <div class="overview-resource-stats" data-overview-resource-stats aria-label="全省设备统计"></div>
 
-          <section class="overview-view" data-overview-view aria-label="福建省传输网管网逻辑安全架构总览">
-            <div class="overview-resource-stats" data-overview-resource-stats aria-label="设备统计"></div>
-
+          <section class="overview-view" data-overview-view aria-label="福建省传输网管网架构工作区">
             <div class="overview-main-layout">
-              <section class="architecture-panel panel-card" aria-labelledby="architecture-title">
+              <section class="architecture-panel panel-card" data-overview-scene aria-labelledby="architecture-title">
                 <header class="panel-card__header architecture-panel__header">
                   <div>
                     <h3 class="panel-card__title" id="architecture-title">福建省传输网管网安全防护架构图</h3>
@@ -84,7 +72,7 @@
                 </div>
               </section>
 
-              <aside class="compliance-panel panel-card" aria-labelledby="compliance-title">
+              <aside class="compliance-panel panel-card" data-overview-scene aria-labelledby="compliance-title">
                 <header class="panel-card__header compliance-panel__header">
                   <div>
                     <h3 class="panel-card__title" id="compliance-title">不合规项</h3>
@@ -100,26 +88,24 @@
                 </div>
                 <div class="issue-list" data-overview-issue-list></div>
               </aside>
-            </div>
-          </section>
 
           <section class="topology-detail-view" data-topology-detail-view aria-label="区域实际网络拓扑" hidden>
-            <div class="detail-context-bar panel-card">
+            <div class="topology-detail-layout">
+              <article class="actual-topology-card panel-card" aria-labelledby="detail-context-title">
+            <div class="detail-context-bar">
               <div class="detail-context-bar__main">
                 <button class="button-secondary" type="button" data-back-overview>← 返回架构总览</button>
                 <div>
-                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title>福州主调实际网络拓扑</strong>
+                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title tabindex="-1">福州主调实际网络拓扑</strong>
                 </div>
                 <nav class="domain-tabs detail-context-bar__domains" data-domain-tabs aria-label="安全域定位" hidden></nav>
               </div>
-              <div class="detail-context-bar__status">
+              <div class="detail-context-bar__status"><label class="detail-context-bar__site">位置 <select data-topology-site-select aria-label="切换架构位置"></select></label>
                 <span class="detail-domain-indicator">当前定位：<strong data-current-domain-label>网管终端域</strong></span>
                 <span class="status-tag status-tag--success" data-detail-status>未发现不合规</span>
               </div>
             </div>
 
-            <div class="topology-detail-layout">
-              <article class="actual-topology-card panel-card" aria-labelledby="detail-context-title">
                 <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="实际网络拓扑，可按住 Ctrl 滚轮缩放并拖拽移动">
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
@@ -178,6 +164,8 @@
                   <div class="device-inspector__body" data-device-inspector></div>
                 </section>
               </aside>
+            </div>
+          </section>
             </div>
           </section>
 
@@ -276,7 +264,7 @@
                   <h2 id="asset-portrait-title">资产画像</h2>
                   <span data-asset-portrait-context>当前资产</span>
                 </div>
-                <button class="context-drawer__close" type="button" data-asset-portrait-close="button" aria-label="关闭资产画像">×</button>
+                <button class="context-drawer__close" type="button" data-asset-portrait-close="button" aria-label="关闭资产画像抽屉">×</button>
               </header>
               <nav class="asset-portrait-tabs" data-asset-portrait-tabs role="tablist" aria-label="资产画像功能"></nav>
               <div class="asset-portrait-layout">
@@ -299,7 +287,7 @@
                   <h2 id="space-portrait-title">空间画像</h2>
                   <span data-space-portrait-context>当前位置</span>
                 </div>
-                <button class="context-drawer__close" type="button" data-space-portrait-close="button" aria-label="关闭空间画像">×</button>
+                <button class="context-drawer__close" type="button" data-space-portrait-close="button" aria-label="关闭空间画像抽屉">×</button>
               </header>
               <nav class="space-portrait-tabs" data-space-portrait-tabs role="tablist" aria-label="空间画像功能"></nav>
               <div class="space-portrait-kpis" data-space-portrait-kpis></div>
@@ -361,6 +349,7 @@
 
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/content-layers.js"></script>
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../../../shared/province-alerts-demo.js"></script>

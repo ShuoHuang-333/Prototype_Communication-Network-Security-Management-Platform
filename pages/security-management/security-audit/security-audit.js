@@ -139,8 +139,8 @@
     render();
   }
   function closeDetail() {
-    $('audit-modal-layer').hidden = true; $('audit-background').inert = false; modalEvent = null;
-    if (restoreFocus?.isConnected) restoreFocus.focus(); else document.querySelector('[data-mode][aria-selected="true"]').focus();
+    window.PlatformContentLayers.close($('audit-modal-layer')); modalEvent = null;
+    if (!restoreFocus?.isConnected) document.querySelector('[data-mode][aria-selected="true"]').focus();
   }
   function showDetail(id) {
     const e = dataset.records.find(row => row.id === id); if (!e) return;
@@ -155,7 +155,12 @@
     const labels = data.matchedLabels(e);
     const labelTable = labels.length ? '<table class="audit-table audit-label-table"><colgroup><col style="width:132px"><col style="width:242px"><col style="width:84px"><col style="width:180px"><col style="width:96px"><col></colgroup><thead><tr><th>标签编码</th><th>标签名称</th><th>战术</th><th>技术</th><th>标签来源</th><th>分析规则ID</th></tr></thead><tbody>' + labels.map(label => { const definition = data.labels[label.L]; return '<tr><td>' + escape(label.L) + '</td><td>' + escape(labelName(label.L)) + '</td><td>' + escape(definition?.tactic || '—') + '</td><td>' + escape(definition?.technique || '—') + '<small>' + escape(definition?.techniqueCode || '') + '</small></td><td>' + escape(data.labelSources[label.S] || label.S || '—') + '</td><td>' + escape(label.S === 'RL' ? label.R || '—' : '—') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="audit-eyebrow">' + (data.analysisState(e) === 'unmatched' ? '未匹配任何安全标签。' : '未提供安全标签集合。') + '</p>';
     $('audit-detail').innerHTML = '<dl class="audit-detail-grid">' + fields.map(([name, value]) => '<div><dt>' + name + '</dt><dd>' + escape(value) + '</dd></div>').join('') + '</dl><h3>行为内容</h3><pre class="audit-evidence">' + escape(evidence.join('\n')) + '</pre><h3>匹配标签</h3>' + labelTable + '<h3>分析依据</h3><div class="audit-assessment"><p>' + escape(assessment) + '</p></div>';
-    $('audit-background').inert = true; $('audit-modal-layer').hidden = false; $('audit-close').focus();
+    window.PlatformContentLayers.paginateTables($('audit-detail'));
+    window.PlatformContentLayers.open($('audit-modal-layer'), { trigger: restoreFocus, onClose: closeDetail, focus: $('audit-close') });
+  }
+  function closeInsights() {
+    window.PlatformContentLayers.close($('audit-insights'));
+    $('audit-toggle-insights').setAttribute('aria-expanded', 'false');
   }
   function exportRecords() {
     const rows = visibleRecords();
@@ -178,7 +183,11 @@
   $('audit-page-size').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderHistory(); });
   $('audit-page-jump').addEventListener('change', jumpToPage);
   $('audit-page-jump').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); jumpToPage(); } });
-  $('audit-toggle-insights').addEventListener('click', () => { const expanded = $('audit-insights').hidden; $('audit-insights').hidden = !expanded; $('audit-toggle-insights').setAttribute('aria-expanded', String(expanded)); $('audit-toggle-insights').textContent = (expanded ? '收起' : '展开') + '时间分布与匹配标签 ' + (expanded ? '▴' : '▾'); });
+  $('audit-toggle-insights').addEventListener('click', event => {
+    $('audit-toggle-insights').setAttribute('aria-expanded', 'true');
+    window.PlatformContentLayers.open($('audit-insights'), { trigger: event.currentTarget, onClose: closeInsights, focus: document.querySelector('button[data-audit-insights-close]') });
+  });
+  document.querySelectorAll('[data-audit-insights-close]').forEach(button => button.addEventListener('click', closeInsights));
   $('audit-prev').addEventListener('click', () => { state.page--; renderHistory(); }); $('audit-next').addEventListener('click', () => { state.page++; renderHistory(); });
   $('audit-clear-drill').addEventListener('click', () => { resetDrill(); renderSummary(); renderHistory(); });
   $('audit-export').addEventListener('click', exportRecords); $('audit-close').addEventListener('click', closeDetail);
@@ -189,8 +198,8 @@
     if (b.dataset.mode) switchMode(b.dataset.mode);
     if (b.hasAttribute('data-object')) { state.selected = b.dataset.object; resetDrill(); render(); }
     if (b.dataset.view) { state.view = b.dataset.view; renderHistory(); }
-    if (b.dataset.day) { state.day = state.day === b.dataset.day ? '' : b.dataset.day; state.page = 1; renderSummary(); renderHistory(); }
-    if (b.dataset.drill) { state.drill = b.dataset.drill; state.page = 1; renderHistory(); }
+    if (b.dataset.day) { state.day = state.day === b.dataset.day ? '' : b.dataset.day; state.page = 1; closeInsights(); renderSummary(); renderHistory(); }
+    if (b.dataset.drill) { state.drill = b.dataset.drill; state.page = 1; closeInsights(); renderHistory(); }
     if (b.dataset.detail || b.dataset.labelDetail) showDetail(b.dataset.detail || b.dataset.labelDetail);
   });
   document.addEventListener('keydown', e => {
