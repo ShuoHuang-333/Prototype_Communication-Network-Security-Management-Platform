@@ -1370,9 +1370,9 @@
       button.style.top = toPercent(rect[1], TOPOLOGY_IMAGE_HEIGHT);
       button.style.width = toPercent(rect[2], TOPOLOGY_IMAGE_WIDTH);
       button.style.height = toPercent(rect[3], TOPOLOGY_IMAGE_HEIGHT);
-      button.setAttribute("aria-label", asset.name + "，" + asset.type + "，点击查看资产信息");
+      button.setAttribute("aria-label", asset.name + "，" + asset.type + "，点击选中资产，右键查看资产操作");
       if (asset.alarmCount) {
-        button.setAttribute("aria-label", asset.name + "，" + asset.type + "，" + asset.alarmCount + " 条告警，点击查看资产信息");
+        button.setAttribute("aria-label", asset.name + "，" + asset.type + "，" + asset.alarmCount + " 条告警，点击选中资产，右键查看资产操作");
       }
       button.setAttribute("aria-pressed", "false");
       button.title = asset.name + " · " + asset.type;
@@ -1508,7 +1508,6 @@
     });
     if (selectedDeviceWasFiltered) {
       activeDeviceId = "";
-      renderDeviceInspector(null);
     }
     if (filterButton) {
       const total = getCurrentTopologyAssets().length;
@@ -1638,7 +1637,7 @@
     }
     if (action === "node-info") {
       updateSelectedDevice(device.id);
-      showToast(device.name + "的节点信息已显示在右侧资产信息区。");
+      window.PlatformContentLayers.showDetail(device.name + " · 节点信息", renderDeviceInformation(device), returnTarget);
       return;
     }
     showToast("“" + label + "”暂不可用。");
@@ -1786,25 +1785,16 @@
     '</section>';
   }
 
-  function renderDeviceInspector(device) {
-    const inspector = document.querySelector("[data-device-inspector]");
-    if (!inspector) return;
+  function renderDeviceInformation(device) {
     if (device && device.domain === "backbone") {
-      inspector.innerHTML = backboneOperations.renderInspector(device);
-      return;
+      return backboneOperations.renderInspector(device);
     }
-    if (!device) {
-      inspector.innerHTML =
-        '<div class="empty-state asset-inspector-empty"><span class="empty-state__icon" aria-hidden="true">设</span>' +
-        '<strong>请选择资产</strong><span>点击拓扑图中的任一资产图标，查看该资产的管理信息、资产信息和配置入口。</span></div>';
-      return;
-    }
+    if (!device) return "";
     if (device.isGatewayElement || !device.assetModel) {
-      inspector.innerHTML = renderLegacyDeviceInspector(device);
-      return;
+      return renderLegacyDeviceInspector(device);
     }
 
-    inspector.innerHTML =
+    return (
       '<div class="device-summary">' +
         '<span class="device-summary__icon" aria-hidden="true">' + escapeHtml(device.icon) + '</span>' +
         '<span class="device-summary__copy"><strong>' + escapeHtml(device.name) + '</strong><span>' + escapeHtml(device.status) + (device.alarmCount ? " · " + device.alarmCount + " 条关联告警" : "") + '</span><small>' + escapeHtml(device.assetModel.sourceModel) + '</small></span>' +
@@ -1812,7 +1802,7 @@
       '<p class="asset-model-sample-note">字段结构依据空间资产模型规范，数值来自最近一次采集。</p>' +
       renderAssetInspectorSection("管理信息", device.assetModel.managementSummary) +
       renderAssetInspectorSection("资产信息", device.assetModel.assetSummary) +
-      renderAssetInspectorSection("配置信息", device.assetModel.configurationSummary);
+      renderAssetInspectorSection("配置信息", device.assetModel.configurationSummary));
   }
 
   function updateSelectedDevice(deviceId) {
@@ -1827,12 +1817,6 @@
     updateDomainSelection(device.domain, false);
     const currentDomainLabel = document.querySelector("[data-current-domain-label]");
     if (currentDomainLabel) currentDomainLabel.textContent = device.name;
-    renderDeviceInspector(device);
-    const inspector = document.querySelector(".device-inspector");
-    if (inspector) {
-      inspector.classList.remove("is-open");
-      window.requestAnimationFrame(function () { inspector.classList.add("is-open"); });
-    }
   }
 
   function updateDomainSelection(domainKey, selectDefaultDevice) {
@@ -1916,7 +1900,6 @@
       element.setAttribute("aria-pressed", "false");
     });
     topologyFilterPage = 1;
-    renderDeviceInspector(null);
     applyTopologyFilter();
   }
 
@@ -3819,7 +3802,6 @@
         updateDetailHeader(backboneTopology);
         const portrait = document.querySelector("[data-asset-portrait-modal]");
         if (!portrait.hidden && assetPortraitDeviceId) renderAssetPortrait(deviceRegistry.get(assetPortraitDeviceId));
-        if (activeDeviceId) renderDeviceInspector(deviceRegistry.get(activeDeviceId));
         backboneOperations.restoreBookmark(bookmark);
       },
       toast: showToast

@@ -1616,13 +1616,13 @@
 /* 二级右侧检查面板 */
 .page-network-architecture .detail-inspector {
   display: grid;
-  grid-template-rows: minmax(220px, 0.72fr) minmax(0, 1.28fr);
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
 
 .page-network-architecture .detail-inspector--city {
-  grid-template-rows: minmax(220px, 0.72fr) minmax(0, 1.28fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .page-network-architecture .detail-issue-section,

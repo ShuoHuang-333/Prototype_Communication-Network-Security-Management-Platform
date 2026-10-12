@@ -63,6 +63,20 @@ for (const item of ready) {
       eq($('[data-topology-site-select]').value, another.value, 'location can switch while drilled down');
       check($('[data-detail-context-title]').textContent.includes(another.textContent), 'location switch updates topology title');
       check($('[data-open-alert-id]')?.dataset.openAlertId !== firstId, 'location switch updates right-side alerts');
+      for (const option of Array.from($('[data-topology-site-select]').options)) {
+        change('[data-topology-site-select]', option.value);
+        eq($$('.detail-inspector > section').length, 1, option.textContent + ' uses a single alert section');
+        check(!$('.detail-inspector .device-inspector'), option.textContent + ' has no asset information sidebar');
+        const alerts = $('[data-detail-alert-list]').innerHTML;
+        click('[data-topology-asset-layer] [data-device-id]');
+        eq($('[data-detail-alert-list]').innerHTML, alerts, option.textContent + ' asset selection preserves location alerts');
+      }
+      change('[data-topology-site-select]', another.value);
+      const assetTrigger = $('[data-topology-asset-layer] [data-device-id]');
+      assetTrigger.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 300 }));
+      click('[data-asset-menu-action="node-info"]');
+      check(!$('.content-layer').hidden, 'site node information remains available as a modal');
+      esc();
       const alertTrigger = click('[data-open-alert-id]');
       check(!$('.content-layer').hidden, 'architecture alert detail opens as modal');
       const popupClose = $('.content-layer button[data-content-dismiss]');

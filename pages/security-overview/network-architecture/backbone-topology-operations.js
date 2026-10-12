@@ -716,7 +716,7 @@
       let marker = button.querySelector(".topology-node-confirmation");
       if (!marker) { marker = document.createElement("span"); marker.className = "topology-node-confirmation"; marker.setAttribute("aria-hidden", "true"); button.appendChild(marker); }
       marker.textContent = done ? "✓" : "待";
-      button.setAttribute("aria-label", device.name + "，" + device.type + "，节点" + (done ? "已确认" : "待确认") + "，在线状态未知，点击查看资产信息");
+      button.setAttribute("aria-label", device.name + "，" + device.type + "，节点" + (done ? "已确认" : "待确认") + "，在线状态未知，点击选中资产，右键查看资产操作");
       button.title = device.name + " · 节点" + (done ? "已确认" : "待确认");
     });
     document.querySelectorAll("[data-backbone-link-id]").forEach(function (line) { line.classList.toggle("is-link-confirmed", confirmed("link", line.dataset.backboneLinkId)); });
