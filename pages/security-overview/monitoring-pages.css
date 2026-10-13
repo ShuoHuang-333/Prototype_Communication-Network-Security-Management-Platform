@@ -285,3 +285,18 @@
 .province-alarm-page .alarm-action-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .province-alarm-page .alarm-action-footer button { min-height: 36px; padding: 0 16px; }
 .province-alarm-page .alarm-action-error { color: var(--color-error); font-size: 14px; }
+
+/* Full-result sorting precedes the baseline pager. */
+.baseline-monitor-page .baseline-list-card { grid-template-rows: 66px 110px 58px minmax(0, 1fr) 56px; }
+.baseline-monitor-page .baseline-list-card th:nth-child(4) { width: 160px; }
+.baseline-monitor-page .baseline-list-card th:nth-child(5) { width: 135px; }
+.baseline-monitor-page .baseline-list-card th:nth-child(6) { width: 290px; }
+.baseline-monitor-page [data-baseline-sort] { min-width: 190px; }
+.province-alarm-page .alarm-table th:nth-child(2) { width: 125px; }
+.province-alarm-page .alarm-table th:nth-child(3) { width: 145px; }
+.province-alarm-page .alarm-table th:nth-child(4) { width: 260px; }
+.province-alarm-page .alarm-table th:nth-child(5) { width: 340px; }
+.province-alarm-page .alarm-table th:nth-child(6) { width: 95px; }
+.province-alarm-page .alarm-table th:nth-child(7) { width: 180px; }
+.province-alarm-page .alarm-table th:nth-child(8) { width: 120px; }
+.province-alarm-page .alarm-drawer__body { display: block; }

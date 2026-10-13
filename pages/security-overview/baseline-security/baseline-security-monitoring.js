@@ -5,87 +5,7 @@
   const scanTasks = window.SecurityScanTasks;
   const layers = window.PlatformContentLayers;
 
-  // The following are prototype check-item examples, not a published baseline library.
-  const commonRules = [
-    { id: "C01", group: "身份鉴别", name: "管理账号独立使用", expected: "管理账号应能对应到具体使用人或系统。", good: "已配置独立管理账号", bad: "发现共用管理账号" },
-    { id: "C02", group: "访问控制", name: "管理访问范围限制", expected: "管理入口仅允许授权网段访问。", good: "已限制为授权网段", bad: "管理入口存在宽泛放行" },
-    { id: "C03", group: "安全审计", name: "操作日志上送", expected: "设备操作日志应可留存并上送审计系统。", good: "日志上送策略已启用", bad: "日志上送策略未启用" },
-    { id: "C04", group: "系统配置", name: "时间同步配置", expected: "设备应配置受控时间同步源。", good: "时间同步源已配置", bad: "未配置受控时间同步源" }
-  ];
-  const hostRules = [
-    { id: "H01", group: "身份鉴别", name: "口令复杂度策略", expected: "启用与本单位策略一致的口令复杂度控制。", good: "复杂度策略已启用", bad: "复杂度策略未启用" },
-    { id: "H02", group: "系统配置", name: "非必要服务关闭", expected: "停用非业务必需的网络服务。", good: "未发现非必要服务", bad: "发现非必要服务开放" },
-    { id: "H03", group: "安全防护", name: "恶意代码防护状态", expected: "按资产适用性启用恶意代码防护。", good: "防护组件已启用", bad: "防护组件未启用" },
-    { id: "H04", group: "安全审计", name: "登录失败审计", expected: "记录并上送管理登录失败事件。", good: "登录失败审计已启用", bad: "登录失败审计未启用" }
-  ];
-  const networkRules = [
-    { id: "N01", group: "管理协议", name: "安全管理协议", expected: "使用受控的加密管理协议并关闭不必要的明文管理入口。", good: "安全管理入口已配置", bad: "存在明文管理入口" },
-    { id: "N02", group: "管理协议", name: "SNMP 安全配置", expected: "按设备能力使用安全版本并限制访问源。", good: "安全版本及访问源已配置", bad: "SNMP 访问源限制不足" },
-    { id: "N03", group: "访问控制", name: "管理面访问策略", expected: "管理面仅允许必要的源、目的和端口。", good: "管理面策略已收敛", bad: "管理面策略范围过宽" },
-    { id: "N04", group: "配置保护", name: "配置备份", expected: "保留可追溯的设备配置备份。", good: "配置备份任务已配置", bad: "配置备份任务未配置" }
-  ];
-  const firewallRules = [
-    { id: "F01", group: "访问控制", name: "边界策略最小化", expected: "边界策略应明确源、目的、服务和业务用途。", good: "策略范围已收敛", bad: "发现宽泛放行策略" },
-    { id: "F02", group: "访问控制", name: "过期策略清理", expected: "停用或清理已失效的临时策略。", good: "未发现过期策略", bad: "发现过期临时策略" },
-    { id: "F03", group: "安全审计", name: "策略命中日志", expected: "关键策略应记录命中与拒绝事件。", good: "关键策略日志已启用", bad: "关键策略日志未启用" },
-    networkRules[3]
-  ];
-  const encryptionRules = [
-    { id: "E01", group: "身份鉴别", name: "证书有效性", expected: "认证证书应在有效期内且与设备身份匹配。", good: "证书状态有效", bad: "证书状态需复核" },
-    { id: "E02", group: "访问控制", name: "加密通道策略", expected: "通道策略应与授权对端和业务范围一致。", good: "通道策略一致", bad: "通道策略范围过宽" },
-    { id: "E03", group: "管理协议", name: "管理接口限制", expected: "仅开放必要的受控管理接口。", good: "管理接口已受控", bad: "管理接口限制不足" },
-    networkRules[3]
-  ];
-  const securityRules = [
-    { id: "S01", group: "安全防护", name: "检测策略启用", expected: "按设备职责启用适用的检测或审计策略。", good: "适用策略已启用", bad: "适用策略未启用" },
-    { id: "S02", group: "安全防护", name: "规则更新状态", expected: "检测规则或特征应处于受控更新状态。", good: "更新策略正常", bad: "更新策略异常" },
-    networkRules[2], networkRules[3]
-  ];
-
-  const hostFindings = [
-    { title: "操作系统安全更新缺失", suggestion: "核对设备版本和补丁计划，评估后安排更新。" },
-    { title: "远程管理组件版本风险", suggestion: "核对组件版本及厂商公告，确认适用的修复措施。" }
-  ];
-  const networkFindings = [
-    { title: "管理服务组件版本风险", suggestion: "核查设备管理服务版本并限制管理入口访问。" },
-    { title: "设备固件安全更新缺失", suggestion: "核对设备型号、当前固件与厂商更新建议。" }
-  ];
-  const securityFindings = [
-    { title: "安全设备管理组件版本风险", suggestion: "核对管理组件版本与厂商修复建议。" },
-    { title: "检测组件安全更新缺失", suggestion: "检查检测组件及其更新状态。" }
-  ];
-
-  function rulesFor(asset) {
-    const family = familyFor(asset);
-    if (family === "server" || family === "terminal") return commonRules.concat(hostRules);
-    if (family === "firewall") return commonRules.concat(firewallRules);
-    if (family === "encryption") return commonRules.concat(encryptionRules);
-    if (family === "security" || family === "device") return commonRules.concat(securityRules);
-    return commonRules.concat(networkRules);
-  }
-
-  function checkAsset(asset, round) {
-    const seed = seedFor(asset.id + ":baseline:" + round);
-    const items = rulesFor(asset).map(function (rule, index) {
-      const marker = (seed + index * 11) % 23;
-      const status = marker === 0 ? "pending" : (marker < 5 ? "fail" : "pass");
-      return Object.assign({}, rule, { status: status, observation: status === "pending" ? "暂无可判定的采集结果" : (status === "pass" ? rule.good : rule.bad) });
-    });
-    const passed = items.filter(function (item) { return item.status === "pass"; }).length;
-    const failed = items.filter(function (item) { return item.status === "fail"; }).length;
-    const pending = items.length - passed - failed;
-    const rate = passed + failed ? Math.round(passed / (passed + failed) * 1000) / 10 : null;
-    return { asset: asset, items: items, passed: passed, failed: failed, pending: pending, rate: rate, state: failed ? "fail" : (pending ? "pending" : "pass") };
-  }
-
-  function scanAsset(asset, round) {
-    const family = familyFor(asset);
-    const candidates = family === "server" || family === "terminal" ? hostFindings :
-      (family === "firewall" || family === "security" || family === "device" ? securityFindings : networkFindings);
-    const seed = seedFor(asset.id + ":vulnerability:" + round);
-    const findings = candidates.filter(function (_, index) { return (seed + index * 5) % 9 < 3; });
-    return { asset: asset, findings: findings, state: findings.length ? "found" : "clear" };
-  }
+  const { checkAsset, scanAsset, sortRecords, sortModes, resultLabels } = window.PlatformBaselineChecks;
 
   let site = demo.getInitialSite();
   let records = [];
@@ -133,17 +53,18 @@
     const search = document.querySelector("[data-baseline-search]").value.trim().toLowerCase();
     const type = document.querySelector("[data-baseline-type]").value;
     const state = document.querySelector("[data-baseline-state]").value;
-    const visible = records.filter(function (record) {
+    const selectedSort = document.querySelector('[data-baseline-sort]').value;
+    const visible = sortRecords(records.filter(function (record) {
       return (!search || record.asset.name.toLowerCase().includes(search)) && (!type || record.asset.type === type) && (!state || record.state === state);
-    });
+    }), selectedSort);
     baselineTotalPages = Math.max(1, Math.ceil(visible.length / baselinePageSize));
     baselinePage = Math.min(baselinePage, baselineTotalPages);
     const offset = (baselinePage - 1) * baselinePageSize;
     const pageRecords = visible.slice(offset, offset + baselinePageSize);
     document.querySelector("[data-baseline-count]").textContent = "显示 " + visible.length + " / " + records.length + " 台";
     document.querySelector("[data-baseline-rows]").innerHTML = pageRecords.length ? pageRecords.map(function (record, index) {
-      return '<tr><td>' + (offset + index + 1) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + rateMarkup(record) + '</td><td><button class="monitor-link" type="button" data-baseline-open="' + escapeHtml(record.asset.id) + '">查看详情</button></td></tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="5">当前筛选条件下没有资产。可重置筛选后查看全部拓扑资产。</td></tr>';
+      return '<tr data-baseline-asset-id="' + escapeHtml(record.asset.id) + '" data-baseline-result="' + record.state + '"><td>' + (offset + index + 1) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + resultTag(record.state, resultLabels[record.state]) + '</td><td>' + record.failed + '</td><td>' + rateMarkup(record) + '</td><td><button class="monitor-link" type="button" data-baseline-open="' + escapeHtml(record.asset.id) + '">查看详情</button></td></tr>';
+    }).join("") : '<tr><td class="monitor-empty" colspan="7">当前筛选条件下没有资产。可重置筛选后查看全部拓扑资产。</td></tr>';
     document.querySelector("[data-baseline-total]").textContent = "总共 " + visible.length + " 条数据";
     document.querySelector("[data-baseline-page]").textContent = baselinePage;
     document.querySelector("[data-baseline-prev]").disabled = baselinePage === 1;
@@ -197,6 +118,7 @@
     const baselineTask = scanTasks.latest(taskQuery("baseline"));
     if (baselineTask && scanTasks.progress(baselineTask).done && baselineRound !== baselineTask.id) {
       baselineRound = baselineTask.id;
+      window.dispatchEvent(new CustomEvent("platform-alarms-source-changed"));
       records = inventory.getSiteAssets(site).map(function (asset) { return checkAsset(asset, baselineRound); });
       renderKpis();
       renderRows();
@@ -208,6 +130,7 @@
     const vulnerabilityTask = scanTasks.latest(taskQuery("vulnerability"));
     if (vulnerabilityTask && scanTasks.progress(vulnerabilityTask).done && vulnerabilityRound !== vulnerabilityTask.id) {
       vulnerabilityRound = vulnerabilityTask.id;
+      window.dispatchEvent(new CustomEvent("platform-alarms-source-changed"));
       vulnerabilityRecords = inventory.getSiteAssets(site).map(function (asset) { return scanAsset(asset, vulnerabilityRound); });
       renderVulnerabilityKpis();
       renderVulnerabilityRows();
@@ -316,9 +239,9 @@
     layers.close(document.querySelector('[data-vulnerability-drawer]'));
   }
 
-  function resultTag(status) {
+  function resultTag(status, label) {
     const meta = { pass: ["合格", "status-tag--success"], fail: ["不合格", "status-tag--danger"], pending: ["待核查", "status-tag--warning"] }[status];
-    return '<span class="status-tag ' + meta[1] + '">' + meta[0] + '</span>';
+    return '<span class="status-tag ' + meta[1] + '">' + escapeHtml(label || meta[0]) + '</span>';
   }
 
   function renderDetail() {
@@ -385,6 +308,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     const siteSelect = document.querySelector("[data-site-select]");
+    document.querySelector('[data-baseline-sort]').innerHTML = sortModes.map(item => '<option value="' + item.id + '">' + item.label + '</option>').join('');
+    document.querySelector('[data-baseline-sort]').value = 'failed-desc';
     demo.renderSiteOptions(siteSelect, site.id);
     loadSite();
     siteSelect.addEventListener("change", function () { site = inventory.sites.find(function (item) { return item.id === siteSelect.value; }) || inventory.sites[0]; loadSite(); });
@@ -398,6 +323,7 @@
     document.querySelector("[data-baseline-search]").addEventListener("input", resetBaselinePage);
     document.querySelector("[data-baseline-type]").addEventListener("change", resetBaselinePage);
     document.querySelector("[data-baseline-state]").addEventListener("change", resetBaselinePage);
+    document.querySelector('[data-baseline-sort]').addEventListener('change', resetBaselinePage);
     document.querySelector("[data-baseline-prev]").addEventListener("click", function () { changeBaselinePage(baselinePage - 1); });
     document.querySelector("[data-baseline-next]").addEventListener("click", function () { changeBaselinePage(baselinePage + 1); });
     document.querySelector("[data-baseline-page-size]").addEventListener("change", function (event) { baselinePageSize = Number(event.currentTarget.value); resetBaselinePage(); });
@@ -414,7 +340,8 @@
       if (!document.querySelector("[data-scan-confirm]").hidden) closeScanConfirm();
       else if (!document.querySelector("[data-vulnerability-drawer]").hidden) closeVulnerabilityDetail();
     });
-    document.querySelector("[data-baseline-reset]").addEventListener("click", function () { document.querySelector("[data-baseline-search]").value = ""; document.querySelector("[data-baseline-type]").value = ""; document.querySelector("[data-baseline-state]").value = ""; resetBaselinePage(); });
+    document.querySelector("[data-baseline-reset]").addEventListener("click", function () { document.querySelector("[data-baseline-search]").value = ""; document.querySelector("[data-baseline-type]").value = ""; document.querySelector("[data-baseline-state]").value = ""; document.querySelector('[data-baseline-sort]').value = 'failed-desc'; resetBaselinePage(); });
+    document.querySelector("[data-baseline-related]").addEventListener("click", event => { if (active) window.PlatformAlarmUI.openList({ assetId: active.asset.id, siteId: active.asset.siteId, relatedDomain: active.asset.domain }, event.currentTarget); });
     document.querySelectorAll('[data-baseline-back]').forEach(button => button.addEventListener('click', closeBaselineDetail));
     document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; baselineReturnFocus = button; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; document.querySelector("[data-baseline-item-filter]").value = ""; renderDetail(); });
   });

@@ -78,6 +78,7 @@
   function persist() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.dispatchEvent(new CustomEvent("platform-alarms-source-changed"));
       return true;
     } catch (_) {
       return false;
@@ -259,7 +260,7 @@
   }
   function renderActivity(device, tab) {
     const logs = state.logs.filter(function (record) { return record.assetIds.includes(device.id); }).slice().reverse();
-    if (tab === "alerts") return panel("安全告警", table("router-alerts", ["发生时间", "告警等级", "告警类型", "告警内容", "处置状态"], [], "当前无关联告警记录；风险评估仍需结合核查与扫描结果。"));
+    if (tab === "alerts") return window.PlatformAlarmUI.viewMarkup({ siteId: "backbone", assetId: device.id, relatedDomain: "backbone" });
     return '<div class="topology-business-grid">' + panel("空间行为", empty("尚未取得空间行为", "登录、配置变更、网络访问等行为需关联行为记录及原始报文。"), "表151–209") +
       panel("当前资产操作记录", table("router-activity", ["操作时间", "操作类型", "操作说明"], logs.map(function (record) { return [displayTime(record.time), record.kind, record.summary]; }), "尚无该资产的测绘、确认或核查操作。"), "按资产关联") + '</div>';
   }

@@ -1,0 +1,49 @@
+/* Shared alarm controls and business dialogs; dimensions use the fixed desktop canvas. */
+.unified-alert-actions { display: flex; justify-content: center; gap: 8px; }
+.unified-alert-actions button { display: grid; place-items: center; width: 32px; height: 32px; padding: 5px; color: var(--color-primary); background: var(--color-surface); border: 1px solid currentColor; border-radius: var(--radius-sm); cursor: pointer; }
+.unified-alert-actions button:disabled { color: var(--color-text-disabled); background: var(--color-surface-subtle); border-color: var(--color-border); cursor: default; }
+.unified-alert-actions button:not(:disabled):hover { color: var(--color-primary-hover); background: var(--color-surface-subtle); }
+.unified-alert-actions svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.unified-alarm-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.unified-alarm-detail .alarm-detail-section { min-width: 0; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.unified-alarm-detail .alarm-detail-section h4 { margin: 0 0 12px; font-size: 16px; }
+.unified-alarm-detail .alarm-detail-section p { margin: 0 0 16px; font-size: 14px; line-height: 22px; }
+.unified-alarm-detail dl { display: grid; gap: 10px; margin: 0; }
+.unified-alarm-detail dl > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; font-size: 14px; line-height: 22px; }
+.unified-alarm-detail dt { color: var(--color-text-secondary); }
+.unified-alarm-detail dd { margin: 0; overflow-wrap: anywhere; }
+.alarm-action-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.alarm-action-footer > button { min-height: 36px; padding: 0 16px; }
+.alarm-action-form { display: grid; gap: 16px; }
+.alarm-action-form label { display: grid; gap: 8px; font-size: 14px; }
+.alarm-action-form select, .alarm-action-form textarea { width: 100%; min-height: 36px; padding: 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; }
+.alarm-action-form textarea { resize: vertical; }
+.alarm-action-error { color: var(--color-error); }
+.unified-alarm-view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.unified-alarm-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.unified-alarm-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.unified-alarm-summary span { color: var(--color-text-secondary); font-size: 14px; }
+.unified-alarm-summary strong { color: var(--color-primary); font-size: 24px; font-variant-numeric: tabular-nums; }
+.unified-alarm-filters { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--color-surface-subtle); }
+.unified-alarm-filters label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.unified-alarm-filters input, .unified-alarm-filters select { height: 36px; padding: 0 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; }
+.unified-alarm-filters input { width: 220px; }
+.unified-alarm-filters select { width: 170px; }
+.unified-alarm-filters > button { min-height: 36px; padding: 0 12px; }
+.unified-alarm-filters button:disabled { color: var(--color-text-disabled); border-color: var(--color-border); cursor: default; }
+.unified-alarm-table-wrap { max-height: 460px; overflow: auto; }
+.unified-alarm-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 22px; }
+.unified-alarm-table th, .unified-alarm-table td { padding: 10px 12px; border-bottom: 1px solid var(--color-divider); vertical-align: middle; }
+.unified-alarm-table th { position: sticky; top: 0; color: var(--color-text-secondary); background: var(--color-surface-subtle); font-weight: 600; text-align: left; }
+.unified-alarm-table th:first-child, .unified-alarm-table td:first-child { width: 60px; text-align: center; }
+.unified-alarm-table th:nth-child(2) { width: 60px; }
+.unified-alarm-table th:nth-child(3) { width: 145px; }
+.unified-alarm-table th:nth-child(6) { width: 175px; }
+.unified-alarm-table th:nth-child(7) { width: 110px; }
+.unified-alarm-table th:last-child, .unified-alarm-table td:last-child { width: 150px; }
+.unified-alarm-table .is-selected-alert { background: var(--color-surface-subtle); }
+.unified-related-issues h4 { margin: 0 0 12px; font-size: 16px; }
+.unified-related-issues h4 small { margin-left: 12px; color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
+.unified-related-issues > button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 12px 8px 0; padding: 12px 16px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-left: 3px solid var(--color-error); border-radius: var(--radius-sm); font-size: 14px; text-align: left; }
+.unified-related-issues > button span { color: var(--color-text-secondary); font-size: 12px; }
+.content-dialog button:focus-visible, .unified-alarm-filters :is(input, select):focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }

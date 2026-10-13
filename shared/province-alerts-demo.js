@@ -1,47 +1,96 @@
-/* Alert records shared by the local topology and province-wide alert monitoring page. */
+/* Shared front-end alarm records. Detection and production integrations are described in docs/告警归属与基线排序开发说明.md. */
 (function () {
-  "use strict";
+  'use strict';
   const inventory = window.PlatformSiteInventory;
-  if (!inventory) throw new Error("区域资产清单未加载");
-  const severityCodes = Object.freeze({ "紧急": "urgent", "重要": "important", "一般": "general", "告知": "notice" });
-  const actionStorageKey = "communication-security-alarm-actions-v1";
-  let actionState = {};
+  const categories = Object.freeze([
+    { code: 'architecture', label: '网络架构安全', functionLabel: '网络架构安全监测' },
+    { code: 'baseline', label: '基线安全', functionLabel: '基线安全监测' },
+    { code: 'operation', label: '运行安全', functionLabel: '运行安全监测' },
+    { code: 'maintenance', label: '运维管理安全', functionLabel: '运维管理安全监测' },
+    { code: 'network_attack', label: '网络攻击', functionLabel: '网络攻击监测' }
+  ]);
+  const severityCodes = Object.freeze({ '紧急': 'urgent', '重要': 'important', '一般': 'general', '告知': 'notice' });
+  const domains = { service: '网管服务器域', operations: '网管终端域', gateway: '网关网元域', backbone: '传输网管网' };
+  const actionStorageKey = 'communication-security-alarm-actions-v1';
+  const observationStorageKey = 'communication-security-alarm-observations-v1';
+  const cache = new Map();
+  const siteCache = new Map();
+  let actionState = {}, memoryOnly = false;
+  let observations = {};
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(observationStorageKey) || '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) observations = saved;
+  } catch (_) { /* Keep source aggregation available in this page. */ }
+  function observe(record) {
+    const revision = record.sourceRevision || record.id;
+    const previous = observations[record.id];
+    if (previous?.revision === revision) return previous;
+    const current = {
+      revision, count: Number.isFinite(previous?.count) ? previous.count + 1 : 1,
+      first: typeof previous?.first === 'string' ? previous.first : record.occurredAt || '未取得',
+      latest: record.lastOccurredAt || record.occurredAt || '未取得'
+    };
+    observations[record.id] = current;
+    try { window.localStorage.setItem(observationStorageKey, JSON.stringify(observations)); } catch (_) { /* Current-page aggregation remains available. */ }
+    return current;
+  }
   function savedActions() {
+    if (memoryOnly) return actionState;
     try {
       const saved = JSON.parse(window.localStorage.getItem(actionStorageKey) || '{}');
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) actionState = saved;
-    } catch (_) { /* Retain current-session actions when browser storage is unavailable. */ }
+    } catch (_) { memoryOnly = true; }
     return actionState;
   }
   function syncAction(alert) {
     const saved = savedActions()[alert.id];
-    if (saved && ['未确认', '处理中', '处置完成'].includes(saved.status)) {
-      alert.status = saved.status;
-      alert.disposition = typeof saved.disposition === 'string' ? saved.disposition : '';
-      alert.confirmedAt = saved.confirmedAt || '';
-      alert.disposedAt = saved.disposedAt || '';
-    }
+    if (saved && ['未确认', '处理中', '处置完成'].includes(saved.status)) Object.assign(alert, {
+      status: saved.status, disposition: typeof saved.disposition === 'string' ? saved.disposition : '',
+      confirmedAt: saved.confirmedAt || '', disposedAt: saved.disposedAt || ''
+    });
     return alert;
   }
+  function notify(id) { window.dispatchEvent(new CustomEvent('platform-alarms-changed', { detail: { id } })); }
   function updateStatus(alert, status, note) {
     syncAction(alert);
     const confirming = alert.status === '未确认' && status === '处理中';
     const disposing = alert.status === '处理中' && ['处理中', '处置完成'].includes(status) && String(note || '').trim();
     if (!confirming && !disposing) return false;
     const now = new Date().toISOString();
-    const patch = {
-      status,
-      disposition: confirming ? '' : String(note).trim(),
-      confirmedAt: alert.confirmedAt || (confirming ? now : ''),
-      disposedAt: status === '处置完成' ? now : ''
-    };
+    const patch = { status, disposition: confirming ? '' : String(note).trim(), confirmedAt: alert.confirmedAt || (confirming ? now : ''), disposedAt: status === '处置完成' ? now : '' };
     actionState[alert.id] = patch;
     Object.assign(alert, patch);
-    try { window.localStorage.setItem(actionStorageKey, JSON.stringify(actionState)); } catch (_) { /* Current-session state remains usable. */ }
+    try { window.localStorage.setItem(actionStorageKey, JSON.stringify(actionState)); } catch (_) { memoryOnly = true; }
+    notify(alert.id);
     return true;
   }
-
-  function createSampleAlerts(site, siteIndex) {
+  function categoryLabel(code) { return categories.find(item => item.code === code)?.label || '待分类'; }
+  function normalize(record, site) {
+    const category = categories.find(item => item.code === record.categoryCode);
+    if (!category) throw new Error('告警未指定业务类别：' + record.id);
+    const asset = record.asset || inventory.getSiteAssets(site).find(item => item.templateId === record.assetTemplateId) || null;
+    const observation = observe(record);
+    const normalized = Object.assign({ status: '未确认', severity: '重要', occurredAt: '未取得', source: category.functionLabel }, record, {
+      siteId: record.siteId || site.id, siteLabel: record.siteLabel || inventory.getSiteLabel(site),
+      categoryLabel: category.label, sourceFunction: category.functionLabel, asset,
+      assetTemplateId: record.assetTemplateId || asset?.templateId || "",
+      assetIds: record.assetIds || (asset ? [asset.id] : []),
+      targetKind: record.targetKind || (asset ? 'asset' : 'domain'),
+      targetName: record.targetName || (asset ? asset.name : domains[record.domain] || '关联对象未取得'),
+      severityCode: severityCodes[record.severity || '重要'],
+      severityKey: { urgent: 'critical', important: 'major', general: 'minor', notice: 'notice' }[severityCodes[record.severity || '重要']],
+      occurredAt: observation.first, lastOccurredAt: observation.latest, occurrenceCount: observation.count
+    });
+    const existing = cache.get(record.id);
+    if (existing) Object.assign(existing, normalized); else cache.set(record.id, normalized);
+    return syncAction(existing || normalized);
+  }
+  function taskFor(site, type) { return window.SecurityScanTasks?.latest({ type, scope: 'site', siteId: site.id }, true); }
+  function taskTime(task) {
+    if (!task) return '未取得';
+    return new Date(task.startedAt + task.durationMs).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  }
+  function createOperationalAlerts(site, siteIndex) {
     const siteLabel = inventory.getSiteLabel(site);
     const minute = String(12 + siteIndex * 3).padStart(2, "0");
     const commonAlerts = [
@@ -49,6 +98,8 @@
         domain: "operations",
         assetTemplateId: "terminal-01",
         title: "CPU 利用率持续偏高",
+        categoryCode: "operation",
+        ruleId: "RUN-CPU-HIGH",
         description: "连续 5 分钟超过告警阈值，可能影响运维操作响应。",
         severity: "重要",
         severityKey: "major",
@@ -61,6 +112,8 @@
         domain: "gateway",
         assetTemplateId: "gateway-switch-01",
         title: "上联端口链路抖动",
+        categoryCode: "operation",
+        ruleId: "RUN-LINK-FLAP",
         description: "上联端口在短时间内多次发生 Up/Down 状态切换。",
         severity: "紧急",
         severityKey: "critical",
@@ -75,6 +128,8 @@
         domain: "service",
         assetTemplateId: "server-02",
         title: "磁盘使用率超阈值",
+        categoryCode: "operation",
+        ruleId: "RUN-DISK-HIGH",
         description: "日志分区剩余空间不足，可能影响日志持续写入。",
         severity: "紧急",
         severityKey: "critical",
@@ -87,6 +142,8 @@
         domain: "operations",
         assetTemplateId: "operations-audit",
         title: "日志上送中断",
+        categoryCode: "operation",
+        ruleId: "RUN-AUDIT-HEARTBEAT",
         description: "审计设备与集中日志平台连续 8 分钟无心跳。",
         severity: "重要",
         severityKey: "major",
@@ -99,6 +156,8 @@
         domain: "gateway",
         assetTemplateId: "gateway-firewall",
         title: "配置采集连续失败",
+        categoryCode: "operation",
+        ruleId: "RUN-COLLECTION-CHANNEL",
         description: "最近 3 个采集周期均未获取到完整运行配置。",
         severity: "一般",
         severityKey: "minor",
@@ -112,6 +171,8 @@
         domain: "operations",
         assetTemplateId: "operations-firewall",
         title: "高频登录失败",
+        categoryCode: "maintenance",
+        ruleId: "OPS-LOGIN-FAIL",
         description: "同一来源地址短时间内多次尝试登录设备管理口。",
         severity: "重要",
         severityKey: "major",
@@ -124,6 +185,8 @@
         domain: "gateway",
         assetTemplateId: "gateway-collector",
         title: "配置采集连续失败",
+        categoryCode: "operation",
+        ruleId: "RUN-COLLECTION-CHANNEL",
         description: "最近 3 个采集周期均未获取到完整运行配置。",
         severity: "一般",
         severityKey: "minor",
@@ -136,6 +199,8 @@
         domain: "operations",
         assetTemplateId: "operations-security",
         title: "设备时钟偏差",
+        categoryCode: "operation",
+        ruleId: "RUN-CLOCK-OFFSET",
         description: "设备时间与平台标准时间偏差超过允许范围。",
         severity: "一般",
         severityKey: "minor",
@@ -147,7 +212,7 @@
     ];
 
     return commonAlerts.concat(locationAlerts).map(function (alert, alertIndex) {
-      return syncAction(Object.assign({}, alert, {
+      return Object.assign({}, alert, {
         id: "ALM-" + site.id.toUpperCase() + "-" + String(alertIndex + 1).padStart(3, "0"),
         siteId: site.id,
         siteLabel: siteLabel,
@@ -155,9 +220,99 @@
         occurredAt: "2026-09-16 09:" + String(Number(minute) + alertIndex).padStart(2, "0") + ":00",
         severityCode: severityCodes[alert.severity],
         source: "安全监测平台"
-      }));
+      });
     });
   }
 
-  window.PlatformProvinceAlarms = Object.freeze({ createForSite: createSampleAlerts, severityCodes: severityCodes, updateStatus, syncAction });
+  function architectureAlerts(site) {
+    return site.issues.map(issue => ({
+      id: 'ARCH-' + issue.id, categoryCode: 'architecture', ruleId: 'ARCH-' + issue.id,
+      domain: issue.domain, relatedDomains: issue.focus?.domains || [issue.domain],
+      targetKind: issue.focus?.kind === 'path' ? 'path' : issue.title.includes('边界') ? 'boundary' : 'domain',
+      targetName: issue.focus?.kind === 'path' ? '网管终端域 → 网关网元域访问路径' : issue.title.includes('边界') ? '网关网元域—传输网管网边界' : domains[issue.domain],
+      title: issue.title, description: issue.description, metric: '架构规则判定',
+      threshold: issue.focus?.kind === 'path' ? '运维访问经过规定的受控路径' : '所属域及边界具备要求的安全防护对象',
+      observed: issue.description, suggestion: '核对部署台账及连接证据，确认问题后完成整改与复核。', issueId: issue.id
+    }));
+  }
+  function baselineAlerts(site) {
+    const checks = window.PlatformBaselineChecks;
+    if (!checks) return [];
+    const task = taskFor(site, 'baseline');
+    const records = inventory.getSiteAssets(site).map(asset => checks.checkAsset(asset, task?.id || 0));
+    const alerts = records.flatMap(record => record.items.filter(item => item.status === 'fail').map(item => ({
+      id: 'BL-' + record.asset.id + '-' + item.id, categoryCode: 'baseline', subtype: '配置基线', ruleId: item.id,
+      asset: record.asset, domain: record.asset.domain, title: item.name + '不合格', description: item.observation,
+      metric: item.group, threshold: item.expected, observed: item.observation, suggestion: '核对配置及适用范围，按核查要求整改后重新核查。', occurredAt: taskTime(task), sourceRevision: task?.id || 'initial-baseline'
+    })));
+    const vulnerabilityTask = taskFor(site, 'vulnerability');
+    if (vulnerabilityTask) inventory.getSiteAssets(site).forEach(asset => {
+      checks.scanAsset(asset, vulnerabilityTask.id).findings.forEach(finding => alerts.push({
+        id: 'VUL-' + asset.id + '-' + finding.id, categoryCode: 'baseline', subtype: '漏洞扫描', ruleId: finding.id,
+        asset, domain: asset.domain, title: finding.title, description: finding.title, metric: '漏洞扫描发现项',
+        threshold: '设备版本与安全更新要求', observed: finding.title, suggestion: finding.suggestion, occurredAt: taskTime(vulnerabilityTask), sourceRevision: vulnerabilityTask.id
+      }));
+    });
+    return alerts;
+  }
+  function attackAlerts(site) {
+    return (window.PlatformAttackEvents?.createForSite(site) || []).map(event => ({
+      id: event.id, categoryCode: event.categoryCode, ruleId: event.ruleId, title: event.title, description: event.reason,
+      severity: event.severity, status: event.status, occurredAt: event.time, asset: event.target,
+      assetIds: [event.target.id, event.boundary.id], domain: event.target.domain,
+      metric: '异常行为记录', threshold: event.reason, observed: event.evidence, suggestion: event.advice,
+      source: event.categoryCode === 'network_attack' ? '攻击检测记录' : '运维行为审计记录', attackEvent: event
+    }));
+  }
+  function createForSite(site, siteIndex) {
+    const index = siteIndex ?? inventory.sites.findIndex(item => item.id === site.id);
+    const stamp = [taskFor(site, 'baseline')?.id || 0, taskFor(site, 'vulnerability')?.id || 0].join(':');
+    const previous = siteCache.get(site.id);
+    if (previous?.stamp === stamp) return previous.records.map(syncAction);
+    const raw = createOperationalAlerts(site, index).concat(architectureAlerts(site), baselineAlerts(site), attackAlerts(site));
+    const records = Array.from(new Map(raw.map(item => [item.id, normalize(item, site)])).values());
+    siteCache.set(site.id, { stamp, records });
+    return records;
+  }
+  function backboneAlerts() {
+    let state;
+    try { state = JSON.parse(window.localStorage.getItem('network-backbone-topology-business-v1') || '{}'); } catch (_) { return []; }
+    const latest = new Map();
+    (Array.isArray(state.baselines) ? state.baselines : []).filter(record => record && typeof record.assetId === 'string' && /^H94-(?:0[1-9]|1[0-2])$/.test(record.CIID)).forEach(record => latest.set(record.assetId + ':' + record.CIID, record));
+    const site = { id: 'backbone', name: '传输网管网', siteType: 'backbone' };
+    return Array.from(latest.values()).filter(record => record.applicable === true && Number(record.ISCHECK) === 2).map(record => normalize({
+      id: 'BL-' + record.assetId + '-' + record.CIID, categoryCode: 'baseline', subtype: '配置基线', ruleId: record.CIID,
+      siteId: 'backbone', siteLabel: '传输网管网', domain: 'backbone', assetIds: [record.assetId],
+      asset: { id: record.assetId, name: record.IP ? 'IP：' + record.IP : '资产 ID：' + record.assetId, type: '路由器' },
+      title: record.CHECKITEMNAME + '不合格', description: record.PARSE || '人工核验结果不合规',
+      metric: record.CHECKITEMNAME, threshold: record.JUDGE, observed: record.PARSE || '不合规',
+      suggestion: record.FIXEDPRO || '按已确认适用的核查要求整改并复核。', occurredAt: record.CTIME || '未取得',
+      source: '人工基线核验', qualification: record.applicability || '已确认对该路由器适用', sourceRevision: record.id
+    }, site));
+  }
+  function matches(alert, query) {
+    return (!query.siteId || alert.siteId === query.siteId) && (!query.categoryCode || alert.categoryCode === query.categoryCode) &&
+      (!query.assetId || alert.assetIds.includes(query.assetId)) && (!query.status || alert.status === query.status);
+  }
+  function list(query) {
+    const rows = inventory.sites.flatMap((site, index) => createForSite(site, index)).concat(backboneAlerts());
+    return Array.from(new Map(rows.filter(alert => matches(alert, query || {})).map(alert => [alert.id, syncAction(alert)])).values()).sort((left, right) => {
+      const l = left.lastOccurredAt === '未取得' ? '' : left.lastOccurredAt, r = right.lastOccurredAt === '未取得' ? '' : right.lastOccurredAt;
+      return r.localeCompare(l) || left.id.localeCompare(right.id);
+    });
+  }
+  function get(id) { return list().find(alert => alert.id === id) || null; }
+  function relatedDomainIssues(siteId, domain) { return list({ siteId, categoryCode: 'architecture' }).filter(alert => (alert.relatedDomains || [alert.domain]).includes(domain)); }
+  window.addEventListener('storage', event => {
+    if (event.key === observationStorageKey) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(observationStorageKey) || '{}');
+        if (saved && typeof saved === 'object' && !Array.isArray(saved)) observations = saved;
+      } catch (_) { /* Keep known observations usable. */ }
+      siteCache.clear(); notify(''); return;
+    }
+    if (['communication-security-alarm-actions-v1', 'security-monitoring-demo-scan-tasks-v1', 'network-backbone-topology-business-v1'].includes(event.key) || !event.key) { siteCache.clear(); notify(''); }
+  });
+  window.addEventListener('platform-alarms-source-changed', () => { siteCache.clear(); notify(''); });
+  window.PlatformProvinceAlarms = Object.freeze({ categories, categoryLabel, severityCodes, createForSite, list, get, relatedDomainIssues, updateStatus, syncAction });
 }());

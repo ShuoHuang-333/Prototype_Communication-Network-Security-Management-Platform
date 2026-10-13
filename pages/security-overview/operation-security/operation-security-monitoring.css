@@ -166,3 +166,5 @@
 .operation-pagination label { display: flex; align-items: center; gap: 8px; }
 .operation-pagination input { width: 48px; padding: 0 4px; text-align: center; }
 .operation-pagination input:focus-visible, .operation-pagination button:focus-visible, .operation-pagination select:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+.operation-runtime-header-actions { display: flex; align-items: center; gap: 16px; }
+.operation-runtime-header-actions [data-operation-related-alerts] { min-height: 34px; padding: 0 16px; font-size: 14px; }

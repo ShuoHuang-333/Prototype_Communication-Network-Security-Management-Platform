@@ -644,6 +644,10 @@
       const trigger = event.target.closest("[data-operation-detail],[data-operation-interfaces]");
       if (trigger) openDetail(trigger.dataset.operationInterfaces || trigger.dataset.operationDetail,trigger,trigger.hasAttribute("data-operation-interfaces") ? "interfaces" : "all");
     });
+    document.querySelector('[data-operation-related-alerts]').addEventListener('click', event => {
+      const record = records.find(item => item.asset.id === detailAssetId);
+      if (record) window.PlatformAlarmUI.openList({ assetId: record.asset.id, siteId: record.asset.siteId, relatedDomain: record.asset.domain }, event.currentTarget);
+    });
     document.querySelectorAll("[data-operation-close]").forEach(button => button.addEventListener("click",() => closeDetail()));
     $("[data-operation-detail-nav]").addEventListener("click",event => { const button = event.target.closest("[data-operation-detail-group]"); if (!button) return; detailGroup = button.dataset.operationDetailGroup; renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; $("[data-operation-detail-group='"+detailGroup+"']").focus({preventScroll:true}); });
     $("[data-operation-detail-search]").addEventListener("input",() => { paging.interfaces.page = 1; renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; });

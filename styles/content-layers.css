@@ -4,6 +4,10 @@
 .content-layer__backdrop { position: absolute; inset: 0; background: var(--color-overlay); }
 .content-dialog { position: relative; display: flex; flex-direction: column; width: 1180px; max-height: calc(100% - 64px); min-height: 0; overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px var(--color-overlay); }
 .content-dialog--wide { width: 1720px; }
+.content-inline-pane { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; min-height: 0; color: var(--color-text); background: var(--color-surface); }
+.content-inline-pane > .content-dialog__header { flex: 0 0 auto; }
+.content-inline-pane > .content-dialog__body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.content-inline-pane [data-content-inline-back] { min-height: 34px; padding: 0 14px; }
 .content-dialog__header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 14px 24px; border-bottom: 1px solid var(--color-divider); }
 .content-dialog__header h3 { margin: 0; font-size: 20px; line-height: 28px; }
 .content-dialog__header p { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 20px; }

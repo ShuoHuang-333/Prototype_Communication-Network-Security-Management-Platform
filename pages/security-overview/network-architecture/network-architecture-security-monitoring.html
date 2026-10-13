@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261008-1">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../../styles/alarm-ui.css">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -138,16 +139,16 @@
                 </footer>
               </article>
 
-              <aside class="detail-inspector panel-card" aria-label="当前位置告警">
+              <aside class="detail-inspector panel-card" aria-label="当前位置关联告警">
                 <section class="detail-issue-section">
                   <header>
                     <div>
-                      <h3>当前位置告警</h3>
-                      <span>点击告警查看关联资产的安全告警</span>
+                      <h3>当前位置关联告警</h3>
+                      <span>按类别查看当前区域的全部关联告警</span>
                     </div>
                     <span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span>
                   </header>
-                  <div class="detail-issue-list" data-detail-alert-list></div>
+                  <label class="topology-alert-filter">告警类别 <select data-topology-alert-category aria-label="当前位置关联告警类别"></select></label><div class="detail-issue-list" data-detail-alert-list></div><nav class="content-pagination topology-alert-pagination" data-topology-alert-pagination aria-label="当前位置关联告警分页"></nav>
                 </section>
               </aside>
             </div>
@@ -338,7 +339,11 @@
   <script defer src="../../../shared/content-layers.js"></script>
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
+  <script defer src="../monitoring-demo.js"></script>
+  <script defer src="../../../shared/baseline-checks.js"></script>
+  <script defer src="../../../shared/attack-events.js"></script>
   <script defer src="../../../shared/province-alerts-demo.js"></script>
+  <script defer src="../../../shared/alarm-ui.js"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
   <script defer src="network-architecture-security-monitoring.js?v=20261008-1"></script>
 </body>

@@ -4,6 +4,7 @@
   const stack = [];
   const background = new Map();
   const pagers = new WeakMap();
+  const inlineStates = new WeakMap();
   let serial = 0;
   const focusSelector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]';
 
@@ -37,6 +38,8 @@
     if (target) { if (!target.matches(focusSelector)) target.tabIndex = -1; target.focus({ preventScroll: true }); }
   }
   function close(node, restoreFocus) {
+    if (node.hasAttribute('data-content-inline-pane')) { closeInline(node, restoreFocus); return; }
+    Array.from(node.querySelectorAll('[data-content-inline-pane]')).reverse().forEach(pane => closeInline(pane, false));
     const index = stack.findIndex(item => item.node === node);
     if (index < 0) { node.hidden = true; return; }
     const entry = stack[index];
@@ -45,6 +48,16 @@
     if (restoreFocus !== false && entry.trigger && entry.trigger.isConnected && !entry.trigger.closest('[hidden], [inert]')) entry.trigger.focus({ preventScroll: true });
   }
   document.addEventListener('keydown', event => {
+    const inline = document.activeElement.closest('[data-content-inline-pane]');
+    if (inline && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeInline(inline); return; }
+    if (inline && event.key === 'Tab') {
+      event.stopImmediatePropagation();
+      const nodes = focusables(inline), first = nodes[0], last = nodes[nodes.length - 1];
+      if (!first) { event.preventDefault(); return; }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      return;
+    }
     const entry = stack[stack.length - 1];
     if (!entry) return;
     // Existing business dialogs may open their own confirmation or child drawer.
@@ -114,6 +127,34 @@
     pagers.set(table, pager); pager.update(); return pager;
   }
   function paginateTables(root) { return Array.from(root.querySelectorAll('table')).map(table => paginate(table)); }
+  function openInline(title, html, trigger) {
+    const dialog = trigger?.closest('[role="dialog"]');
+    if (!dialog) return null;
+    const pane = document.createElement('section');
+    pane.className = 'content-inline-pane'; pane.setAttribute('data-content-inline-pane', '');
+    pane.innerHTML = '<header class="content-dialog__header"><h3></h3><button type="button" class="button-secondary" data-content-inline-back>← 返回</button></header><div class="content-dialog__body"></div>';
+    pane.querySelector('h3').textContent = title;
+    pane.querySelector('h3').id = 'content-inline-title-' + (++serial);
+    pane.querySelector('.content-dialog__body').innerHTML = html;
+    const children = Array.from(dialog.children).map(node => ({ node, inert: node.inert, visibility: node.style.visibility, aria: node.getAttribute('aria-hidden') }));
+    const state = { dialog, trigger, children, label: dialog.getAttribute('aria-labelledby'), position: dialog.style.position };
+    children.forEach(item => { item.node.inert = true; item.node.style.visibility = 'hidden'; item.node.setAttribute('aria-hidden', 'true'); });
+    dialog.style.position = 'relative'; dialog.setAttribute('aria-labelledby', pane.querySelector('h3').id);
+    dialog.appendChild(pane); inlineStates.set(pane, state);
+    pane.querySelector('[data-content-inline-back]').addEventListener('click', () => closeInline(pane));
+    pane.querySelector('[data-content-inline-back]').focus({ preventScroll: true });
+    return pane;
+  }
+  function closeInline(pane, restoreFocus) {
+    const state = inlineStates.get(pane);
+    if (!state) { pane.remove(); return; }
+    Array.from(pane.querySelectorAll('[data-content-inline-pane]')).reverse().forEach(child => closeInline(child, false));
+    pane.remove(); inlineStates.delete(pane);
+    state.children.forEach(item => { item.node.inert = item.inert; item.node.style.visibility = item.visibility; if (item.aria === null) item.node.removeAttribute('aria-hidden'); else item.node.setAttribute('aria-hidden', item.aria); });
+    state.dialog.style.position = state.position;
+    if (state.label === null) state.dialog.removeAttribute('aria-labelledby'); else state.dialog.setAttribute('aria-labelledby', state.label);
+    if (restoreFocus !== false && state.trigger?.isConnected && !state.trigger.disabled && !state.trigger.closest('[hidden], [inert]')) state.trigger.focus({ preventScroll: true });
+  }
   function showDetail(title, html, trigger) {
     const layer = document.createElement('div'); layer.className = 'content-layer'; layer.hidden = true;
     layer.innerHTML = '<div class="content-layer__backdrop" data-content-dismiss></div><section class="content-dialog" role="dialog" aria-modal="true"><header class="content-dialog__header"><h3></h3><button type="button" class="content-dialog__close" data-content-dismiss aria-label="关闭详情">×</button></header><div class="content-dialog__body"></div></section>';
@@ -125,5 +166,5 @@
     layer.querySelectorAll('[data-content-dismiss]').forEach(button => button.addEventListener('click', dismiss));
     paginateTables(layer); open(layer, { trigger, onClose: dismiss }); return layer;
   }
-  window.PlatformContentLayers = Object.freeze({ open, close, paginate, paginateTables, showDetail });
+  window.PlatformContentLayers = Object.freeze({ open, close, openInline, closeInline, paginate, paginateTables, showDetail });
 }());

@@ -168,6 +168,8 @@
   let activeTopologyMode = "site";
   let activeDomain = "operations";
   let activeDeviceId = "";
+  let topologyAlertPage = 1;
+  let topologyAlertPageSize = 20;
   let deviceRegistry = new Map();
   let architectureScale = 1;
   let architectureWorldWidth = ARCHITECTURE_BASE_WIDTH;
@@ -1752,38 +1754,22 @@
   }
 
   function renderDetailAlerts(topology) {
-    const list = document.querySelector("[data-detail-alert-list]");
-    const count = document.querySelector("[data-detail-alert-count]");
-    if (!list || !count) return;
-
-    const alerts = Array.isArray(topology.alerts) ? topology.alerts : [];
-    alerts.forEach(window.PlatformProvinceAlarms.syncAction);
-    const section = list.closest(".detail-issue-section");
-    if (section) section.classList.toggle("has-alerts", alerts.length > 0);
+    const list = document.querySelector('[data-detail-alert-list]');
+    const count = document.querySelector('[data-detail-alert-count]');
+    const select = document.querySelector('[data-topology-alert-category]');
+    if (!list || !count || !select) return;
+    const selected = select.value;
+    select.innerHTML = window.PlatformAlarmUI.categoryOptions(selected);
+    const all = window.PlatformProvinceAlarms.list({ siteId: topology.id });
+    topology.alerts = all;
+    const alerts = all.filter(alert => !selected || alert.categoryCode === selected);
     count.textContent = alerts.length;
-    list.innerHTML = "";
-    if (alerts.length === 0) {
-      list.innerHTML =
-        '<div class="empty-state"><span class="empty-state__icon" aria-hidden="true">✓</span>' +
-        '<strong>当前无告警</strong><span>当前位置暂无告警记录。</span></div>';
-      return;
-    }
-    alerts.forEach(function (alert) {
-      const device = deviceRegistry.get(topology.id + "-asset-" + alert.assetTemplateId);
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "issue-card asset-alert-card";
-      card.dataset.openAlertId = alert.id;
-      card.setAttribute("aria-label", "查看“" + alert.title + "”关联资产的安全告警");
-      card.innerHTML =
-        '<span class="issue-card__meta">' +
-          '<span class="alert-severity-badge alert-severity-badge--' + escapeHtml(alert.severityKey) + '">' + escapeHtml(alert.severity) + '</span>' +
-          '<span class="asset-alert-card__time">' + escapeHtml(alert.occurredAt.slice(5)) + '</span>' +
-        '</span>' +
-        '<strong class="issue-card__title">' + escapeHtml(alert.title) + '</strong>' +
-        '<span class="issue-card__description">' + escapeHtml(device ? device.name : getDomainLabel(alert.domain)) + '</span>';
-      list.appendChild(card);
-    });
+    list.closest('.detail-issue-section').classList.toggle('has-alerts', alerts.length > 0);
+    const pages = Math.max(1, Math.ceil(alerts.length / topologyAlertPageSize));
+    topologyAlertPage = Math.min(Math.max(1, topologyAlertPage), pages);
+    const visible = alerts.slice((topologyAlertPage - 1) * topologyAlertPageSize, topologyAlertPage * topologyAlertPageSize);
+    list.innerHTML = visible.map(alert => '<article class="issue-card asset-alert-card" data-context-alert-id="' + escapeHtml(alert.id) + '"><button type="button" class="context-alert-open" data-open-alert-id="' + escapeHtml(alert.id) + '"><span class="issue-card__meta"><span class="alert-severity-badge alert-severity-badge--' + escapeHtml(alert.severityKey) + '">' + escapeHtml(alert.severity) + '</span><span>' + escapeHtml(alert.categoryLabel) + '</span></span><strong class="issue-card__title">' + escapeHtml(alert.title) + '</strong><span class="issue-card__description">' + escapeHtml(alert.targetName) + '</span><span class="context-alert-status">' + escapeHtml(alert.status) + '</span></button>' + window.PlatformAlarmUI.rowActions(alert) + '</article>').join('') || '<div class="empty-state"><strong>当前无匹配告警</strong><span>可调整告警类别查看当前位置关联记录。</span></div>';
+    document.querySelector('[data-topology-alert-pagination]').innerHTML = '<span>总共 ' + alerts.length + ' 条数据</span><button type="button" data-topology-alert-page="prev" aria-label="上一页"' + (topologyAlertPage === 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + topologyAlertPage + '</span><button type="button" data-topology-alert-page="next" aria-label="下一页"' + (topologyAlertPage === pages ? ' disabled' : '') + '>›</button><select data-topology-alert-size aria-label="每页条数">' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === topologyAlertPageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-topology-alert-jump aria-label="跳至页码" min="1" max="' + pages + '" value="' + topologyAlertPage + '"> 页</label>';
   }
 
   function getActiveTopology() {
@@ -2254,12 +2240,7 @@
   }
 
   function getPortraitDeviceAlerts(device) {
-    const topology = getActiveTopology();
-    const prefix = topology.id + "-asset-";
-    const templateId = device.id.indexOf(prefix) === 0 ? device.id.slice(prefix.length) : "";
-    return (topology.alerts || []).map(window.PlatformProvinceAlarms.syncAction).filter(function (alert) {
-      return alert.assetTemplateId === templateId;
-    });
+    return window.PlatformProvinceAlarms.list({ assetId: device.id });
   }
 
   function getPortraitSeverity(alert) {
@@ -2446,59 +2427,15 @@
   }
 
   function getPortraitAlertType(alert) {
-    if (alert.domain === "gateway") return "链路异常";
-    if (alert.domain === "operations") return "运行异常";
-    if (alert.domain === "service") return "资源异常";
-    return "安全监测";
+    return window.PlatformProvinceAlarms.categoryLabel(alert.categoryCode);
   }
 
   function renderPortraitAlertActions(alert) {
-    const confirmed = alert.status !== "未确认";
-    return '<div class="asset-portrait-alert-actions">' +
-      '<button type="button" data-portrait-alert-confirm="' + escapeHtml(alert.id) + '" aria-label="确认告警：' + escapeHtml(alert.title) + '" title="告警确认"' + (confirmed ? ' disabled' : '') + '><span aria-hidden="true">✓</span></button>' +
-      '<button type="button" data-portrait-alert-dispose="' + escapeHtml(alert.id) + '" aria-label="处置告警：' + escapeHtml(alert.title) + '" title="告警处置" class="' + (alert.status === "处理中" ? 'is-active' : '') + '"><span aria-hidden="true">↗</span></button>' +
-      '<button type="button" data-portrait-alert-query="' + escapeHtml(alert.id) + '" aria-label="查询告警：' + escapeHtml(alert.title) + '" title="查询详情"><span aria-hidden="true">⌕</span></button>' +
-    '</div>';
+    return window.PlatformAlarmUI.rowActions(alert);
   }
 
   function renderAssetPortraitAlerts(device) {
-    const alerts = getPortraitDeviceAlerts(device);
-    const unconfirmed = alerts.filter(function (item) { return item.status === "未确认"; }).length;
-    const handling = alerts.filter(function (item) { return item.status === "处理中"; }).length;
-    const urgent = alerts.filter(function (item) { return getPortraitSeverity(item).key === "urgent"; }).length;
-    const major = alerts.filter(function (item) { return getPortraitSeverity(item).key === "major"; }).length;
-    const alertRows = alerts.map(function (alert, index) {
-      const severity = getPortraitSeverity(alert);
-      const latestTime = alert.occurredAt.slice(0, 17) + String(18 + index * 7).padStart(2, "0");
-      return '<tr data-portrait-alert-row="' + escapeHtml(alert.id) + '" class="' + (alert.id === assetPortraitSelectedAlertId ? 'is-selected-alert' : '') + '">' +
-        '<td><input type="checkbox" aria-label="选择告警 ' + escapeHtml(alert.id) + '"></td>' +
-        '<td>' + (index + 1) + '</td>' +
-        '<td>' + escapeHtml(alert.occurredAt) + '</td>' +
-        '<td>' + escapeHtml(latestTime) + '</td>' +
-        '<td>' + escapeHtml(alert.title) + '</td>' +
-        '<td>' + escapeHtml(getPortraitAlertType(alert)) + '</td>' +
-        '<td>' + escapeHtml(alert.description) + '</td>' +
-        '<td><span class="asset-portrait-level is-' + severity.key + '">' + severity.label + '</span></td>' +
-        '<td>' + escapeHtml(device.networkInfo.managementIp) + '</td>' +
-        '<td>' + escapeHtml(device.name) + '</td>' +
-        '<td>' + escapeHtml(alert.source) + '</td>' +
-        '<td>' + escapeHtml(device.networkInfo.upstreamPort || "安全监测线路 01") + '</td>' +
-        '<td>' + escapeHtml(device.site) + '</td>' +
-        '<td>' + escapeHtml(getDomainLabel(device.domain)) + '</td>' +
-        '<td><span class="asset-portrait-process is-' + (alert.status === "处理中" ? "handling" : "pending") + '">' + escapeHtml(alert.status) + '</span></td>' +
-        '<td>' + renderPortraitAlertActions(alert) + '</td>' +
-      '</tr>';
-    }).join("");
-    const emptyRow = '<tr><td colspan="16"><div class="asset-portrait-empty is-table-empty"><span aria-hidden="true">✓</span><strong>当前资产无安全告警</strong><p>该资产暂未关联未恢复告警。</p></div></td></tr>';
-    const table = '<div class="asset-portrait-table-wrap asset-portrait-alert-table-wrap"><table class="asset-portrait-table asset-portrait-alert-table"><thead><tr><th><input type="checkbox" aria-label="选择全部告警"></th><th>序号</th><th>开始时间</th><th>最新时间</th><th>告警名称</th><th>告警类型</th><th>描述</th><th>告警等级</th><th>发起资产</th><th>受影响资产</th><th>上报设备</th><th>采集线路</th><th>区域</th><th>安全区</th><th>处理状态</th><th>操作</th></tr></thead><tbody>' + (alertRows || emptyRow) + '</tbody></table></div>';
-    const statisticPanel = portraitPanel("告警统计", '<div class="asset-portrait-alert-statistic"><div><span>告警总数</span><strong>' + alerts.length + '</strong></div><dl><div><dt>紧急</dt><dd>' + urgent + '</dd></div><div><dt>重要</dt><dd>' + major + '</dd></div></dl><div class="asset-portrait-alert-status-counts">' + renderPortraitMetric("未确认", String(unconfirmed), "待处理") + renderPortraitMetric("处理中", String(handling), "处置中") + renderPortraitMetric("处置完成", "0", "当前周期") + '</div></div>');
-    const distributionPanel = portraitPanel("类型分布", '<div class="asset-portrait-distribution"><span style="--distribution-value:' + (alerts.length ? 78 : 0) + '%"><strong>运行异常</strong><small>' + alerts.filter(function (item) { return item.domain === "operations"; }).length + ' 条</small></span><span style="--distribution-value:' + (alerts.length ? 54 : 0) + '%"><strong>链路异常</strong><small>' + alerts.filter(function (item) { return item.domain === "gateway"; }).length + ' 条</small></span><span style="--distribution-value:' + (alerts.length ? 36 : 0) + '%"><strong>资源异常</strong><small>' + alerts.filter(function (item) { return item.domain === "service"; }).length + ' 条</small></span></div>');
-    const trendPanel = portraitPanel("告警趋势", '<div class="asset-portrait-panel-tools"><button class="is-active" type="button">近一周</button><button type="button" data-portrait-placeholder="告警趋势近一月">近一月</button><button type="button" data-portrait-placeholder="告警趋势自定义时间">自定义</button><select data-portrait-alert-trend-dimension aria-label="告警趋势统计维度"><option value="severity">按告警等级</option><option value="type">按告警类型</option><option value="status">按处理状态</option></select></div><div class="asset-portrait-large-trend is-alert-trend" aria-label="近一周按告警等级统计趋势">' + [36, 54, 32, 70, 48, 42, 60].map(function (height) { return '<span style="--trend-height:' + (alerts.length ? height : 4) + '%"></span>'; }).join("") + '</div>');
-    return '<div class="asset-portrait-alert-view">' +
-      '<div class="asset-portrait-alert-top">' + statisticPanel + distributionPanel + trendPanel + '</div>' +
-      '<div class="asset-portrait-table-toolbar"><div><button type="button" data-portrait-placeholder="批量确认">批量确认</button><button type="button" data-portrait-placeholder="批量处置">批量处置</button></div><div><button type="button" data-portrait-refresh>刷新</button><button type="button" data-portrait-placeholder="重置告警筛选">重置</button><button type="button" data-portrait-placeholder="告警筛选">筛选</button></div></div>' +
-      portraitPanel("告警明细", table + renderPortraitPagination(alerts.length), "asset-portrait-panel--table asset-portrait-panel--alert-detail") +
-    '</div>';
+    return window.PlatformAlarmUI.viewMarkup({ assetId: device.id, siteId: device.siteId, relatedDomain: device.domain, selectedId: assetPortraitSelectedAlertId });
   }
 
   function getVulnerabilityRows(device, alertCount) {
@@ -2603,6 +2540,7 @@
     renderAssetPortraitTabs();
     if (device.domain === "backbone") {
       backboneOperations.renderPortrait(device, activeAssetPortraitTab);
+      window.PlatformAlarmUI.initViews(content);
       backboneOperations.restoreBookmark(portraitFocus);
       return;
     }
@@ -2615,6 +2553,7 @@
     else if (activeAssetPortraitTab === "exposure") content.innerHTML = renderAssetPortraitExposure(device, model);
     else content.innerHTML = renderAssetPortraitOverview(device, model);
     content.querySelectorAll('.asset-portrait-pagination').forEach(pager => pager.remove());
+    window.PlatformAlarmUI.initViews(content);
     window.PlatformContentLayers.paginateTables(content);
     if (activeAssetPortraitTab === "vulnerability") {
       renderAssetBaselineHistory(device);
@@ -2671,8 +2610,7 @@
   }
 
   function getPortraitAlertById(alertId) {
-    const topology = getActiveTopology();
-    return (topology.alerts || []).find(function (alert) { return alert.id === alertId; });
+    return window.PlatformProvinceAlarms.get(alertId);
   }
 
   function openPortraitAlertConfirm(alertId, trigger) {
@@ -2800,7 +2738,7 @@
 
   function getSpacePortraitSnapshot() {
     const assets = getSpacePortraitAssets();
-    const alerts = activeSite.alerts || [];
+    const alerts = window.PlatformProvinceAlarms.list({ siteId: activeSite.id });
     const security = assets.filter(function (device) { return device.category === "安全设备" || device.category === "纵密设备"; });
     const monitors = assets.filter(function (device) { return /检测|采集|审计/.test(device.type); });
     const countHealthy = function (items) { return items.filter(function (item) { return item.status !== "告警"; }).length; };
@@ -2947,28 +2885,7 @@
   }
 
   function renderSpacePortraitAlerts(snapshot) {
-    const allAlerts = snapshot.alerts;
-    const keyword = spaceAlertSearch.trim().toLowerCase();
-    const alerts = allAlerts.filter(function (alert) {
-      return (spaceAlertLevel === "all" || getPortraitSeverity(alert).key === spaceAlertLevel) &&
-        (!keyword || [alert.title, alert.description, alert.id].join(" ").toLowerCase().includes(keyword));
-    });
-    const countLevel = function (key) { return allAlerts.filter(function (alert) { return getPortraitSeverity(alert).key === key; }).length; };
-    const stats = portraitPanel("告警统计", '<div class="space-portrait-alert-hero"><div><span>告警总数</span><strong>' + allAlerts.length + '</strong></div><dl><div><dt>紧急</dt><dd>' + countLevel("urgent") + '</dd></div><div><dt>重要</dt><dd>' + countLevel("major") + '</dd></div></dl></div><div class="space-portrait-behavior-types"><div><strong>' + allAlerts.filter(function (item) { return item.status === "未确认"; }).length + '</strong><span>未确认</span></div><div><strong>' + allAlerts.filter(function (item) { return item.status === "处理中"; }).length + '</strong><span>处理中</span></div><div><strong>0</strong><span>处置完成</span></div></div>');
-    const distribution = portraitPanel("类型分布", '<div class="space-portrait-distribution">' + ["operations", "gateway", "service"].map(function (domain) {
-      const label = domain === "operations" ? "运行异常" : domain === "gateway" ? "链路异常" : "资源异常";
-      const count = allAlerts.filter(function (item) { return item.domain === domain; }).length;
-      return '<div><strong>' + label + '</strong><span>' + count + ' 条</span><i style="--bar-width:' + (allAlerts.length ? Math.round(count / allAlerts.length * 100) : 0) + '%"></i></div>';
-    }).join("") + '</div>');
-    const trend = portraitPanel("告警趋势", '<div class="space-portrait-range"><span>2026/09/15—2026/09/21</span><span>近一周</span><select data-space-alert-level aria-label="按告警等级筛选"><option value="all">按告警等级</option><option value="urgent"' + (spaceAlertLevel === "urgent" ? ' selected' : '') + '>紧急</option><option value="major"' + (spaceAlertLevel === "major" ? ' selected' : '') + '>重要</option><option value="normal"' + (spaceAlertLevel === "normal" ? ' selected' : '') + '>一般</option><option value="notice"' + (spaceAlertLevel === "notice" ? ' selected' : '') + '>告知</option></select></div>' + renderSpaceBars([18, 28, 17, 39, 22, 31, 25], "近一周告警趋势统计"));
-    const rows = alerts.map(function (alert, index) {
-      const device = deviceRegistry.get(activeSite.id + "-asset-" + alert.assetTemplateId);
-      const severity = getPortraitSeverity(alert);
-      const latestTime = alert.occurredAt.slice(0, 17) + String(18 + allAlerts.indexOf(alert) * 7).padStart(2, "0");
-      return '<tr><td><input type="checkbox" data-space-alert-select-id="' + escapeHtml(alert.id) + '" aria-label="选择告警 ' + escapeHtml(alert.id) + '"></td><td>' + (index + 1) + '</td><td>' + escapeHtml(alert.occurredAt) + '</td><td>' + escapeHtml(latestTime) + '</td><td>' + escapeHtml(alert.title) + '</td><td>' + escapeHtml(getPortraitAlertType(alert)) + '</td><td>' + escapeHtml(alert.description) + '</td><td><span class="asset-portrait-level is-' + severity.key + '">' + severity.label + '</span></td><td>' + escapeHtml(device ? device.networkInfo.managementIp : "—") + '</td><td>' + escapeHtml(device ? device.name : "—") + '</td><td>' + escapeHtml(alert.source) + '</td><td>' + escapeHtml(device ? device.networkInfo.upstreamPort : "—") + '</td><td>' + escapeHtml(getSiteLabel(activeSite)) + '</td><td>' + escapeHtml(getDomainLabel(alert.domain)) + '</td><td>' + escapeHtml(alert.status) + '</td><td>' + renderPortraitAlertActions(alert) + '</td></tr>';
-    }).join("");
-    return '<div class="space-portrait-alert-top">' + stats + distribution + trend + '</div><div class="space-portrait-toolbar"><div><button type="button" data-space-batch-confirm>批量确认</button><button type="button" data-space-batch-dispose>批量处置</button></div><div class="space-portrait-toolbar__actions"><input type="search" data-space-alert-search-input value="' + escapeHtml(spaceAlertSearch) + '" placeholder="搜索告警名称 / 编号" aria-label="搜索告警"><button type="button" data-space-alert-search-submit>查询</button><button type="button" data-space-refresh>刷新</button><button type="button" data-space-reset>重置</button></div></div>' +
-      portraitPanel("告警明细", '<div class="space-portrait-table-wrap"><table class="space-portrait-table space-portrait-alert-table"><thead><tr><th>选择</th><th>序号</th><th>开始时间</th><th>最新时间</th><th>告警名称</th><th>告警类型</th><th>描述</th><th>告警等级</th><th>发起资产</th><th>受影响资产</th><th>上报设备</th><th>采集线路</th><th>区域</th><th>安全区</th><th>处理状态</th><th>操作</th></tr></thead><tbody>' + (rows || '<tr><td colspan="16">' + renderSpaceEmpty("没有匹配的告警", "请调整等级或搜索条件。") + '</td></tr>') + '</tbody></table></div><div class="space-portrait-pagination">共 ' + alerts.length + ' 条数据</div>', "space-portrait-alert-list");
+    return window.PlatformAlarmUI.viewMarkup({ siteId: activeSite.id });
   }
 
   function renderSpacePortraitVulnerability(snapshot) {
@@ -3013,7 +2930,8 @@
     else content.innerHTML = renderSpacePortraitOverview(snapshot);
     if (activeSpacePortraitTab !== 'assets') {
       content.querySelectorAll('.asset-portrait-pagination, .space-portrait-pagination').forEach(pager => pager.remove());
-      window.PlatformContentLayers.paginateTables(content);
+      window.PlatformAlarmUI.initViews(content);
+    window.PlatformContentLayers.paginateTables(content);
     }
     content.scrollTop = 0;
   }
@@ -3072,6 +2990,8 @@
     if (!site) return;
     activeTopologyMode = "site";
     activeSite = site;
+    document.querySelector("[data-topology-alert-category]").value = "";
+    topologyAlertPage = 1;
     activeDomain = getDomainKeys(site).includes(domainKey) ? domainKey : getDomainKeys(site)[0];
 
     const assetView = document.querySelector("[data-asset-drilldown-view]");
@@ -3096,6 +3016,8 @@
   function openBackboneDetail(trigger) {
     activeTopologyMode = "backbone";
     activeDomain = "backbone";
+    document.querySelector("[data-topology-alert-category]").value = "";
+    topologyAlertPage = 1;
 
     const assetView = document.querySelector("[data-asset-drilldown-view]");
     const currentDomainLabel = document.querySelector("[data-current-domain-label]");
@@ -3137,16 +3059,7 @@
   }
 
   function openAlertDetail(alert, trigger) {
-    if (!alert) return;
-    const topology = getActiveTopology();
-    const device = deviceRegistry.get(topology.id + '-asset-' + alert.assetTemplateId);
-    const fields = [
-      ['告警编号', alert.id], ['所属位置', getSiteLabel(topology)], ['关联资产', device ? device.name : '未关联资产'],
-      ['告警级别', alert.severity], ['处置状态', alert.status], ['发生时间', alert.occurredAt],
-      ['告警来源', alert.source], ['告警内容', alert.description], ['监测指标', alert.metric],
-      ['判定条件', alert.threshold], ['当前观测', alert.observed], ['处置建议', alert.suggestion]
-    ].map(([label, value]) => ({ label, code: '', value: value ?? '—' }));
-    window.PlatformContentLayers.showDetail(alert.title, renderAssetModelFields(fields), trigger);
+    return window.PlatformAlarmUI.openDetail(alert, trigger);
   }
 
   function openAssetConfig(trigger) {
@@ -3216,6 +3129,8 @@
 
   function bindPageEvents() {
     document.addEventListener("click", function (event) {
+      const alertPager = event.target.closest('[data-topology-alert-page]');
+      if (alertPager && !alertPager.disabled) { topologyAlertPage += alertPager.dataset.topologyAlertPage === 'next' ? 1 : -1; renderDetailAlerts(getActiveTopology()); return; }
       const spaceClose = event.target.closest("[data-space-portrait-close]");
       if (spaceClose) {
         closeSpacePortrait();
@@ -3596,6 +3511,9 @@
     });
 
     document.addEventListener("change", function (event) {
+      if (event.target.matches("[data-topology-alert-category]")) { topologyAlertPage = 1; renderDetailAlerts(getActiveTopology()); return; }
+      if (event.target.matches("[data-topology-alert-size]")) { topologyAlertPageSize = Number(event.target.value); topologyAlertPage = 1; renderDetailAlerts(getActiveTopology()); return; }
+      if (event.target.matches("[data-topology-alert-jump]")) { topologyAlertPage = Math.trunc(Number(event.target.value)) || 1; renderDetailAlerts(getActiveTopology()); return; }
       if (event.target.matches('[data-topology-site-select]')) {
         if (event.target.value === 'backbone') openBackboneDetail(event.target);
         else openDetail(event.target.value, 'operations', event.target);
@@ -3680,6 +3598,7 @@
     });
 
     document.addEventListener("keydown", function (event) {
+      if (event.key === 'Enter' && event.target.matches('[data-topology-alert-jump]')) { event.preventDefault(); topologyAlertPage = Math.trunc(Number(event.target.value)) || 1; renderDetailAlerts(getActiveTopology()); return; }
       const modal = document.querySelector("[data-config-modal]");
       const assetView = document.querySelector("[data-asset-drilldown-view]");
       const filterDrawer = document.querySelector("[data-topology-filter-drawer]");
@@ -3851,6 +3770,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    window.addEventListener('platform-alarms-changed', () => {
+      if (!document.querySelector('[data-topology-detail-view]').hidden) renderDetailAlerts(getActiveTopology());
+    });
     backboneOperations.configure({
       isBackbone: function () { return activeTopologyMode === "backbone" && !document.querySelector("[data-topology-detail-view]").hidden; },
       getAssets: getCurrentTopologyAssets,

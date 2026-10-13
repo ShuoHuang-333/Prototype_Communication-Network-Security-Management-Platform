@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../../../styles/common.css">
   <link rel="stylesheet" href="../monitoring-pages.css">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../../styles/alarm-ui.css">
 </head>
 <body data-page-id="security-overview.baseline-security">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
@@ -31,8 +32,8 @@
         <section class="panel-card monitor-list-card baseline-list-card" aria-labelledby="baseline-list-title">
           <header class="monitor-card-head"><div><h3 id="baseline-list-title">当前区域资产基线合规情况</h3><p>合规率 = 合格项 ÷ 已核查的适用项；待核查项不计入分母。</p></div><div class="baseline-table-actions"><div class="monitor-task-views" role="group" aria-label="结果视图切换"><button type="button" data-show-baseline-view aria-pressed="true">基线资产</button><button type="button" data-show-vulnerability-view aria-pressed="false">漏洞结果</button></div><span class="monitor-result-count" data-baseline-count></span></div></header>
           <div class="monitor-kpis" data-baseline-kpis></div>
-          <div class="monitor-filters"><label>设备名称 <input type="search" data-baseline-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-baseline-type><option value="">全部类型</option></select></label><label>核查结果 <select data-baseline-state><option value="">全部</option><option value="pass">全部合格</option><option value="fail">存在不合格</option><option value="pending">待核查</option></select></label><button type="button" class="button-secondary" data-baseline-reset>重置</button></div>
-          <div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">基线合规率</th><th scope="col">操作</th></tr></thead><tbody data-baseline-rows></tbody></table></div>
+          <div class="monitor-filters"><label>设备名称 <input type="search" data-baseline-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-baseline-type><option value="">全部类型</option></select></label><label>核查结果 <select data-baseline-state><option value="">全部</option><option value="pass">全部合格</option><option value="fail">存在不合格</option><option value="pending">待核查</option></select></label><label>排序方式 <select data-baseline-sort aria-label="基线资产排序方式"></select></label><button type="button" class="button-secondary" data-baseline-reset>重置</button></div>
+          <div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">核查结果</th><th scope="col">不合格项</th><th scope="col">基线合规率</th><th scope="col">操作</th></tr></thead><tbody data-baseline-rows></tbody></table></div>
           <nav class="baseline-pagination" aria-label="基线资产表格分页">
             <span data-baseline-total aria-live="polite"></span>
             <button type="button" data-baseline-prev aria-label="上一页" title="上一页">‹</button>
@@ -49,7 +50,7 @@
       </section>
 
       </section>
-      <div class="content-layer" data-baseline-detail hidden><div class="content-layer__backdrop" data-baseline-back></div><section class="content-dialog content-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="baseline-detail-title"><header class="content-dialog__header"><div><h3 id="baseline-detail-title">资产基线核查详情</h3><p data-baseline-position></p></div><button type="button" class="content-dialog__close" data-baseline-back aria-label="关闭基线核查详情">×</button></header><div class="content-dialog__body">
+      <div class="content-layer" data-baseline-detail hidden><div class="content-layer__backdrop" data-baseline-back></div><section class="content-dialog content-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="baseline-detail-title"><header class="content-dialog__header"><div><h3 id="baseline-detail-title">资产基线核查详情</h3><p data-baseline-position></p></div><button type="button" class="button-secondary" data-baseline-related>关联告警</button><button type="button" class="content-dialog__close" data-baseline-back aria-label="关闭基线核查详情">×</button></header><div class="content-dialog__body">
         <div class="baseline-detail-top">
           <article class="panel-card baseline-identity"><header class="monitor-card-head"><h3>资产信息</h3></header><div data-baseline-identity></div></article>
           <article class="panel-card baseline-result"><header class="monitor-card-head"><h3>基线核查结果</h3></header><div data-baseline-summary></div></article>
@@ -66,6 +67,10 @@
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../monitoring-demo.js"></script>
+  <script defer src="../../../shared/baseline-checks.js"></script>
+  <script defer src="../../../shared/attack-events.js"></script>
+  <script defer src="../../../shared/province-alerts-demo.js"></script>
+  <script defer src="../../../shared/alarm-ui.js"></script>
   <script defer src="baseline-security-monitoring.js"></script>
 </body>
 </html>

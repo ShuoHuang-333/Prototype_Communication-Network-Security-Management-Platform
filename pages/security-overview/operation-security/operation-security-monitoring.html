@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../monitoring-pages.css">
   <link rel="stylesheet" href="operation-security-monitoring.css">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../../styles/alarm-ui.css">
 </head>
 <body data-page-id="security-overview.operation-security">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
@@ -38,7 +39,7 @@
       <section class="operation-runtime-dialog" role="dialog" aria-modal="true" aria-labelledby="operation-runtime-title">
         <header class="operation-runtime-heading">
           <div><p data-operation-detail-context></p><h3 id="operation-runtime-title" tabindex="-1">资产运行态详情</h3></div>
-          <button type="button" class="operation-runtime-close" data-operation-close="button" aria-label="关闭资产运行态详情">×</button>
+          <div class="operation-runtime-header-actions"><button type="button" class="button-secondary" data-operation-related-alerts>关联告警</button><button type="button" class="operation-runtime-close" data-operation-close="button" aria-label="关闭资产运行态详情">×</button></div>
         </header>
         <div class="operation-runtime-overview" data-operation-detail-overview></div>
         <div class="operation-runtime-toolbar">
@@ -60,7 +61,12 @@
   <script defer src="../../../shared/navigation-shell.js"></script>
   <script defer src="../../../shared/content-layers.js"></script>
   <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../monitoring-demo.js"></script>
+  <script defer src="../../../shared/baseline-checks.js"></script>
+  <script defer src="../../../shared/attack-events.js"></script>
+  <script defer src="../../../shared/province-alerts-demo.js"></script>
+  <script defer src="../../../shared/alarm-ui.js"></script>
   <script defer src="operation-runtime-models.js"></script>
   <script defer src="operation-metric-catalog.js"></script>
   <script defer src="operation-runtime-preview.js"></script>

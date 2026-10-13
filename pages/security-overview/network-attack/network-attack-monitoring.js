@@ -11,17 +11,7 @@
   let detailReturnFocus = null;
 
   function makeEvents(currentSite) {
-    const assets = inventory.getSiteAssets(currentSite);
-    function asset(id) { return assets.find(function (item) { return item.templateId === id; }) || assets[0]; }
-    const boundary = currentSite.siteType === "control" ? asset("gateway-firewall") : asset("operations-firewall");
-    const target1 = asset("terminal-01");
-    const target2 = asset("gateway-switch-01");
-    const target3 = currentSite.siteType === "control" ? asset("operations-audit") : asset("operations-inspection");
-    return [
-      { id: currentSite.id + "-attack-01", title: "管理口短时多次登录失败", severity: "重要", status: "未确认", time: "2026-09-27 08:42:16", source: "来源 A", target: target1, boundary: boundary, reason: "短时间连续登录失败；是否为攻击还需核对运维计划和设备日志。", evidence: "5 分钟内记录 12 次登录失败", advice: "核对运维计划、登录日志与来源授权范围；确认异常后按流程限制管理访问。" },
-      { id: currentSite.id + "-attack-02", title: "网关管理端口探测行为", severity: "一般", status: "处理中", time: "2026-09-27 08:18:40", source: "来源 B", target: target2, boundary: boundary, reason: "多个管理端口出现连续连接尝试；需核对是否为授权测绘。", evidence: "10 分钟内访问 8 个管理端口", advice: "比对授权测绘任务及边界访问日志，再判断是否需要收敛访问策略。" },
-      { id: currentSite.id + "-attack-03", title: "非常规时段管理访问", severity: "告知", status: "处置完成", time: "2026-09-27 07:36:05", source: "来源 C", target: target3, boundary: boundary, reason: "管理访问发生于非常规时间；处置记录为已核对授权。", evidence: "非计划时段出现 1 次管理访问", advice: "保留核对记录，并持续关注同来源后续访问。" }
-    ];
+    return window.PlatformProvinceAlarms.list({ siteId: currentSite.id, categoryCode: "network_attack" }).map(alert => Object.assign({}, alert, alert.attackEvent, { status: alert.status }));
   }
 
   function tag(value) {
@@ -67,7 +57,7 @@
     const stage = item.status === "未确认" ? 0 : item.status === "处理中" ? 1 : 2;
     const labels = ["未确认", "处理中", "处置完成"];
     const steps = labels.map(function (label, index) { return '<span class="attack-flow__step ' + (index < stage ? 'is-done' : (index === stage ? 'is-current' : '')) + '">' + label + '</span>'; }).join("");
-    const action = stage === 2 ? '<span class="status-tag status-tag--success">流程已完成</span>' : '<button type="button" class="button-primary" data-attack-progress>' + (stage === 0 ? "确认事件" : "标记完成") + '</button>';
+    const action = stage === 2 ? '<span class="status-tag status-tag--success">流程已完成</span>' : '<button type="button" class="button-primary" data-attack-progress>' + (stage === 0 ? "确认告警" : "告警处置") + '</button>';
     document.querySelector("[data-attack-process]").innerHTML = '<div class="attack-flow">' + steps + '</div><div class="attack-process-action">' + action + '</div>';
   }
 
@@ -128,6 +118,10 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     const siteSelect = document.querySelector("[data-site-select]");
+    window.addEventListener('platform-alarms-changed', () => {
+      events = makeEvents(site); renderKpis(); renderRows();
+      if (activeId) { const item = activeEvent(); if (item) { renderSummary(item); renderProcess(item); renderSidebar(item); } }
+    });
     demo.renderSiteOptions(siteSelect, site.id); loadSite();
     siteSelect.addEventListener("change", function () { site = inventory.sites.find(function (item) { return item.id === siteSelect.value; }) || inventory.sites[0]; loadSite(); });
     document.querySelector("[data-attack-search]").addEventListener("input", renderRows);
@@ -141,7 +135,7 @@
       if (sidebarTab) { activeSidebarTab = sidebarTab.dataset.attackSidebarTab; renderSidebar(activeEvent()); return; }
       const tab = event.target.closest("[data-attack-tab]");
       if (tab) { activeTab = tab.dataset.attackTab; renderAnalysis(activeEvent()); return; }
-      if (event.target.closest("[data-attack-progress]")) { const item = activeEvent(); if (!item) return; item.status = item.status === "未确认" ? "处理中" : "处置完成"; renderKpis(); renderRows(); renderDetail(); }
+      if (event.target.closest("[data-attack-progress]")) { const item = activeEvent(); if (!item) return; const trigger = event.target.closest("[data-attack-progress]"); if (item.status === "未确认") window.PlatformAlarmUI.openConfirm(item.id, trigger); else window.PlatformAlarmUI.openDisposition(item.id, trigger); }
     });
     document.querySelector("[data-attack-detail]").addEventListener("keydown", function (event) {
       const tab = event.target.closest("[data-attack-sidebar-tab]");

@@ -12,7 +12,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'shared/navigation.config.js'
 const ready = config.window.PlatformNavigation.navigation.flatMap(group => group.children).filter(item => item.ready);
 let checks = 0;
 const check = (condition, message) => { checks++; assert.ok(condition, message); };
-const eq = (actual, expected, message) => { checks++; assert.deepEqual(actual, expected, message); };
+const eq = (actual, expected, message) => { checks++; if (actual?.nodeType || expected?.nodeType) assert.ok(actual === expected, message); else assert.deepEqual(actual, expected, message); };
 
 async function setup(item) {
   const url = 'https://offline-interactions.test/' + item.href + '?site=fuzhou';
@@ -113,7 +113,8 @@ for (const item of ready) {
       const popupClose = $('.content-layer button[data-content-dismiss]');
       popupClose.focus();
       win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
-      eq(win.document.activeElement, popupClose, 'alert modal owns keyboard focus above topology');
+      const popupLast = Array.from(popupClose.closest('[role=dialog]').querySelectorAll('button:not(:disabled),input,select,textarea')).at(-1);
+      eq(win.document.activeElement, popupLast, 'alert modal wraps keyboard focus within its available actions');
       esc(); eq(win.document.activeElement, alertTrigger, 'alert close restores right-side row focus');
       check(!$('[data-topology-detail-view]').hidden, 'closing alert does not leave drilldown');
       $('[data-topology-canvas]').dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 300 }));
@@ -192,7 +193,7 @@ for (const item of ready) {
       eq($('[data-attack-search]').value, '登录', 'attack search survives modal');
       eq($('[data-attack-rows]').innerHTML, list, 'attack list survives modal');
       const updated = click('[data-attack-open]').dataset.attackOpen;
-      click('[data-attack-progress]'); esc();
+      click('[data-attack-progress]'); click('[data-action-submit]'); esc();
       eq(win.document.activeElement.dataset.attackOpen, updated, 'status update restores focus to rerendered list row');
       check($('[data-attack-rows]').textContent.includes('处理中'), 'event status update remains reflected in original list');
     } else if (item.id === 'alarm-monitoring') {

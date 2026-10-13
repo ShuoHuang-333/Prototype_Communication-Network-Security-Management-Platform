@@ -5755,3 +5755,13 @@
 .page-network-architecture .topology-issue-path { position: absolute; width: 100%; height: 100%; fill: none; stroke: var(--color-error); stroke-width: 5; }
 .page-network-architecture .topology-issue-path path:first-child { stroke-dasharray: 10 6; }
 .page-network-architecture .topology-issue-path-label { position: absolute; top: 54%; left: 32%; padding: 8px 12px; color: var(--color-error); background: var(--color-surface); border: 1px solid currentColor; border-radius: var(--radius-sm); font-size: 14px; }
+
+.page-network-architecture .topology-alert-filter { display: flex; align-items: center; gap: 8px; padding: 10px 16px; color: var(--color-text-secondary); border-bottom: 1px solid var(--color-divider); font-size: 14px; }
+.page-network-architecture .topology-alert-filter select { min-width: 175px; height: 34px; padding: 0 8px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; }
+.page-network-architecture .context-alert-open { display: flex; width: 100%; flex-direction: column; gap: 7px; padding: 0; color: var(--color-text); background: transparent; border: 0; text-align: left; }
+.page-network-architecture .context-alert-status { color: var(--color-text-secondary); font-size: 12px; }
+.page-network-architecture .asset-alert-card .unified-alert-actions { justify-content: flex-end; margin-top: 8px; }
+.page-network-architecture .asset-portrait-content .unified-alarm-table-wrap, .page-network-architecture .space-portrait-content .unified-alarm-table-wrap { max-height: 430px; }
+.page-network-architecture .topology-alert-pagination { flex-wrap: wrap; gap: 6px; padding: 8px; font-size: 12px; }
+.page-network-architecture .topology-alert-pagination input { width: 46px; }
+.page-network-architecture .topology-alert-pagination select { max-width: 95px; }
