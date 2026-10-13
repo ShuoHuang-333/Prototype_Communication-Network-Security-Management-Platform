@@ -268,3 +268,20 @@
 .baseline-monitor-page .content-dialog .baseline-items-card { height: 492px; grid-template-rows: 66px minmax(0, 1fr) 52px; }
 .attack-detail .attack-detail-top { grid-template-columns: 290px 330px minmax(0, 1fr) 310px; }
 .attack-detail .attack-detail-bottom { height: 520px; }
+
+/* Each baseline result view owns its heading, metrics, filters and table. */
+.baseline-monitor-page .baseline-list-card, .baseline-monitor-page [data-vulnerability-list] .monitor-list-card { height: 766px; grid-template-rows: 66px 110px 58px minmax(0, 1fr) 56px; }
+.baseline-monitor-page .baseline-results .monitor-list-card > .monitor-kpis { height: 110px; margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--color-divider); }
+
+.province-alarm-page .alarm-table th:last-child, .province-alarm-page .alarm-table td:last-child { width: 160px; }
+.province-alarm-page .alarm-row-actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.province-alarm-page .alarm-row-actions button { display: grid; width: 32px; height: 32px; padding: 5px; place-items: center; color: var(--color-primary); background: var(--color-surface); border: 1px solid currentColor; border-radius: var(--radius-sm); }
+.province-alarm-page .alarm-row-actions svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.province-alarm-page .alarm-row-actions button:disabled { color: var(--color-text-disabled); border-color: var(--color-border); background: var(--color-surface-subtle); cursor: default; }
+.province-alarm-page .alarm-row-actions button:not(:disabled):hover { color: var(--color-primary-hover); background: var(--color-surface-subtle); }
+.province-alarm-page .alarm-action-form { display: grid; gap: 16px; }
+.province-alarm-page .alarm-action-form > label { display: grid; gap: 8px; font-size: 14px; }
+.province-alarm-page .alarm-action-form textarea { width: 100%; padding: 10px; color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; resize: vertical; }
+.province-alarm-page .alarm-action-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.province-alarm-page .alarm-action-footer button { min-height: 36px; padding: 0 16px; }
+.province-alarm-page .alarm-action-error { color: var(--color-error); font-size: 14px; }

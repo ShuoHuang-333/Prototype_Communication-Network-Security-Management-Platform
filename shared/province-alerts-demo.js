@@ -4,6 +4,42 @@
   const inventory = window.PlatformSiteInventory;
   if (!inventory) throw new Error("区域资产清单未加载");
   const severityCodes = Object.freeze({ "紧急": "urgent", "重要": "important", "一般": "general", "告知": "notice" });
+  const actionStorageKey = "communication-security-alarm-actions-v1";
+  let actionState = {};
+  function savedActions() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(actionStorageKey) || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) actionState = saved;
+    } catch (_) { /* Retain current-session actions when browser storage is unavailable. */ }
+    return actionState;
+  }
+  function syncAction(alert) {
+    const saved = savedActions()[alert.id];
+    if (saved && ['未确认', '处理中', '处置完成'].includes(saved.status)) {
+      alert.status = saved.status;
+      alert.disposition = typeof saved.disposition === 'string' ? saved.disposition : '';
+      alert.confirmedAt = saved.confirmedAt || '';
+      alert.disposedAt = saved.disposedAt || '';
+    }
+    return alert;
+  }
+  function updateStatus(alert, status, note) {
+    syncAction(alert);
+    const confirming = alert.status === '未确认' && status === '处理中';
+    const disposing = alert.status === '处理中' && ['处理中', '处置完成'].includes(status) && String(note || '').trim();
+    if (!confirming && !disposing) return false;
+    const now = new Date().toISOString();
+    const patch = {
+      status,
+      disposition: confirming ? '' : String(note).trim(),
+      confirmedAt: alert.confirmedAt || (confirming ? now : ''),
+      disposedAt: status === '处置完成' ? now : ''
+    };
+    actionState[alert.id] = patch;
+    Object.assign(alert, patch);
+    try { window.localStorage.setItem(actionStorageKey, JSON.stringify(actionState)); } catch (_) { /* Current-session state remains usable. */ }
+    return true;
+  }
 
   function createSampleAlerts(site, siteIndex) {
     const siteLabel = inventory.getSiteLabel(site);
@@ -111,7 +147,7 @@
     ];
 
     return commonAlerts.concat(locationAlerts).map(function (alert, alertIndex) {
-      return Object.assign({}, alert, {
+      return syncAction(Object.assign({}, alert, {
         id: "ALM-" + site.id.toUpperCase() + "-" + String(alertIndex + 1).padStart(3, "0"),
         siteId: site.id,
         siteLabel: siteLabel,
@@ -119,9 +155,9 @@
         occurredAt: "2026-09-16 09:" + String(Number(minute) + alertIndex).padStart(2, "0") + ":00",
         severityCode: severityCodes[alert.severity],
         source: "安全监测平台"
-      });
+      }));
     });
   }
 
-  window.PlatformProvinceAlarms = Object.freeze({ createForSite: createSampleAlerts, severityCodes: severityCodes });
+  window.PlatformProvinceAlarms = Object.freeze({ createForSite: createSampleAlerts, severityCodes: severityCodes, updateStatus, syncAction });
 }());

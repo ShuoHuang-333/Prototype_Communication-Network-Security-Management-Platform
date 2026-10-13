@@ -88,6 +88,7 @@
         {
           id: "ISSUE-001",
           domain: "service",
+          focus: { kind: "missing-device", domains: ["service"], label: "日志审计服务器", rect: [376, 368, 160, 98] },
           title: "缺乏日志审计服务器",
           description: "网管服务器域未识别到日志审计服务器，无法形成完整操作留痕。"
         }
@@ -145,6 +146,7 @@
         {
           id: "ISSUE-002",
           domain: "operations",
+          focus: { kind: "path", domains: ["operations", "gateway"] },
           title: "运维访问路径绕过堡垒机",
           description: "发现运维终端绕过堡垒机访问网关网元的路径，访问链路不符合受控要求。"
         }
@@ -162,6 +164,7 @@
         {
           id: "ISSUE-003",
           domain: "gateway",
+          focus: { kind: "missing-device", domains: ["gateway"], label: "纵向加密装置", rect: [889, 783, 190, 102] },
           title: "网管网边界纵密设备缺失",
           description: "网关网元域至传输网管网边界仅检测到 1 台纵向加密认证装置，另一侧位置缺失。"
         }
@@ -205,7 +208,10 @@
 
   function getSiteAssets(site) {
     const templates = site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES;
-    return templates.map(function (template) {
+    return templates.filter(function (template) {
+      if (template.type !== "纵向加密装置") return true;
+      return Number(template.id.split("-").pop()) <= site.encryption;
+    }).map(function (template) {
       return {
         id: site.id + "-asset-" + template.id,
         templateId: template.id,

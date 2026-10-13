@@ -47,6 +47,37 @@ for (const item of ready) {
     if (item.id === 'network-architecture') {
       check(!$('.page-heading'), 'annotation 1 removes duplicated architecture heading');
       check($('[data-overview-resource-stats]').parentElement.matches('main'), 'annotation 2 puts totals above workspace');
+      check(!$('.architecture-legend'), 'architecture legend is removed');
+      eq($('[data-overview-resource-value="network"]').textContent, '108', 'network statistics include listed switches, routers and 20 backbone routers');
+      eq($('[data-overview-resource-value="security"]').textContent, '37', 'general defenses exclude collection devices and dedicated encryption');
+      eq($('[data-overview-resource-value="encryption"]').textContent, '21', 'dedicated statistics exclude missing encryption slot');
+      eq($('[data-overview-resource-value="gateways"]').textContent, '60', 'gateway role statistics resolve region-prefixed asset names');
+      const quanzhou = win.PlatformSiteInventory.sites.find(site => site.id === 'quanzhou');
+      eq(win.PlatformSiteInventory.getSiteAssets(quanzhou).filter(asset => asset.type === '纵向加密装置').length, 1, 'missing expected device is not counted as an asset');
+      const normalStatus = $('[data-site-issues="ningde-city"]');
+      check(normalStatus.disabled, 'normal compliance status is disabled');
+      normalStatus.click();
+      check($('[data-topology-detail-view]').hidden, 'normal status does not open topology');
+      const issueStatus = click('[data-site-issues="ningde"]');
+      check($('[data-site-issues-modal]').textContent.includes('缺乏日志审计服务器'), 'site status opens issue details');
+      esc(); eq(win.document.activeElement, issueStatus, 'issue popup restores status focus');
+      for (const [id, kind, label] of [['ISSUE-001', 'missing', '日志审计服务器'], ['ISSUE-002', 'path', '绕过堡垒机'], ['ISSUE-003', 'missing', '纵向加密装置']]) {
+        click('[data-overview-issue-list] [data-issue-id="' + id + '"]');
+        eq($('[data-topology-issue-layer]').dataset.issueId, id, 'navigation retains exact issue identity');
+        check(!$('[data-topology-issue-focus]').hidden, 'issue navigation shows a persistent context');
+        check($('[data-topology-issue-layer]').textContent.includes(label), 'issue has a visible target explanation');
+        check(!!$(kind === 'path' ? '.topology-issue-path' : '.topology-missing-object'), 'issue has the appropriate highlight geometry');
+        check(!!$('.topology-domain.is-issue-focused'), 'affected domain is highlighted');
+        click('[data-clear-issue-focus]');
+        check($('[data-topology-issue-layer]').hidden, 'clear action removes target overlay');
+        click('[data-back-overview]');
+      }
+      click('[data-site-issues="ningde"]');
+      click('[data-site-issues-modal] [data-issue-id="ISSUE-001"]');
+      check(!$('[data-topology-detail-view]').hidden && !$('[data-topology-issue-layer]').hidden, 'site issue modal also locates topology target');
+      change('[data-topology-site-select]', 'fuzhou');
+      check($('[data-topology-issue-layer]').hidden, 'changing location clears prior issue focus');
+      click('[data-back-overview]');
       const totals = $('[data-overview-resource-stats]').textContent;
       click('[data-architecture-zoom-in]');
       const architectureTransform = $('[data-architecture-canvas]').style.transform;
@@ -104,6 +135,8 @@ for (const item of ready) {
       eq($('[data-architecture-viewport]').scrollTop, 113, 'return retains architecture scroll');
       eq(win.document.activeElement, city, 'return restores city focus');
     } else if (item.id === 'baseline-security') {
+      check($('[data-baseline-kpis]').closest('.baseline-list-card'), 'baseline metrics are inside the switching result panel');
+      check($('[data-vulnerability-kpis]').closest('[data-vulnerability-list] .monitor-list-card'), 'vulnerability metrics are inside their result panel');
       check($('[data-run-baseline]').closest('.monitor-task-toolbar'), 'annotation 4 places actions alongside progress');
       check($('[data-show-baseline-view]').closest('.baseline-list-card .monitor-card-head'), 'annotation 5 places result tabs in the table heading');
       eq($$('[data-baseline-rows] tr').length, 20, 'baseline defaults to 20 rows');
@@ -164,6 +197,35 @@ for (const item of ready) {
       check($('[data-attack-rows]').textContent.includes('处理中'), 'event status update remains reflected in original list');
     } else if (item.id === 'alarm-monitoring') {
       eq($$('[data-alarm-rows] tr').length, 20, 'alarms default to 20 rows');
+      const pendingConfirm = $('[data-alarm-confirm]:not(:disabled)');
+      const alertId = pendingConfirm.dataset.alarmConfirm;
+      const alertRow = pendingConfirm.closest('tr');
+      eq(Array.from(alertRow.querySelector('.alarm-row-actions').children).map(button => button.getAttribute('aria-label')), ['告警确认', '告警处置', '查看告警详情'], 'alarm icons follow confirm/dispose/detail order');
+      check(alertRow.querySelector('[data-alarm-dispose]').disabled, 'unconfirmed alarm cannot be disposed');
+      alertRow.querySelector('[data-alarm-dispose]').click();
+      check(!$('[data-alarm-action]'), 'disabled disposal does not open a workflow');
+      click(pendingConfirm); click('[data-action-cancel]');
+      eq(win.document.activeElement, pendingConfirm, 'cancel confirmation restores the original row');
+      click(pendingConfirm); click('[data-action-submit]');
+      const confirmedRow = $('[data-alarm-id="' + alertId + '"]');
+      check(confirmedRow.textContent.includes('处理中'), 'confirmed alarm enters processing');
+      check(confirmedRow.querySelector('[data-alarm-confirm]').disabled && !confirmedRow.querySelector('[data-alarm-dispose]').disabled, 'confirmation unlocks disposal exactly once');
+      click(confirmedRow.querySelector('[data-alarm-dispose]'));
+      const form = $('[data-alarm-action="dispose"] form');
+      form.elements.note.value = '   ';
+      form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+      check(!!$('[data-alarm-action="dispose"]'), 'disposal rejects blank notes');
+      form.elements.note.value = '核查完成，已落实处理措施。';
+      form.elements.status.value = '处置完成';
+      form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+      const completedRow = $('[data-alarm-id="' + alertId + '"]');
+      check(completedRow.textContent.includes('处置完成') && completedRow.querySelector('[data-alarm-dispose]').disabled, 'completed alarm cannot be disposed again');
+      const savedAlert = win.PlatformSiteInventory.sites.flatMap((site, index) => win.PlatformProvinceAlarms.createForSite(site, index)).find(alert => alert.id === alertId);
+      eq(savedAlert.status, '处置完成', 'recreating records retains saved workflow state by alarm ID');
+      check(!win.PlatformProvinceAlarms.updateStatus(savedAlert, '处理中', '重复处置'), 'completed workflow cannot return to processing');
+      click(completedRow.querySelector('[data-alarm-open]'));
+      check($('[data-alarm-detail]').textContent.includes('核查完成，已落实处理措施。'), 'details retain disposition record');
+      esc();
       const order = Array.from($('[data-alarm-pagination]').children).map(node => node.tagName);
       eq(order, ['SPAN', 'BUTTON', 'SPAN', 'BUTTON', 'SELECT', 'LABEL'], 'alarms follow required pager order');
       click('[data-alarm-page="next"]');

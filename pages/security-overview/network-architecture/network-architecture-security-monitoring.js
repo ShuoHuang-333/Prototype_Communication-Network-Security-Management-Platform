@@ -56,7 +56,7 @@
 
   /*
    * 省级传输网管网承载层独立于各地市安全域。坐标以 1672 × 941 逻辑画布维护，
-   * 不参与顶部资产和不合规统计。
+   * 参与顶部网络设备统计，不生成站点架构不合规项。
    */
   const BACKBONE_ROUTER_TEMPLATES = [
     { id: "core-a", role: "核心", plane: "CORE-A", name: "省级核心路由器 A", type: "省级核心路由器", rect: [548, 54, 180, 104] },
@@ -99,9 +99,9 @@
     { key: "servers", label: "网管服务器" },
     { key: "terminals", label: "网管终端" },
     { key: "gateways", label: "网关网元" },
-    { key: "switches", label: "交换机" },
-    { key: "security", label: "安全设备" },
-    { key: "encryption", label: "纵向加密装置" }
+    { key: "network", label: "网络设备", description: "交换机、路由器，包含传输网管网路由器；网关网元按角色统计，与本项可能重叠" },
+    { key: "security", label: "通用安全设备", description: "防火墙、IDS、IPS、堡垒机等通用安全防护设备，不含纵向加密和横向隔离装置" },
+    { key: "encryption", label: "专用安防设备", description: "纵向加密、横向隔离等专用安全防护设备" }
   ];
 
   const domainMeta = {
@@ -848,7 +848,7 @@
 
   function createDomainButton(site, domainKey) {
     const domain = domainMeta[domainKey];
-    const count = site.resources[domain.resourceKey] || 0;
+    const count = window.PlatformSiteInventory.getSiteAssets(site).filter(asset => asset.domain === domainKey).length;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "site-domain-button site-domain-button--" + domainKey;
@@ -890,7 +890,8 @@
     const header = document.createElement("header");
     header.className = "site-card__header";
     const statusText = status === "normal" ? "未发现不合规" : site.issues.length + " 项不合规";
-    const serviceNote = '<span class="site-status">' + statusText + '</span>';
+    const serviceNote = '<button type="button" class="site-status" data-site-issues="' + escapeHtml(site.id) + '"' +
+      (site.issues.length ? ' aria-label="查看' + escapeHtml(getSiteLabel(site)) + '的' + site.issues.length + '项不合规详情"' : ' disabled') + '>' + statusText + '</button>';
     header.innerHTML =
       '<div class="site-card__identity">' +
         '<span class="site-card__role">' + escapeHtml(site.role) + '</span>' +
@@ -1024,15 +1025,18 @@
   function renderOverviewResourceStats() {
     const stats = document.querySelector("[data-overview-resource-stats]");
     if (!stats) return;
-    const totals = sites.reduce(function (result, site) {
-      RESOURCE_STAT_META.forEach(function (item) {
-        const value = item.key === "encryption" ? site.encryption : (site.resources[item.key] || 0);
-        result[item.key] = (result[item.key] || 0) + value;
-      });
-      return result;
-    }, {});
+    const assets = sites.flatMap(site => window.PlatformSiteInventory.getSiteAssets(site)).concat(getBackboneAssets());
+    const count = predicate => assets.filter(predicate).length;
+    const totals = {
+      servers: count(asset => /服务器/.test(asset.type)),
+      terminals: count(asset => /终端/.test(asset.type)),
+      gateways: count(asset => asset.type === '网关网元' || /(?:^| · )网关网元\s/.test(asset.name)),
+      network: count(asset => /交换机|路由器/.test(asset.type)),
+      security: count(asset => /防火墙|入侵检测|入侵防御|安全防护|运维审计|日志审计|堡垒机|IDS|IPS/.test(asset.type)),
+      encryption: count(asset => /纵向加密|横向隔离|正向隔离|反向隔离/.test(asset.type))
+    };
     stats.innerHTML = RESOURCE_STAT_META.map(function (item) {
-      return '<span class="overview-resource-stat" data-resource-stat="' + item.key + '">' +
+      return '<span class="overview-resource-stat" data-resource-stat="' + item.key + '"' + (item.description ? ' title="' + escapeHtml(item.description) + '"' : '') + '>' +
         '<span class="overview-resource-stat__label">' + escapeHtml(item.label) + '</span>' +
         '<strong class="overview-resource-stat__value" data-overview-resource-value="' + item.key + '">' + totals[item.key] + '</strong>' +
         '<span>台</span>' +
@@ -1054,6 +1058,7 @@
     button.className = "issue-card";
     button.dataset.issueSiteId = site.id;
     button.dataset.issueDomain = issue.domain;
+    button.dataset.issueId = issue.id;
     button.innerHTML =
       '<span class="issue-card__meta">' +
         '<span class="issue-card__location">' + escapeHtml(getSiteLabel(site)) + ' · ' + escapeHtml(domainMeta[issue.domain].label) + '</span>' +
@@ -1079,12 +1084,63 @@
     });
   }
 
+  function openSiteIssues(siteId, trigger) {
+    const site = sites.find(item => item.id === siteId);
+    if (!site || !site.issues.length) return;
+    const html = '<div class="site-issue-details">' + site.issues.map(issue =>
+      '<article><span>' + escapeHtml(getSiteLabel(site) + ' · ' + getDomainLabel(issue.domain)) + '</span>' +
+      '<h4>' + escapeHtml(issue.title) + '</h4><p>' + escapeHtml(issue.description) + '</p>' +
+      '<button type="button" class="button-secondary" data-issue-site-id="' + escapeHtml(site.id) + '" data-issue-domain="' + escapeHtml(issue.domain) + '" data-issue-id="' + escapeHtml(issue.id) + '">定位问题拓扑 →</button></article>'
+    ).join('') + '</div>';
+    const modal = window.PlatformContentLayers.showDetail(getSiteLabel(site) + ' · 不合规详情', html, trigger);
+    modal.dataset.siteIssuesModal = site.id;
+    modal.issueReturnTarget = trigger;
+  }
+
+  function clearIssueFocus() {
+    document.querySelector('[data-topology-issue-focus]').hidden = true;
+    const layer = document.querySelector('[data-topology-issue-layer]');
+    layer.innerHTML = '';
+    layer.hidden = true;
+    document.querySelectorAll('.is-issue-focused').forEach(node => node.classList.remove('is-issue-focused'));
+  }
+
+  function focusTopologyIssue(issueId) {
+    const issue = activeSite.issues.find(item => item.id === issueId);
+    if (activeTopologyMode !== 'site' || !issue) return;
+    clearIssueFocus();
+    updateDomainSelection(issue.domain, false);
+    const focus = issue.focus || { kind: 'domain', domains: [issue.domain] };
+    (focus.domains || [issue.domain]).forEach(key => {
+      const domain = document.querySelector('[data-topology-domain="' + key + '"]');
+      if (domain) domain.classList.add('is-issue-focused');
+    });
+    const banner = document.querySelector('[data-topology-issue-focus]');
+    banner.hidden = false;
+    banner.dataset.issueId = issue.id;
+    banner.querySelector('[data-focused-issue-title]').textContent = issue.title;
+    banner.querySelector('[data-focused-issue-description]').textContent = issue.description;
+    const layer = document.querySelector('[data-topology-issue-layer]');
+    layer.hidden = false;
+    layer.dataset.issueId = issue.id;
+    const rect = focus.rect;
+    if (focus.kind === 'missing-device' && rect) {
+      layer.innerHTML = '<div class="topology-missing-object" style="left:' + toPercent(rect[0], TOPOLOGY_IMAGE_WIDTH) + ';top:' + toPercent(rect[1], TOPOLOGY_IMAGE_HEIGHT) + ';width:' + toPercent(rect[2], TOPOLOGY_IMAGE_WIDTH) + ';height:' + toPercent(rect[3], TOPOLOGY_IMAGE_HEIGHT) + '"><span aria-hidden="true">!</span><strong>缺失：' + escapeHtml(focus.label) + '</strong></div>';
+    } else if (focus.kind === 'path') {
+      layer.innerHTML = '<svg class="topology-issue-path" viewBox="0 0 1672 941" aria-label="运维终端域至网关网元域的违规访问关系"><path d="M 790 290 H 840 V 350 H 886"/><path d="M 870 338 L 886 350 L 870 362"/></svg><span class="topology-issue-path-label">违规路径：运维终端 → 网关网元 · 绕过堡垒机</span>';
+    }
+    resetTopologyTransform();
+    banner.querySelector('[data-clear-issue-focus]').focus({ preventScroll: true });
+  }
+
   function getDomainKeys(site) {
     return site.hasServiceDomain ? ["service", "operations", "gateway"] : ["operations", "gateway"];
   }
 
   function getAssetTemplates(site) {
-    return site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES;
+    const templates = site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES;
+    const ids = new Set(window.PlatformSiteInventory.getSiteAssets(site).map(asset => asset.templateId));
+    return templates.filter(template => ids.has(template.id));
   }
 
   function getAssetStatus(site, template, index) {
@@ -1701,6 +1757,7 @@
     if (!list || !count) return;
 
     const alerts = Array.isArray(topology.alerts) ? topology.alerts : [];
+    alerts.forEach(window.PlatformProvinceAlarms.syncAction);
     const section = list.closest(".detail-issue-section");
     if (section) section.classList.toggle("has-alerts", alerts.length > 0);
     count.textContent = alerts.length;
@@ -1847,6 +1904,7 @@
   }
 
   function renderTopology(topology) {
+    clearIssueFocus();
     const canvas = document.querySelector("[data-topology-canvas]");
     const generatedImage = document.querySelector("[data-generated-topology-art]");
     const domainLayer = document.querySelector("[data-topology-domain-layer]");
@@ -2199,7 +2257,7 @@
     const topology = getActiveTopology();
     const prefix = topology.id + "-asset-";
     const templateId = device.id.indexOf(prefix) === 0 ? device.id.slice(prefix.length) : "";
-    return (topology.alerts || []).filter(function (alert) {
+    return (topology.alerts || []).map(window.PlatformProvinceAlarms.syncAction).filter(function (alert) {
       return alert.assetTemplateId === templateId;
     });
   }
@@ -2651,8 +2709,7 @@
       closePortraitAlertConfirm(false);
       return;
     }
-    if (batch.length) batch.forEach(function (item) { item.status = "处理中"; });
-    else alert.status = "处理中";
+    (batch.length ? batch : [alert]).forEach(item => window.PlatformProvinceAlarms.updateStatus(item, '处理中'));
     closePortraitAlertConfirm(false);
     const topology = getActiveTopology();
     const device = deviceRegistry.get(assetPortraitDeviceId);
@@ -3463,17 +3520,35 @@
         return;
       }
 
+      const siteIssues = event.target.closest('[data-site-issues]');
+      if (siteIssues) {
+        if (!siteIssues.disabled) openSiteIssues(siteIssues.dataset.siteIssues, siteIssues);
+        return;
+      }
+      if (event.target.closest('[data-clear-issue-focus]')) {
+        clearIssueFocus();
+        document.querySelector('[data-detail-context-title]').focus({ preventScroll: true });
+        return;
+      }
       const issueCard = event.target.closest("[data-issue-site-id][data-issue-domain]");
       if (issueCard) {
+        let trigger = issueCard;
+        const issueModal = issueCard.closest('[data-site-issues-modal]');
+        if (issueModal) {
+          trigger = issueModal.issueReturnTarget;
+          window.PlatformContentLayers.close(issueModal);
+          issueModal.remove();
+        }
         if (!document.querySelector("[data-topology-detail-view]").hidden) {
           if (activeSite.id !== issueCard.dataset.issueSiteId) {
-            openDetail(issueCard.dataset.issueSiteId, issueCard.dataset.issueDomain, issueCard);
+            openDetail(issueCard.dataset.issueSiteId, issueCard.dataset.issueDomain, trigger);
           } else {
             updateDomainSelection(issueCard.dataset.issueDomain, false);
           }
         } else {
-          openDetail(issueCard.dataset.issueSiteId, issueCard.dataset.issueDomain, issueCard);
+          openDetail(issueCard.dataset.issueSiteId, issueCard.dataset.issueDomain, trigger);
         }
+        focusTopologyIssue(issueCard.dataset.issueId);
         return;
       }
 

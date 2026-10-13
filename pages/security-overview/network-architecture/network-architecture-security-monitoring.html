@@ -60,13 +60,6 @@
 
                       <div class="city-card-grid" data-city-card-grid aria-label="福建省九个地市公司区域"></div>
 
-                      <footer class="architecture-legend" aria-label="图例和操作说明">
-                        <span><i class="legend-swatch legend-swatch--service" aria-hidden="true"></i>网管服务器域仅存在于主备调</span>
-                        <span><i class="legend-swatch legend-swatch--operations" aria-hidden="true"></i>网管终端域</span>
-                        <span><i class="legend-swatch legend-swatch--gateway" aria-hidden="true"></i>网关网元域</span>
-                        <span><i class="legend-swatch legend-swatch--boundary" aria-hidden="true"></i>纵密安全边界</span>
-                        <span class="architecture-legend__hint">拖拽或滚动查看 · Ctrl + 滚轮缩放 · 点击区域下钻</span>
-                      </footer>
                     </div>
                   </div>
                 </div>
@@ -106,6 +99,7 @@
               </div>
             </div>
 
+                <div class="topology-issue-focus" data-topology-issue-focus role="status" hidden><div><strong data-focused-issue-title></strong><span data-focused-issue-description></span></div><button type="button" data-clear-issue-focus>清除定位</button></div>
                 <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="实际网络拓扑，可按住 Ctrl 滚轮缩放并拖拽移动">
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
@@ -113,6 +107,7 @@
                         <div class="backbone-topology-layer" data-backbone-topology-layer aria-label="省级核心与地市 PE 路由器逻辑承载拓扑" hidden></div>
                         <div class="topology-domain-layer" data-topology-domain-layer></div>
                         <div class="topology-asset-layer" data-topology-asset-layer aria-label="拓扑资产图标"></div>
+                        <div class="topology-issue-layer" data-topology-issue-layer aria-label="当前问题定位标记" hidden></div>
                         <div class="topology-encryption-lane" data-topology-encryption-lane></div>
                     </div>
                   </div>
