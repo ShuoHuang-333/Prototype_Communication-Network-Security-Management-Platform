@@ -54,7 +54,7 @@
           label: "运维管理安全监测",
           icon: "▧",
           href: "pages/security-overview/operation-management-security/operation-management-security-monitoring.html",
-          ready: false
+          ready: true
         },
         {
           id: "network-attack",
@@ -101,7 +101,7 @@
           label: "运维管理异常分析",
           icon: "△",
           href: "pages/situation-analysis/operation-management-anomaly/operation-management-anomaly-analysis.html",
-          ready: false
+          ready: true
         },
         {
           id: "network-attack-trend",
