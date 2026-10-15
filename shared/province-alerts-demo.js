@@ -1,4 +1,4 @@
-/* Shared front-end alarm records. Detection and production integrations are described in docs/告警归属与基线排序开发说明.md. */
+/* Shared front-end alarm records. Detection and production integrations are described in docs/告警与基线监测/告警归属与基线排序开发说明.md. */
 (function () {
   'use strict';
   const inventory = window.PlatformSiteInventory;

@@ -13,52 +13,78 @@
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
     <header id="app-header"></header>
     <main class="page-content monitor-page baseline-monitor-page" aria-label="基线安全监测">
-      <header class="monitor-heading">
-        <div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>基线安全监测</nav><h2>基线安全监测</h2></div>
-        <label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label>
-      </header>
-      <div class="monitor-task-toolbar">
-        <div class="monitor-task-status" role="group" aria-label="区域扫描任务进度" data-batch-status></div>
-        <div class="monitor-heading__actions"><button type="button" class="button-primary" data-run-baseline>基线核查</button><button type="button" class="button-secondary" data-run-vulnerability>漏洞扫描</button></div>
-      </div>
-      <section class="monitor-confirm-popover" data-scan-confirm role="dialog" aria-modal="false" aria-labelledby="scan-confirm-title" aria-describedby="scan-confirm-message" hidden>
-        <h3 id="scan-confirm-title" data-scan-confirm-title>确认扫描范围</h3>
-        <p id="scan-confirm-message" data-scan-confirm-message></p>
-        <div class="monitor-confirm-popover__actions"><button type="button" class="button-secondary" data-scan-confirm-cancel>否</button><button type="button" class="button-primary" data-scan-confirm-submit>是</button></div>
+      <header class="baseline-page-context"><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>基线安全监测</nav></header>
+
+      <section class="panel-card baseline-schedule" aria-labelledby="baseline-schedule-title">
+        <div class="baseline-schedule__title"><h2 id="baseline-schedule-title">核查周期</h2></div>
+        <form class="baseline-schedule__form" data-schedule-form>
+          <label>基线核查 <select data-schedule-select="baseline"><option value="3">每 3 天</option><option value="7">每 7 天</option><option value="15">每 15 天</option><option value="30">每 30 天</option><option value="custom">自定义</option></select><input type="number" min="1" max="365" step="1" data-schedule-custom="baseline" aria-label="基线核查自定义天数" hidden><span data-schedule-custom-unit="baseline" hidden>天</span></label>
+          <label>漏洞扫描 <select data-schedule-select="vulnerability"><option value="3">每 3 天</option><option value="7">每 7 天</option><option value="15">每 15 天</option><option value="30">每 30 天</option><option value="custom">自定义</option></select><input type="number" min="1" max="365" step="1" data-schedule-custom="vulnerability" aria-label="漏洞扫描自定义天数" hidden><span data-schedule-custom-unit="vulnerability" hidden>天</span></label>
+          <button type="submit" class="button-primary">保存计划</button><span class="baseline-schedule__status" data-schedule-status aria-live="polite"></span>
+        </form>
       </section>
 
-      <section class="baseline-results" aria-label="区域核查结果">
-      <section data-baseline-list aria-label="当前区域资产基线合规情况">
-        <section class="panel-card monitor-list-card baseline-list-card" aria-labelledby="baseline-list-title">
-          <header class="monitor-card-head"><div><h3 id="baseline-list-title">当前区域资产基线合规情况</h3><p>合规率 = 合格项 ÷ 已核查的适用项；待核查项不计入分母。</p></div><div class="baseline-table-actions"><div class="monitor-task-views" role="group" aria-label="结果视图切换"><button type="button" data-show-baseline-view aria-pressed="true">基线资产</button><button type="button" data-show-vulnerability-view aria-pressed="false">漏洞结果</button></div><span class="monitor-result-count" data-baseline-count></span></div></header>
-          <div class="monitor-kpis" data-baseline-kpis></div>
-          <div class="monitor-filters"><label>设备名称 <input type="search" data-baseline-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-baseline-type><option value="">全部类型</option></select></label><label>核查结果 <select data-baseline-state><option value="">全部</option><option value="pass">全部合格</option><option value="fail">存在不合格</option><option value="pending">待核查</option></select></label><label>排序方式 <select data-baseline-sort aria-label="基线资产排序方式"></select></label><button type="button" class="button-secondary" data-baseline-reset>重置</button></div>
-          <div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">核查结果</th><th scope="col">不合格项</th><th scope="col">基线合规率</th><th scope="col">操作</th></tr></thead><tbody data-baseline-rows></tbody></table></div>
-          <nav class="baseline-pagination" aria-label="基线资产表格分页">
-            <span data-baseline-total aria-live="polite"></span>
-            <button type="button" data-baseline-prev aria-label="上一页" title="上一页">‹</button>
-            <span class="baseline-pagination__current" data-baseline-page aria-current="page"></span>
-            <button type="button" data-baseline-next aria-label="下一页" title="下一页">›</button>
-            <select data-baseline-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select>
-            <label>跳至 <input type="number" data-baseline-jump aria-label="跳至页码" min="1" step="1" value="1"> 页</label>
-          </nav>
+      <section class="baseline-overview" aria-labelledby="baseline-overview-title">
+        <h2 class="baseline-overview__heading" id="baseline-overview-title">全省核查情况 <span>主备调及九个地市节点</span></h2>
+        <div class="baseline-overview__grid">
+          <article class="panel-card baseline-overview-card baseline-overview-card--compliance" aria-labelledby="compliance-title">
+            <header><h3 id="compliance-title">全省基线合规率</h3><span data-overview-checked>—</span></header>
+            <div class="baseline-compliance-chart"><div class="baseline-donut" data-compliance-donut role="img" aria-label="全省基线合规率"></div><div class="baseline-compliance-chart__legend" data-compliance-legend></div></div>
+            <div class="baseline-coverage"><div><span>核查覆盖率</span><strong data-coverage-label>—</strong></div><div class="baseline-coverage__track"><span data-coverage-bar></span></div></div>
+          </article>
+          <article class="panel-card baseline-overview-card baseline-overview-card--assets" aria-labelledby="asset-distribution-title">
+            <header><h3 id="asset-distribution-title">资产核查分布</h3><span data-overview-asset-total>—</span></header>
+            <div class="baseline-asset-stacked" data-asset-stacked role="img" aria-label="资产核查分布"></div>
+            <div class="baseline-asset-legend" data-asset-legend></div>
+          </article>
+          <article class="panel-card baseline-overview-card baseline-overview-card--nodes" aria-labelledby="node-compliance-title">
+            <header><h3 id="node-compliance-title">节点合规率对比</h3><span>低→高</span></header>
+            <div class="baseline-node-chart" data-node-chart></div>
+          </article>
+        </div>
+      </section>
+
+      <nav class="baseline-view-tabs" aria-label="基线安全监测内容" role="tablist">
+        <button id="baseline-tab-baseline" type="button" role="tab" aria-controls="baseline-panel-baseline" aria-selected="true" data-baseline-view="baseline">核查结果</button>
+        <button id="baseline-tab-vulnerability" type="button" role="tab" aria-controls="baseline-panel-vulnerability" aria-selected="false" tabindex="-1" data-baseline-view="vulnerability">漏洞结果</button>
+        <button id="baseline-tab-rules" type="button" role="tab" aria-controls="baseline-panel-rules" aria-selected="false" tabindex="-1" data-baseline-view="rules">基线规则库</button>
+        <button id="baseline-tab-vulnerability-library" type="button" role="tab" aria-controls="baseline-panel-vulnerability-library" aria-selected="false" tabindex="-1" data-baseline-view="vulnerability-library">漏洞库</button>
+      </nav>
+
+      <section class="baseline-results" aria-label="全省核查结果">
+        <section id="baseline-panel-baseline" class="panel-card monitor-list-card baseline-list-card" data-baseline-panel="baseline" role="tabpanel" aria-labelledby="baseline-tab-baseline">
+          <header class="monitor-card-head"><div><h3 id="baseline-list-title">全省资产基线核查结果</h3><p>合规率按已核查适用项计算，待核查项单独统计。</p></div><span class="monitor-result-count" data-baseline-count></span></header>
+          <div class="monitor-filters baseline-result-filters"><label>所属节点 <select data-baseline-site><option value="">全部节点</option></select></label><label>设备名称 <input type="search" data-baseline-search placeholder="输入设备名称筛选"></label><label>设备类型 <select data-baseline-type><option value="">全部类型</option></select></label><label>核查结果 <select data-baseline-state><option value="">全部</option><option value="pass">全部合格</option><option value="fail">存在不合格</option><option value="pending">待核查</option></select></label><label>排序方式 <select data-baseline-sort aria-label="基线资产排序方式"></select></label><button type="button" class="button-secondary" data-baseline-reset>重置</button></div>
+          <div class="monitor-table-scroll"><table class="monitor-table baseline-results-table"><thead><tr><th scope="col">序号</th><th scope="col">所属节点</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">核查结果</th><th scope="col">不合格项</th><th scope="col">基线合规率</th><th scope="col">操作</th></tr></thead><tbody data-baseline-rows></tbody></table></div>
+          <nav class="baseline-pagination" aria-label="基线资产表格分页"><span data-baseline-total aria-live="polite"></span><button type="button" data-baseline-prev aria-label="上一页" title="上一页">‹</button><span class="baseline-pagination__current" data-baseline-page aria-current="page"></span><button type="button" data-baseline-next aria-label="下一页" title="下一页">›</button><select data-baseline-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select><label>跳至 <input type="number" data-baseline-jump aria-label="跳至页码" min="1" step="1" value="1"> 页</label></nav>
+        </section>
+
+        <section id="baseline-panel-vulnerability" class="panel-card monitor-list-card baseline-library-card" data-baseline-panel="vulnerability" role="tabpanel" hidden aria-labelledby="baseline-tab-vulnerability">
+          <header class="monitor-card-head"><div><h3 id="vulnerability-list-title">全省漏洞扫描结果</h3><p>按节点、资产和扫描结果筛选已完成的扫描记录。</p></div><span class="monitor-result-count" data-vulnerability-count></span></header>
+          <div class="monitor-filters"><label>所属节点 <select data-vulnerability-site><option value="">全部节点</option></select></label><label>设备名称 <input type="search" data-vulnerability-search placeholder="输入设备名称筛选"></label><label>扫描结果 <select data-vulnerability-state><option value="">全部</option><option value="found">发现问题</option><option value="clear">未发现问题</option></select></label><button type="button" class="button-secondary" data-vulnerability-reset>重置</button></div>
+          <div class="monitor-table-scroll"><table class="monitor-table vulnerability-table baseline-results-table"><thead><tr><th scope="col">序号</th><th scope="col">所属节点</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">发现项数</th><th scope="col">扫描结果</th><th scope="col">操作</th></tr></thead><tbody data-vulnerability-rows></tbody></table></div>
+        </section>
+
+        <section id="baseline-panel-rules" class="panel-card monitor-list-card baseline-library-card" data-baseline-panel="rules" role="tabpanel" hidden aria-labelledby="baseline-tab-rules">
+          <div class="monitor-filters"><label>规则名称 <input type="search" data-rule-search placeholder="输入规则名称或编号"></label><label>设备分类 <select data-rule-family><option value="">全部分类</option></select></label><label>适用状态 <select data-rule-state><option value="">全部状态</option><option value="enabled">已启用</option><option value="disabled">已停用</option></select></label><button type="button" class="button-secondary" data-rule-reset>重置</button></div>
+          <div class="monitor-table-scroll"><table class="monitor-table baseline-results-table baseline-rule-table"><thead><tr><th scope="col">规则编号</th><th scope="col">核查维度</th><th scope="col">规则名称</th><th scope="col">适用类型</th><th scope="col">版本</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead><tbody data-rule-rows></tbody></table></div>
+          <nav class="baseline-pagination" aria-label="基线规则库分页"><span data-rule-total></span><button type="button" data-rule-prev aria-label="上一页" title="上一页">‹</button><span class="baseline-pagination__current" data-rule-page aria-current="page">1</span><button type="button" data-rule-next aria-label="下一页" title="下一页">›</button><select data-rule-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select><label>跳至 <input type="number" data-rule-jump aria-label="跳至页码" min="1" step="1" value="1"> 页</label></nav>
+        </section>
+
+        <section id="baseline-panel-vulnerability-library" class="panel-card monitor-list-card baseline-library-card" data-baseline-panel="vulnerability-library" role="tabpanel" hidden aria-labelledby="baseline-tab-vulnerability-library">
+          <header class="monitor-card-head"><div><h3 id="vulnerability-library-title">漏洞库</h3><p><span data-vuln-library-version></span><span class="baseline-vuln-library__updated" data-vuln-library-updated></span><span class="baseline-vuln-library__status" data-vuln-update-status aria-live="polite"></span></p></div><button type="button" class="button-primary" data-vuln-library-update>一键更新</button></header>
+          <div class="monitor-filters"><label>漏洞名称 <input type="search" data-vuln-library-search placeholder="输入漏洞名称筛选"></label><label>适用资产类型 <select data-vuln-library-family><option value="">全部类型</option></select></label><button type="button" class="button-secondary" data-vuln-library-reset>重置</button></div>
+          <div class="monitor-table-scroll"><table class="monitor-table baseline-results-table vulnerability-library-table" data-vuln-library-table><thead><tr><th scope="col">漏洞编号</th><th scope="col">漏洞名称</th><th scope="col">适用资产类型</th><th scope="col">处置建议</th></tr></thead><tbody data-vuln-library-rows></tbody></table></div>
         </section>
       </section>
-
-      <section data-vulnerability-list aria-label="当前区域资产漏洞扫描结果" hidden>
-        <section class="panel-card monitor-list-card" aria-labelledby="vulnerability-list-title"><header class="monitor-card-head"><div><h3 id="vulnerability-list-title">当前区域资产漏洞扫描结果</h3><p>扫描范围为当前区域网络拓扑中的全部资产。</p></div><div class="baseline-table-actions"><div class="monitor-task-views" role="group" aria-label="结果视图切换"><button type="button" data-show-baseline-view aria-pressed="true">基线资产</button><button type="button" data-show-vulnerability-view aria-pressed="false">漏洞结果</button></div><span class="monitor-result-count" data-vulnerability-count></span></div></header><div class="monitor-kpis" data-vulnerability-kpis></div><div class="monitor-filters"><label>设备名称 <input type="search" data-vulnerability-search placeholder="输入设备名称筛选"></label><label>扫描结果 <select data-vulnerability-state><option value="">全部</option><option value="found">发现问题</option><option value="clear">未发现问题</option></select></label><button type="button" class="button-secondary" data-vulnerability-reset>重置</button></div><div class="monitor-table-scroll"><table class="monitor-table vulnerability-table"><thead><tr><th scope="col">序号</th><th scope="col">设备类型</th><th scope="col">设备名称</th><th scope="col">发现项数</th><th scope="col">扫描结果</th><th scope="col">操作</th></tr></thead><tbody data-vulnerability-rows></tbody></table></div></section>
-      </section>
-
-      </section>
-      <div class="content-layer" data-baseline-detail hidden><div class="content-layer__backdrop" data-baseline-back></div><section class="content-dialog content-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="baseline-detail-title"><header class="content-dialog__header"><div><h3 id="baseline-detail-title">资产基线核查详情</h3><p data-baseline-position></p></div><button type="button" class="button-secondary" data-baseline-related>关联告警</button><button type="button" class="content-dialog__close" data-baseline-back aria-label="关闭基线核查详情">×</button></header><div class="content-dialog__body">
+      <div class="content-layer" data-baseline-detail hidden><div class="content-layer__backdrop" data-baseline-back></div><section class="content-dialog content-dialog--wide baseline-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="baseline-detail-title"><header class="content-dialog__header"><div><h3 id="baseline-detail-title">资产基线核查详情</h3><p data-baseline-position></p></div><button type="button" class="content-dialog__close" data-baseline-back aria-label="关闭基线核查详情">×</button></header><div class="content-dialog__body">
         <div class="baseline-detail-top">
-          <article class="panel-card baseline-identity"><header class="monitor-card-head"><h3>资产信息</h3></header><div data-baseline-identity></div></article>
-          <article class="panel-card baseline-result"><header class="monitor-card-head"><h3>基线核查结果</h3></header><div data-baseline-summary></div></article>
-          <article class="panel-card baseline-history"><header class="monitor-card-head"><h3>核查维度与记录</h3></header><div data-baseline-dimensions></div></article>
+          <article class="panel-card baseline-identity" aria-labelledby="baseline-identity-title"><header class="monitor-card-head"><h3 id="baseline-identity-title">资产信息</h3><span class="status-tag status-tag--info" data-baseline-type-badge></span></header><div data-baseline-identity></div></article>
+          <article class="panel-card baseline-result" aria-labelledby="baseline-result-title"><header class="monitor-card-head"><h3 id="baseline-result-title">本次核查概况</h3><span data-baseline-detail-state></span></header><div data-baseline-summary></div></article>
         </div>
-        <section class="panel-card baseline-items-card" aria-labelledby="baseline-items-title"><header class="monitor-card-head"><div><h3 id="baseline-items-title">全部适用基线项</h3><p>按设备类型展示核查要求、当前配置及判定结果。</p></div><label>结果筛选 <select data-baseline-item-filter><option value="">全部</option><option value="pass">合格</option><option value="fail">不合格</option><option value="pending">待核查</option></select></label></header><div class="monitor-table-scroll"><table class="monitor-table monitor-table--baseline-items"><thead><tr><th scope="col">序号</th><th scope="col">核查维度</th><th scope="col">基线项</th><th scope="col">核查要求</th><th scope="col">当前配置</th><th scope="col">结果</th></tr></thead><tbody data-baseline-items></tbody></table></div></section>
+        <section class="panel-card baseline-items-card" aria-labelledby="baseline-items-title"><header class="monitor-card-head"><div><h3 id="baseline-items-title">全部适用基线项</h3><p>按设备类型展示核查要求、当前配置及判定结果。</p></div><div class="baseline-items-card__controls"><span class="monitor-result-count" data-baseline-item-count aria-live="polite"></span><label>结果筛选 <select data-baseline-item-filter><option value="">全部</option><option value="pass">合格</option><option value="fail">不合格</option><option value="pending">待核查</option></select></label></div></header><div class="monitor-table-scroll"><table class="monitor-table monitor-table--baseline-items"><thead><tr><th scope="col">序号</th><th scope="col">核查维度</th><th scope="col">基线项</th><th scope="col">核查要求</th><th scope="col">当前配置</th><th scope="col">结果</th></tr></thead><tbody data-baseline-items></tbody></table></div></section>
       </div></section></div>
-      <div class="content-layer alarm-drawer" data-vulnerability-drawer hidden><div class="alarm-drawer__backdrop" data-vulnerability-close="backdrop"></div><section class="content-dialog alarm-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="vulnerability-detail-title"><header><div><span>漏洞扫描 / <span data-vulnerability-detail-site></span></span><h3 id="vulnerability-detail-title" data-vulnerability-detail-title>扫描结果</h3></div><button type="button" data-vulnerability-close="button" aria-label="关闭漏洞扫描详情">×</button></header><div class="alarm-drawer__body" data-vulnerability-detail></div></section></div>
+      <div class="content-layer" data-vulnerability-drawer hidden><div class="content-layer__backdrop" data-vulnerability-close="backdrop"></div><section class="content-dialog baseline-vulnerability-dialog" role="dialog" aria-modal="true" aria-labelledby="vulnerability-detail-title"><header class="content-dialog__header"><div><p>漏洞扫描 / <span data-vulnerability-detail-site></span></p><h3 id="vulnerability-detail-title" data-vulnerability-detail-title>扫描结果</h3></div><button type="button" class="content-dialog__close" data-vulnerability-close="button" aria-label="关闭漏洞扫描详情">×</button></header><div class="content-dialog__body alarm-drawer__body" data-vulnerability-detail></div></section></div>
     </main>
   </div></div></div>
   <script defer src="../../../shared/navigation.config.js"></script>
@@ -68,6 +94,7 @@
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../monitoring-demo.js"></script>
   <script defer src="../../../shared/baseline-checks.js"></script>
+  <script defer src="../../../shared/baseline-governance.js"></script>
   <script defer src="../../../shared/attack-events.js"></script>
   <script defer src="../../../shared/province-alerts-demo.js"></script>
   <script defer src="../../../shared/alarm-ui.js"></script>

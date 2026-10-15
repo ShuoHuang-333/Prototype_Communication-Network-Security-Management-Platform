@@ -3,36 +3,140 @@
   const { inventory, escapeHtml } = window.SecurityMonitoringDemo;
   const model = window.PlatformProvinceAlarms;
   const ui = window.PlatformAlarmUI;
-  let alarms = [], pageSize = 20, page = 1, lastSignature = '';
-  function kpi(label, value, hint, color) { return '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + label + '</span><strong class="monitor-kpi__value ' + color + '">' + value + '</strong></div><span class="monitor-kpi__hint">' + hint + '</span></article>'; }
-  function renderKpis() {
-    document.querySelector('[data-alarm-kpis]').innerHTML = kpi('全省告警', alarms.length + ' 条', '按统一告警编号统计', 'is-primary') + kpi('未确认', alarms.filter(alert => alert.status === '未确认').length + ' 条', '待核对', 'is-warning') + kpi('处理中', alarms.filter(alert => alert.status === '处理中').length + ' 条', '处置进行中', '') + kpi('紧急告警', alarms.filter(alert => alert.severityCode === 'urgent').length + ' 条', '需优先关注', 'is-error');
+  const filterKeys = ['search', 'region', 'severity', 'status', 'category'];
+  const statusSeries = [
+    { label: '未确认', color: 'var(--color-chart-orange)' },
+    { label: '处理中', color: 'var(--color-chart-blue)' },
+    { label: '处置完成', color: 'var(--color-chart-green)' }
+  ];
+  const severitySeries = [
+    { label: '紧急', color: 'var(--color-chart-red)' },
+    { label: '重要', color: 'var(--color-chart-orange)' },
+    { label: '一般', color: 'var(--color-chart-blue)' },
+    { label: '告知', color: 'var(--color-chart-green)' }
+  ];
+  const categoryColors = {
+    architecture: 'var(--color-chart-blue)', baseline: 'var(--color-chart-purple)',
+    operation: 'var(--color-chart-green)', maintenance: 'var(--color-chart-orange)', network_attack: 'var(--color-chart-red)'
+  };
+  let alarms = [], pageSize = 20, page = 1, lastSignature = null, unavailable = false;
+  const control = key => document.querySelector('[data-alarm-' + key + ']');
+  const percentage = count => (alarms.length ? count / alarms.length * 100 : 0).toFixed(1) + '%';
+  function filterButton(key, value, count, content, className, style) {
+    const label = key === 'category' ? model.categoryLabel(value) : key === 'region' ? alarms.find(alert => alert.siteId === value)?.siteLabel || value : value;
+    const description = label + '，' + count + ' 条，占全省 ' + percentage(count);
+    return '<button type="button" class="alarm-chart-button ' + className + '" data-alarm-chart-filter="' + key + '" data-alarm-chart-value="' + escapeHtml(value) + '" data-count="' + count + '" aria-label="' + escapeHtml('按' + label + '筛选告警列表，' + count + ' 条，占全省 ' + percentage(count)) + '" title="' + escapeHtml(description + '；点击筛选列表，再次点击取消') + '" aria-controls="alarm-results" aria-pressed="false"' + (style ? ' style="' + style + '"' : '') + '>' + content + '</button>';
+  }
+  function card(title, hint, body, foot) {
+    return '<article class="alarm-summary-card"><header class="alarm-summary-head"><h3>' + title + '</h3><span>' + hint + '</span></header>' + body + '<footer class="alarm-summary-foot">' + foot + '</footer></article>';
+  }
+  function renderRegionOptions() {
+    const select = control('region'), selected = select.value;
+    const selectedLabel = select.selectedOptions[0]?.textContent;
+    const regions = new Map(inventory.sites.map(site => [site.id, inventory.getSiteLabel(site)]));
+    alarms.forEach(alert => regions.set(alert.siteId, alert.siteLabel));
+    if (selected && !regions.has(selected)) regions.set(selected, selectedLabel || selected);
+    select.innerHTML = '<option value="">全部区域</option>' + Array.from(regions, ([id, label]) => '<option value="' + escapeHtml(id) + '">' + escapeHtml(label) + '</option>').join('');
+    select.value = selected;
+  }
+  function syncChartFilters() {
+    document.querySelectorAll('[data-alarm-chart-filter]').forEach(button => {
+      const active = control(button.dataset.alarmChartFilter).value === button.dataset.alarmChartValue;
+      button.setAttribute('aria-pressed', String(active));
+      button.disabled = Number(button.dataset.count) === 0 && !active;
+    });
+  }
+  function renderOverview() {
+    const overview = document.querySelector('[data-alarm-overview]');
+    const focused = overview.contains(document.activeElement) ? document.activeElement : null;
+    const focusedKey = focused?.dataset.alarmChartFilter, focusedValue = focused?.dataset.alarmChartValue;
+    const total = alarms.length;
+    const statuses = statusSeries.map(item => ({ ...item, count: alarms.filter(alert => alert.status === item.label).length }));
+    const levels = severitySeries.map(item => ({ ...item, count: alarms.filter(alert => alert.severity === item.label).length }));
+    const categories = model.categories.map(item => ({ ...item, color: categoryColors[item.code], count: alarms.filter(alert => alert.categoryCode === item.code).length }));
+    const regions = new Map();
+    alarms.forEach(alert => {
+      if (!regions.has(alert.siteId)) regions.set(alert.siteId, { id: alert.siteId, label: alert.siteLabel, count: 0, urgent: 0 });
+      const region = regions.get(alert.siteId); region.count++; if (alert.severity === '紧急') region.urgent++;
+    });
+    const ranking = Array.from(regions.values()).sort((left, right) => right.count - left.count || left.label.localeCompare(right.label, 'zh-CN')).slice(0, 5);
+    const maxLevel = Math.max(1, ...levels.map(item => item.count));
+    const maxRegion = Math.max(1, ...ranking.map(item => item.count));
+    const completed = statuses.find(item => item.label === '处置完成').count;
+    let offset = 0;
+    const segments = statuses.map(item => {
+      const length = total ? item.count / total * 100 : 0;
+      const segment = length ? '<circle cx="72" cy="72" r="58" fill="none" stroke="' + item.color + '" stroke-width="10" pathLength="100" stroke-dasharray="' + length + ' ' + (100 - length) + '" stroke-dashoffset="' + -offset + '" transform="rotate(-90 72 72)"></circle>' : '';
+      offset += length; return segment;
+    }).join('');
+    const statusBody = '<div class="alarm-status-body"><div class="alarm-status-donut"><svg viewBox="0 0 144 144" role="img" aria-label="' + escapeHtml(statuses.map(item => item.label + ' ' + item.count + ' 条').join('，')) + '"><circle cx="72" cy="72" r="58" fill="none" stroke="var(--color-divider)" stroke-width="10"></circle>' + segments + '</svg><div class="alarm-status-total"><strong data-alarm-total>' + total + '</strong><span>' + (total ? '告警总数 / 条' : '暂无告警') + '</span></div></div><div class="alarm-status-legend">' + statuses.map(item => filterButton('status', item.label, item.count, '<span><i class="alarm-chart-dot" aria-hidden="true"></i>' + item.label + '</span><strong>' + item.count + '</strong><small>' + percentage(item.count) + '</small>', 'alarm-status-row', '--chart-color:' + item.color)).join('') + '</div></div>';
+    const levelBody = '<div class="alarm-level-chart" aria-label="告警级别数量，柱高按最大级别数量比较">' + levels.map(item => filterButton('severity', item.label, item.count, '<span class="alarm-level-track"><span class="alarm-level-bar" style="--bar-height:' + (item.count / maxLevel * 100) + '%"><strong>' + item.count + '</strong></span></span><span class="alarm-level-label">' + item.label + '<small>' + percentage(item.count) + '</small></span>', 'alarm-level-column', '--chart-color:' + item.color)).join('') + '</div>';
+    const categoryBody = '<div class="alarm-bars">' + categories.map(item => filterButton('category', item.code, item.count, '<span>' + escapeHtml(item.label) + '</span><span class="alarm-bar-track" aria-hidden="true"><i class="alarm-bar-fill" style="--bar-width:' + percentage(item.count) + '"></i></span><strong>' + item.count + '</strong><small>' + percentage(item.count) + '</small>', 'alarm-bar-row', '--chart-color:' + item.color)).join('') + '</div>';
+    const regionBody = ranking.length ? '<div class="alarm-bars">' + ranking.map((item, index) => filterButton('region', item.id, item.count, '<span>' + (index + 1) + '</span><span class="alarm-region-label">' + escapeHtml(item.label) + '</span><span class="alarm-bar-track" aria-hidden="true"><span class="alarm-region-fill" style="--bar-width:' + (item.count / maxRegion * 100) + '%;--urgent-width:' + (item.urgent / item.count * 100) + '%"><i class="is-urgent"></i><i class="is-other"></i></span></span><strong>' + item.count + '</strong><small>紧急 ' + item.urgent + '</small>', 'alarm-region-row')).join('') + '</div>' : '<div class="alarm-chart-empty">暂无区域告警</div>';
+    const largestCategory = categories.reduce((largest, item) => item.count > largest.count ? item : largest, categories[0]);
+    overview.innerHTML = card('全省告警与处置', '按编号去重', statusBody, '<span>未完成 <b>' + (total - completed) + '</b> 条</span><span>完成率 <b>' + percentage(completed) + '</b></span>') +
+      card('告警级别分布', '单位：条', levelBody, '<span>紧急未确认 <b>' + alarms.filter(alert => alert.severity === '紧急' && alert.status === '未确认').length + '</b> 条</span><span>紧急处理中 <b>' + alarms.filter(alert => alert.severity === '紧急' && alert.status === '处理中').length + '</b> 条</span>') +
+      card('告警类别占比', '单位：条', categoryBody, total ? '<span>最多：' + escapeHtml(largestCategory.label) + '</span><span>占比 <b>' + percentage(largestCategory.count) + '</b></span>' : '<span>暂无类别告警</span>') +
+      card('区域告警 TOP5', '<span class="alarm-region-key"><i aria-hidden="true"></i>紧急<i aria-hidden="true"></i>其他</span>', regionBody, '<span>有告警区域 <b>' + regions.size + '</b> 个</span><span>前五占比 <b>' + percentage(ranking.reduce((sum, item) => sum + item.count, 0)) + '</b></span>');
+    overview.setAttribute('aria-busy', 'false');
+    const latest = alarms.reduce((time, alert) => alert.lastOccurredAt && alert.lastOccurredAt !== '未取得' && alert.lastOccurredAt > time ? alert.lastOccurredAt : time, '');
+    document.querySelector('[data-alarm-latest]').textContent = '最近发现 ' + (latest || '未取得');
+    renderRegionOptions(); syncChartFilters();
+    if (focusedKey) {
+      const replacement = Array.from(overview.querySelectorAll('[data-alarm-chart-filter]')).find(button => button.dataset.alarmChartFilter === focusedKey && button.dataset.alarmChartValue === focusedValue && !button.disabled);
+      (replacement || control(focusedKey)).focus({ preventScroll: true });
+    }
   }
   function renderRows() {
-    alarms = model.list();
+    if (unavailable) { refresh(); return; }
     const search = document.querySelector('[data-alarm-search]').value.trim().toLowerCase();
     const severity = document.querySelector('[data-alarm-severity]').value;
     const status = document.querySelector('[data-alarm-status]').value;
     const category = document.querySelector('[data-alarm-category]').value;
-    const visible = alarms.filter(alert => (!search || [alert.title, alert.siteLabel, alert.targetName, alert.id].some(value => value.toLowerCase().includes(search))) && (!severity || alert.severity === severity) && (!status || alert.status === status) && (!category || alert.categoryCode === category));
+    const region = document.querySelector('[data-alarm-region]').value;
+    const visible = alarms.filter(alert => (!search || [alert.title, alert.siteLabel, alert.targetName, alert.id].some(value => value.toLowerCase().includes(search))) && (!region || alert.siteId === region) && (!severity || alert.severity === severity) && (!status || alert.status === status) && (!category || alert.categoryCode === category));
     const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
     page = Math.max(1, Math.min(page, totalPages));
     const start = (page - 1) * pageSize, rows = visible.slice(start, start + pageSize);
-    document.querySelector('[data-alarm-count]').textContent = visible.length ? '显示 ' + (start + 1) + '—' + (start + rows.length) + ' / ' + visible.length + ' 条' : '显示 0 / 0 条';
     document.querySelector('[data-alarm-rows]').innerHTML = rows.map((alert, index) => '<tr data-alarm-id="' + escapeHtml(alert.id) + '"><td>' + (start + index + 1) + '</td><td>' + escapeHtml(alert.siteLabel) + '</td><td>' + escapeHtml(alert.categoryLabel) + '</td><td class="monitor-asset-name">' + escapeHtml(alert.title) + '</td><td>' + escapeHtml(alert.targetName) + '</td><td>' + ui.tag(alert.severity, 'severity') + '</td><td>' + escapeHtml(alert.lastOccurredAt) + '</td><td>' + ui.tag(alert.status) + '</td><td>' + ui.rowActions(alert) + '</td></tr>').join('') || '<tr><td colspan="9" class="monitor-empty">当前筛选条件下没有告警。</td></tr>';
     document.querySelector('[data-alarm-pagination]').innerHTML = '<span>总共 ' + visible.length + ' 条数据</span><button type="button" data-alarm-page="prev" aria-label="上一页"' + (page <= 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + page + '</span><button type="button" data-alarm-page="next" aria-label="下一页"' + (page >= totalPages ? ' disabled' : '') + '>›</button><select data-alarm-page-size aria-label="每页条数">' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-alarm-jump aria-label="跳至页码" min="1" max="' + totalPages + '" value="' + page + '"> 页</label>';
+    syncChartFilters();
   }
   function resetPageAndRender() { page = 1; renderRows(); document.querySelector('[data-alarm-scroll]').scrollTop = 0; }
   function refresh() {
-    const current = model.list(), signature = current.map(alert => [alert.id, alert.status, alert.lastOccurredAt, alert.occurrenceCount].join(':')).join('|');
-    if (signature === lastSignature) return;
-    lastSignature = signature; alarms = current; renderKpis(); renderRows();
+    try {
+      const current = model.list();
+      const signature = JSON.stringify(current.map(alert => [alert.id, alert.status, alert.severity, alert.categoryCode, alert.siteId, alert.siteLabel, alert.title, alert.targetName, alert.lastOccurredAt, alert.occurrenceCount]));
+      if (signature === lastSignature) return;
+      alarms = current; unavailable = false;
+      renderOverview(); renderRows();
+      document.querySelector('[data-alarm-pagination]').hidden = false;
+      lastSignature = signature;
+    } catch (error) {
+      lastSignature = null; alarms = [];
+      if (unavailable) return;
+      unavailable = true;
+      console.error('告警汇总失败', error);
+      const overview = document.querySelector('[data-alarm-overview]');
+      overview.setAttribute('aria-busy', 'false');
+      overview.innerHTML = '<div class="alarm-overview-state" role="status"><span>告警汇总暂不可用</span><button type="button" class="button-secondary" data-alarm-retry>重试</button></div>';
+      document.querySelector('[data-alarm-rows]').innerHTML = '<tr><td colspan="9" class="monitor-empty">告警数据暂不可用，请重试。</td></tr>';
+      document.querySelector('[data-alarm-pagination]').hidden = true;
+      document.querySelector('[data-alarm-latest]').textContent = '最近发现 未取得';
+    }
   }
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('[data-alarm-category]').innerHTML = ui.categoryOptions('');
     refresh();
-    ['search', 'severity', 'status', 'category'].forEach(key => document.querySelector('[data-alarm-' + key + ']').addEventListener(key === 'search' ? 'input' : 'change', resetPageAndRender));
-    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { ['search', 'severity', 'status', 'category'].forEach(key => { document.querySelector('[data-alarm-' + key + ']').value = ''; }); resetPageAndRender(); });
+    filterKeys.forEach(key => control(key).addEventListener(key === 'search' ? 'input' : 'change', resetPageAndRender));
+    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { filterKeys.forEach(key => { control(key).value = ''; }); resetPageAndRender(); });
+    document.querySelector('[data-alarm-overview]').addEventListener('click', event => {
+      if (event.target.closest('[data-alarm-retry]')) { refresh(); return; }
+      const button = event.target.closest('[data-alarm-chart-filter]'); if (!button || button.disabled) return;
+      const select = control(button.dataset.alarmChartFilter), value = button.dataset.alarmChartValue;
+      select.value = select.value === value ? '' : value;
+      resetPageAndRender();
+    });
     const pagination = document.querySelector('[data-alarm-pagination]');
     pagination.addEventListener('click', event => {
       const button = event.target.closest('[data-alarm-page]'); if (!button || button.disabled) return;

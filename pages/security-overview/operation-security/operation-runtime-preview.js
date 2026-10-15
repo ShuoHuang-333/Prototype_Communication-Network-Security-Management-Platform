@@ -1,7 +1,7 @@
 /* Fixed, page-local values authorized for this prototype review.
  * No backend, network request, random timer, or shared asset mutation.
  * INT counters stay within the JavaScript safe-integer range; percentages are FLOAT.
- * Exact field types and mapping limits: docs/operation-security-display-priorities.md.
+ * Exact field types and mapping limits: docs/运行安全监测/运行安全监测展示优先级与实现边界.md.
  */
 (function () {
   "use strict";

@@ -48,13 +48,44 @@
     { id: "VUL-SEC-1", title: "安全设备管理组件版本风险", suggestion: "核对管理组件版本与厂商修复建议。" },
     { id: "VUL-SEC-2", title: "检测组件安全更新缺失", suggestion: "检查检测组件及其更新状态。" }  ];
 
+  const rulesByFamily = {
+    server: commonRules.concat(hostRules),
+    terminal: commonRules.concat(hostRules),
+    firewall: commonRules.concat(firewallRules),
+    encryption: commonRules.concat(encryptionRules),
+    security: commonRules.concat(securityRules),
+    device: commonRules.concat(securityRules),
+    router: commonRules.concat(networkRules),
+    switch: commonRules.concat(networkRules),
+    gateway: commonRules.concat(networkRules)
+  };
+  function getRuleCatalog() {
+    const catalog = new Map();
+    Object.entries(rulesByFamily).forEach(function ([family, rules]) {
+      rules.forEach(function (rule) {
+        if (!catalog.has(rule.id)) catalog.set(rule.id, Object.assign({}, rule, { applicableFamilies: [] }));
+        catalog.get(rule.id).applicableFamilies.push(family);
+      });
+    });
+    return Array.from(catalog.values());
+  }
+  function storedRules() {
+    if (window.PlatformBaselineGovernance) return window.PlatformBaselineGovernance.read().rules;
+    try {
+      const state = JSON.parse(window.localStorage.getItem("communication-security-baseline-governance-v1") || "null");
+      return state && Array.isArray(state.rules) ? state.rules : null;
+    } catch (_) { return null; }
+  }
   function rulesFor(asset) {
     const family = familyFor(asset);
-    if (family === "server" || family === "terminal") return commonRules.concat(hostRules);
-    if (family === "firewall") return commonRules.concat(firewallRules);
-    if (family === "encryption") return commonRules.concat(encryptionRules);
-    if (family === "security" || family === "device") return commonRules.concat(securityRules);
-    return commonRules.concat(networkRules);
+    const managed = storedRules();
+    const source = managed || getRuleCatalog();
+    return source.filter(function (rule) {
+      return rule.enabled !== false && Array.isArray(rule.applicableFamilies) && rule.applicableFamilies.includes(family);
+    }).map(function (rule) {
+      const fallback = getRuleCatalog().find(function (item) { return item.id === rule.id; });
+      return Object.assign({}, fallback || {}, rule);
+    });
   }
 
   function checkAsset(asset, round) {
@@ -68,7 +99,7 @@
     const failed = items.filter(function (item) { return item.status === "fail"; }).length;
     const pending = items.length - passed - failed;
     const rate = passed + failed ? Math.round(passed / (passed + failed) * 1000) / 10 : null;
-    return { asset: asset, items: items, passed: passed, failed: failed, pending: pending, rate: rate, state: failed ? "fail" : (pending ? "pending" : "pass") };
+    return { asset: asset, items: items, passed: passed, failed: failed, pending: pending, rate: rate, state: failed ? "fail" : (pending || !items.length ? "pending" : "pass") };
   }
 
   function scanAsset(asset, round) {
@@ -108,5 +139,26 @@
       return result || tie(left, right);
     });
   }
-  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, rulesFor, sortRecords, sortModes, resultLabels });
+  function getVulnerabilityCatalog() {
+    const families = {
+      server: hostFindings,
+      terminal: hostFindings,
+      firewall: securityFindings,
+      security: securityFindings,
+      device: securityFindings,
+      encryption: networkFindings,
+      switch: networkFindings,
+      router: networkFindings,
+      gateway: networkFindings
+    };
+    const catalog = new Map();
+    Object.entries(families).forEach(function ([family, items]) {
+      items.forEach(function (item) {
+        if (!catalog.has(item.id)) catalog.set(item.id, Object.assign({}, item, { applicableFamilies: [] }));
+        catalog.get(item.id).applicableFamilies.push(family);
+      });
+    });
+    return Array.from(catalog.values());
+  }
+  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels });
 }());

@@ -1,5 +1,5 @@
 /* Local, deterministic interaction fixtures. These are not acquired device readings.
- * See docs/security-situation-design/原型实现说明.md for source and calculation boundaries.
+ * See docs/安全态势分析/原型实现说明.md for source and calculation boundaries.
  * All summaries, charts, lists and exports derive from these same records.
  */
 (function () {
