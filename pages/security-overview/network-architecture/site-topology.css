@@ -1,0 +1,91 @@
+/* Four-domain site topology. The SVG and HTML nodes share the same 1672 × 941 coordinates. */
+.page-network-architecture .topology-canvas.is-editable-site {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1672 / 941;
+  container-type: inline-size;
+  background: var(--color-surface);
+  border: 0;
+}
+.page-network-architecture .site-topology-layer { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.page-network-architecture .site-topology-layer[hidden],
+.page-network-architecture .site-topology-tools[hidden] { display: none; }
+.page-network-architecture .site-topology-layer > svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: inherit; }
+.page-network-architecture .site-topology-edge { fill: var(--color-surface); stroke: var(--color-chart-blue); stroke-width: 2; }
+.page-network-architecture .site-topology-edge path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.page-network-architecture .site-topology-edge.is-monitor { stroke: var(--color-chart-purple); }
+.page-network-architecture .site-topology-edge.is-monitor path { stroke-dasharray: 6 5; }
+.page-network-architecture .site-topology-edge.is-filtered-out { display: none; }
+.page-network-architecture .site-topology-boundary path { fill: none; stroke: var(--color-border); stroke-width: 1; stroke-dasharray: 5 4; }
+.page-network-architecture .site-topology-boundary text,
+.page-network-architecture .site-topology-boundary-label { fill: var(--color-text-secondary); font-size: 13px; text-anchor: middle; }
+.page-network-architecture .site-topology-legend path { fill: none; stroke: var(--color-chart-blue); stroke-width: 2; }
+.page-network-architecture .site-topology-legend .is-monitor { stroke: var(--color-chart-purple); stroke-dasharray: 6 5; }
+.page-network-architecture .site-topology-legend text { fill: var(--color-text-secondary); font-size: 14px; }
+.page-network-architecture .is-editable-site .topology-domain-layer.is-site-domains { display: block; inset: 0; height: 100%; z-index: 2; }
+.page-network-architecture .is-editable-site .topology-domain {
+  position: absolute;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--domain-color) 42%, var(--color-border));
+  border-top: 3px solid var(--domain-color);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--domain-color) 3%, var(--color-surface));
+}
+.page-network-architecture .is-editable-site .topology-domain--platform { --domain-color: var(--color-chart-orange); }
+.page-network-architecture .is-editable-site .topology-domain.is-active { border-color: var(--domain-color); box-shadow: inset 0 0 0 1px var(--domain-color); }
+.page-network-architecture .is-editable-site .topology-domain.has-issue { border-color: var(--color-error); }
+.page-network-architecture .is-editable-site .topology-domain.is-issue-focused { border: 3px solid var(--color-error); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 15%, transparent); }
+.page-network-architecture .is-editable-site .topology-domain__header { padding: 0; min-height: 24px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.page-network-architecture .is-editable-site .topology-domain__title { font-size: 16px; font-size: clamp(12px, .957cqw, 18px); line-height: 24px; }
+.page-network-architecture .is-editable-site .topology-domain__action {
+  top: 10px; right: 8px; bottom: auto;
+  min-width: 0; height: 24px; padding: 0 4px;
+  color: var(--color-text-secondary); background: transparent; border: 0; border-radius: var(--radius-sm);
+  font-size: 12px; line-height: 24px;
+}
+.page-network-architecture .is-editable-site .topology-domain__action:hover { color: var(--color-primary); background: var(--color-surface); }
+.page-network-architecture .is-editable-site .domain-issue-marker { display: none; }
+/* Interaction buttons use graph.rect; visible images and names live only in the SVG scene. */
+.page-network-architecture .site-topology-node,
+.page-network-architecture .site-topology-node.is-alarm {
+  display: block; padding: 0; color: transparent; background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-sm); box-shadow: none;
+}
+.page-network-architecture .site-topology-node__accessible { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.page-network-architecture .site-topology-node:hover,
+.page-network-architecture .site-topology-node:focus-visible,
+.page-network-architecture .site-topology-node[aria-pressed="true"] { background: transparent; border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 10%, transparent); }
+.page-network-architecture .site-topology-node .topology-asset-alarm-badge { right: auto; min-width: 18px; height: 18px; padding: 0 3px; font-size: 10px; line-height: 14px; pointer-events: none; }
+.page-network-architecture .site-topology-node.is-filtered-out { visibility: hidden; }
+.page-network-architecture .site-topology-node.is-layout-editable { cursor: move; touch-action: none; border: 1px dashed var(--color-primary); }
+.page-network-architecture .site-topology-label rect { fill: var(--color-surface); stroke: none; }
+.page-network-architecture .site-topology-label text { fill: var(--color-text); font-size: 14px; font-weight: 500; text-anchor: middle; }
+.page-network-architecture .site-topology-device.is-filtered-out { display: none; }
+.page-network-architecture .site-topology-missing rect { fill: var(--color-surface); stroke: var(--color-error); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.page-network-architecture .site-topology-missing text { fill: var(--color-error); font-size: 12px; text-anchor: middle; }
+.page-network-architecture .site-topology-tools { position: absolute; z-index: 9; top: 8px; right: 52px; display: flex; align-items: center; gap: 8px; }
+.page-network-architecture .site-topology-tools button { min-height: 28px; padding: 3px 10px; color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 12px; cursor: pointer; }
+.page-network-architecture .site-topology-tools button:hover { color: var(--color-primary); border-color: var(--color-primary); }
+.page-network-architecture .site-topology-tools button[aria-pressed="true"] { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.page-network-architecture .site-topology-tools [role="status"] { color: var(--color-text-secondary); font-size: 12px; background: var(--color-surface); }
+.page-network-architecture .is-editable-site .topology-issue-path { stroke-width: 3; }
+.page-network-architecture .is-editable-site .topology-issue-path-label { top: 0; left: 37%; padding: 3px 8px; font-size: 12px; }
+.page-network-architecture .is-editable-site .topology-missing-object { padding: 3px; gap: 3px; font-size: 12px; }
+.page-network-architecture .is-editable-site.is-manual-links-highlighted .site-topology-edge { stroke-width: 3; }
+.page-network-architecture .site-domain-button--platform { --domain-color: var(--color-chart-orange); }
+/* Four rows fit the existing overview cards without changing the architecture canvas grid. */
+.page-network-architecture .site-card--city .site-card__domains { gap: 3px; }
+.page-network-architecture .site-card--city .site-domain-button { min-height: 29px; padding-top: 2px; padding-bottom: 2px; }
+
+.page-network-architecture .site-topology-edge .site-topology-edge__casing { stroke: var(--color-surface); stroke-width: 6; stroke-dasharray: none; }
+.page-network-architecture .site-card--control .site-card__domains { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.page-network-architecture .site-card--control .site-domain-button { grid-template-columns: 22px minmax(0, 1fr) 12px; gap: 5px; padding: 2px 6px; }
+.page-network-architecture .site-card--control .site-domain-button__icon { width: 22px; height: 22px; }
+.page-network-architecture .site-card--control .site-domain-button__copy { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.page-network-architecture .site-card--control .site-domain-button__copy strong { overflow: visible; text-overflow: clip; }
+.page-network-architecture .site-domain-button--platform { background: color-mix(in srgb, var(--color-chart-orange) 4%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-chart-orange) 25%, var(--color-border)); }
+.page-network-architecture .site-domain-button--platform .site-domain-button__icon { color: var(--color-chart-orange); background: color-mix(in srgb, var(--color-chart-orange) 12%, var(--color-surface)); }
+
+.page-network-architecture .site-card--city .site-domain-button--gateway { grid-column: 1 / -1; }

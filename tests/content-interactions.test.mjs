@@ -9,7 +9,7 @@ const { Window } = await import(process.env.HAPPY_DOM_PATH || 'happy-dom');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, 'shared/navigation.config.js'), 'utf8'), config);
-const ready = config.window.PlatformNavigation.navigation.flatMap(group => group.children).filter(item => item.ready);
+const ready = config.window.PlatformNavigation.navigation.flatMap(group => group.children).filter(item => item.ready && (!process.env.CONTENT_PAGE_ID || item.id === process.env.CONTENT_PAGE_ID));
 let checks = 0;
 const check = (condition, message) => { checks++; assert.ok(condition, message); };
 const eq = (actual, expected, message) => { checks++; if (actual?.nodeType || expected?.nodeType) assert.ok(actual === expected, message); else assert.deepEqual(actual, expected, message); };
@@ -46,12 +46,20 @@ for (const item of ready) {
     eq(errors, [], item.label + ' initializes without errors');
     if (item.id === 'network-architecture') {
       check(!$('.page-heading'), 'annotation 1 removes duplicated architecture heading');
-      check($('[data-overview-resource-stats]').parentElement.matches('main'), 'annotation 2 puts totals above workspace');
+      check(!$('[data-overview-resource-stats]'), 'province resource statistics are removed');
+      check(!$('.architecture-panel__summary'), 'three scope labels are removed');
       check(!$('.architecture-legend'), 'architecture legend is removed');
-      eq($('[data-overview-resource-value="network"]').textContent, '108', 'network statistics include listed switches, routers and 20 backbone routers');
-      eq($('[data-overview-resource-value="security"]').textContent, '37', 'general defenses exclude collection devices and dedicated encryption');
-      eq($('[data-overview-resource-value="encryption"]').textContent, '21', 'dedicated statistics exclude missing encryption slot');
-      eq($('[data-overview-resource-value="gateways"]').textContent, '60', 'gateway role statistics resolve region-prefixed asset names');
+      eq($$('.site-card--city .site-domain-button--platform').length, 0, 'nine city cards have no platform domain');
+      eq($$('.site-card--city .site-domain-button').length, 27, 'city cards each retain three domains');
+      eq($$('.site-card--control .site-domain-button--platform').map(button => button.textContent.includes('网络建设平台域')), [true, true], 'dispatch platform domains are renamed');
+      check($('[data-overview-issues-drawer]').hidden, 'compliance drawer starts closed');
+      const drawerTrigger = click('[data-overview-issues-open]');
+      check(!$('[data-overview-issues-drawer]').hidden, 'compliance opens on request');
+      check($('[data-overview-view]').inert, 'compliance drawer makes overview inert');
+      esc(); check($('[data-overview-issues-drawer]').hidden, 'Escape closes compliance drawer');
+      eq(win.document.activeElement, drawerTrigger, 'compliance close restores trigger focus');
+      click('[data-overview-issues-open]'); click('[data-overview-issues-close]');
+      check($('[data-overview-issues-drawer]').hidden, 'backdrop closes compliance drawer');
       const quanzhou = win.PlatformSiteInventory.sites.find(site => site.id === 'quanzhou');
       eq(win.PlatformSiteInventory.getSiteAssets(quanzhou).filter(asset => asset.type === '纵向加密装置').length, 1, 'missing expected device is not counted as an asset');
       const normalStatus = $('[data-site-issues="ningde-city"]');
@@ -62,7 +70,9 @@ for (const item of ready) {
       check($('[data-site-issues-modal]').textContent.includes('缺乏日志审计服务器'), 'site status opens issue details');
       esc(); eq(win.document.activeElement, issueStatus, 'issue popup restores status focus');
       for (const [id, kind, label] of [['ISSUE-001', 'missing', '日志审计服务器'], ['ISSUE-002', 'path', '绕过堡垒机'], ['ISSUE-003', 'missing', '纵向加密装置']]) {
+        click('[data-overview-issues-open]');
         click('[data-overview-issue-list] [data-issue-id="' + id + '"]');
+        check($('[data-overview-issues-drawer]').hidden, 'issue navigation closes drawer before drilldown');
         eq($('[data-topology-issue-layer]').dataset.issueId, id, 'navigation retains exact issue identity');
         check(!$('[data-topology-issue-focus]').hidden, 'issue navigation shows a persistent context');
         check($('[data-topology-issue-layer]').textContent.includes(label), 'issue has a visible target explanation');
@@ -78,7 +88,6 @@ for (const item of ready) {
       change('[data-topology-site-select]', 'fuzhou');
       check($('[data-topology-issue-layer]').hidden, 'changing location clears prior issue focus');
       click('[data-back-overview]');
-      const totals = $('[data-overview-resource-stats]').textContent;
       click('[data-architecture-zoom-in]');
       const architectureTransform = $('[data-architecture-canvas]').style.transform;
       $('[data-architecture-viewport]').scrollTop = 113;
@@ -86,7 +95,7 @@ for (const item of ready) {
       check(!$('[data-overview-view]').hidden, 'drilldown keeps the workspace mounted');
       check(!$$('[data-overview-scene]').some(panel => !panel.hidden), 'overview panels yield to the selected topology');
       check($('[data-topology-detail-view]').closest('.overview-main-layout'), 'topology uses the same workspace columns');
-      eq($('[data-overview-resource-stats]').textContent, totals, 'drilldown retains province totals');
+      check(!$('[data-overview-resource-stats]'), 'drilldown does not restore removed statistics');
       check($('[data-detail-context-title]').textContent.includes(city.dataset.siteId === 'xiamen' ? '厦门' : city.querySelector('strong')?.textContent || ''), 'title identifies selected city');
       const firstId = $('[data-open-alert-id]')?.dataset.openAlertId;
       const another = Array.from($('[data-topology-site-select]').options).find(option => option.value !== city.dataset.siteId && option.value !== 'backbone');
@@ -135,6 +144,17 @@ for (const item of ready) {
       eq($('[data-architecture-canvas]').style.transform, architectureTransform, 'return retains architecture zoom');
       eq($('[data-architecture-viewport]').scrollTop, 113, 'return retains architecture scroll');
       eq(win.document.activeElement, city, 'return restores city focus');
+      const savedIssues = win.PlatformSiteInventory.sites.map(site => [site, site.issues]);
+      savedIssues.forEach(([site]) => { site.issues = []; });
+      click('[data-overview-issues-open]');
+      check($('[data-overview-compliance-summary]').classList.contains('is-clear'), 'zero-issue drawer uses the clear state');
+      eq($$('[data-overview-issue-list] .issue-card').length, 0, 'zero-issue drawer has no obsolete cards');
+      check($('[data-overview-issue-list]').textContent.includes('未发现不合规项'), 'zero-issue drawer explains its empty state');
+      click('button[data-overview-issues-close]');
+      savedIssues.forEach(([site, issues]) => { site.issues = issues; });
+      click('[data-overview-issues-open]');
+      eq($$('[data-overview-issue-list] .issue-card').length, 3, 'restoring issues updates the same drawer');
+      esc();
     } else if (item.id === 'baseline-security') {
       check($('[data-baseline-kpis]').closest('.baseline-list-card'), 'baseline metrics are inside the switching result panel');
       check($('[data-vulnerability-kpis]').closest('[data-vulnerability-list] .monitor-list-card'), 'vulnerability metrics are inside their result panel');

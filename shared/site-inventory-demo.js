@@ -5,65 +5,89 @@
 (function () {
   "use strict";
 
-  const CONTROL_ASSET_TEMPLATES = [
-    { id: "server-01", domain: "service", name: "网管服务器 01", type: "网管服务器", category: "服务器", icon: "服", rect: [58, 137, 82, 114] },
-    { id: "server-02", domain: "service", name: "网管服务器 02", type: "网管服务器", category: "服务器", icon: "服", rect: [142, 137, 82, 114] },
-    { id: "server-03", domain: "service", name: "网管服务器 03", type: "网管服务器", category: "服务器", icon: "服", rect: [226, 137, 82, 114] },
-    { id: "server-04", domain: "service", name: "网管服务器 04", type: "网管服务器", category: "服务器", icon: "服", rect: [310, 137, 82, 114] },
-    { id: "server-05", domain: "service", name: "网管服务器 05", type: "网管服务器", category: "服务器", icon: "服", rect: [58, 267, 82, 116] },
-    { id: "server-06", domain: "service", name: "网管服务器 06", type: "网管服务器", category: "服务器", icon: "服", rect: [142, 267, 82, 116] },
-    { id: "server-07", domain: "service", name: "网管服务器 07", type: "网管服务器", category: "服务器", icon: "服", rect: [226, 267, 82, 116] },
-    { id: "server-08", domain: "service", name: "网管服务器 08", type: "网管服务器", category: "服务器", icon: "服", rect: [310, 267, 82, 116] },
-    { id: "service-security", domain: "service", name: "网管服务器域安全设备", type: "安全防护设备", category: "安全设备", icon: "盾", rect: [399, 178, 119, 76] },
-    { id: "service-inspection", domain: "service", name: "网管服务器域检测设备", type: "入侵检测设备", category: "安全设备", icon: "检", rect: [403, 284, 118, 77] },
-    { id: "service-switch", domain: "service", name: "网管服务器域接入交换机", type: "交换机", category: "交换设备", icon: "交", rect: [197, 398, 181, 61] },
-    { id: "terminal-01", domain: "operations", name: "运维终端 01", type: "网管终端", category: "终端", icon: "终", rect: [603, 141, 104, 82] },
-    { id: "terminal-02", domain: "operations", name: "运维终端 02", type: "网管终端", category: "终端", icon: "终", rect: [714, 141, 104, 82] },
-    { id: "terminal-03", domain: "operations", name: "运维终端 03", type: "网管终端", category: "终端", icon: "终", rect: [825, 141, 104, 82] },
-    { id: "terminal-04", domain: "operations", name: "运维终端 04", type: "网管终端", category: "终端", icon: "终", rect: [603, 269, 104, 84] },
-    { id: "terminal-05", domain: "operations", name: "运维终端 05", type: "网管终端", category: "终端", icon: "终", rect: [714, 269, 104, 84] },
-    { id: "terminal-06", domain: "operations", name: "运维终端 06", type: "网管终端", category: "终端", icon: "终", rect: [825, 269, 104, 84] },
-    { id: "operations-bastion", domain: "operations", name: "运维堡垒机", type: "运维审计设备", category: "安全设备", icon: "堡", rect: [947, 177, 126, 79] },
-    { id: "operations-audit", domain: "operations", name: "运维日志审计设备", type: "日志审计设备", category: "安全设备", icon: "审", rect: [947, 283, 126, 81] },
-    { id: "operations-switch", domain: "operations", name: "网管终端域接入交换机", type: "交换机", category: "交换设备", icon: "交", rect: [748, 397, 181, 69] },
-    { id: "gateway-antenna-01", domain: "gateway", name: "网关网元 01", type: "网关网元", category: "网元", icon: "网", rect: [1169, 135, 104, 87] },
-    { id: "gateway-antenna-02", domain: "gateway", name: "网关网元 02", type: "网关网元", category: "网元", icon: "网", rect: [1320, 135, 104, 87] },
-    { id: "gateway-antenna-03", domain: "gateway", name: "网关网元 03", type: "网关网元", category: "网元", icon: "网", rect: [1484, 135, 106, 87] },
-    { id: "gateway-switch-01", domain: "gateway", name: "网关域交换机 01", type: "交换机", category: "交换设备", icon: "交", rect: [1158, 274, 113, 70] },
-    { id: "gateway-switch-02", domain: "gateway", name: "网关域交换机 02", type: "交换机", category: "交换设备", icon: "交", rect: [1307, 274, 113, 70] },
-    { id: "gateway-switch-03", domain: "gateway", name: "网关域交换机 03", type: "交换机", category: "交换设备", icon: "交", rect: [1420, 274, 113, 70] },
-    { id: "gateway-firewall", domain: "gateway", name: "网关域防火墙", type: "防火墙", category: "安全设备", icon: "墙", rect: [1535, 274, 112, 70] },
-    { id: "gateway-switch-core", domain: "gateway", name: "网关网元域核心交换机", type: "交换机", category: "交换设备", icon: "交", rect: [1285, 395, 181, 69] },
-    { id: "backbone-switch-01", domain: "gateway", name: "主备调承载交换机 01", type: "交换机", category: "交换设备", icon: "交", rect: [590, 586, 196, 72] },
-    { id: "backbone-switch-02", domain: "gateway", name: "主备调承载交换机 02", type: "交换机", category: "交换设备", icon: "交", rect: [890, 586, 198, 72] },
-    { id: "encryption-01", domain: "gateway", name: "纵向加密认证装置 01", type: "纵向加密装置", category: "纵密设备", icon: "密", rect: [632, 792, 158, 78] },
-    { id: "encryption-02", domain: "gateway", name: "纵向加密认证装置 02", type: "纵向加密装置", category: "纵密设备", icon: "密", rect: [877, 792, 159, 78] }
+  // One source for the inventory, node layout and explicit links. Coordinates: 1672 × 941.
+  // These are fixed front-end records, not a discovered or production network.
+  const domains = [
+    { key: "operations", label: "网管终端域", rect: [24, 52, 248, 508] },
+    { key: "service", label: "网管服务器域", rect: [384, 52, 480, 508] },
+    { key: "platform", label: "安管平台域", rect: [976, 52, 288, 508] },
+    { key: "gateway", label: "网关网元域", rect: [1336, 52, 312, 508] }
   ];
 
-  const CITY_ASSET_TEMPLATES = [
-    { id: "terminal-01", domain: "operations", name: "运维终端 01", type: "网管终端", category: "终端", icon: "终", rect: [57, 159, 108, 88] },
-    { id: "terminal-02", domain: "operations", name: "运维终端 02", type: "网管终端", category: "终端", icon: "终", rect: [183, 159, 108, 88] },
-    { id: "terminal-03", domain: "operations", name: "运维终端 03", type: "网管终端", category: "终端", icon: "终", rect: [308, 159, 108, 88] },
-    { id: "terminal-04", domain: "operations", name: "运维终端 04", type: "网管终端", category: "终端", icon: "终", rect: [433, 159, 108, 88] },
-    { id: "terminal-05", domain: "operations", name: "运维终端 05", type: "网管终端", category: "终端", icon: "终", rect: [57, 333, 108, 88] },
-    { id: "terminal-06", domain: "operations", name: "运维终端 06", type: "网管终端", category: "终端", icon: "终", rect: [183, 333, 108, 88] },
-    { id: "terminal-07", domain: "operations", name: "运维终端 07", type: "网管终端", category: "终端", icon: "终", rect: [308, 333, 108, 88] },
-    { id: "terminal-08", domain: "operations", name: "运维终端 08", type: "网管终端", category: "终端", icon: "终", rect: [433, 333, 108, 88] },
-    { id: "operations-firewall", domain: "operations", name: "地市边界防火墙", type: "防火墙", category: "安全设备", icon: "墙", rect: [621, 157, 142, 91] },
-    { id: "operations-security", domain: "operations", name: "地市安全防护设备", type: "安全防护设备", category: "安全设备", icon: "盾", rect: [621, 289, 142, 78] },
-    { id: "operations-inspection", domain: "operations", name: "地市检测设备", type: "入侵检测设备", category: "安全设备", icon: "检", rect: [621, 390, 142, 80] },
-    { id: "gateway-switch-01", domain: "gateway", name: "网关网元 01", type: "交换机", category: "交换设备", icon: "交", rect: [914, 177, 105, 78] },
-    { id: "gateway-switch-02", domain: "gateway", name: "网关网元 02", type: "交换机", category: "交换设备", icon: "交", rect: [1019, 177, 105, 78] },
-    { id: "gateway-router-01", domain: "gateway", name: "网关网元 03", type: "路由器", category: "网元", icon: "路", rect: [1124, 173, 106, 82] },
-    { id: "gateway-router-02", domain: "gateway", name: "网关网元 04", type: "路由器", category: "网元", icon: "路", rect: [1262, 173, 106, 82] },
-    { id: "gateway-switch-03", domain: "gateway", name: "网关网元 05", type: "交换机", category: "交换设备", icon: "交", rect: [1398, 177, 106, 78] },
-    { id: "gateway-switch-04", domain: "gateway", name: "网关网元 06", type: "交换机", category: "交换设备", icon: "交", rect: [1510, 177, 106, 78] },
-    { id: "gateway-collector", domain: "gateway", name: "地市网关采集设备", type: "安全数据采集设备", category: "安全设备", icon: "采", rect: [1180, 380, 177, 83] },
-    { id: "backbone-switch-01", domain: "gateway", name: "地市承载交换机 01", type: "交换机", category: "交换设备", icon: "交", rect: [611, 567, 181, 87] },
-    { id: "backbone-switch-02", domain: "gateway", name: "地市承载交换机 02", type: "交换机", category: "交换设备", icon: "交", rect: [897, 568, 181, 87] },
-    { id: "encryption-01", domain: "gateway", name: "纵向加密认证装置 01", type: "纵向加密装置", category: "纵密设备", icon: "密", rect: [607, 787, 180, 88] },
-    { id: "encryption-02", domain: "gateway", name: "纵向加密认证装置 02", type: "纵向加密装置", category: "纵密设备", icon: "密", rect: [894, 787, 180, 88] }
+  function node(id, domain, name, type, symbol, x, y, width = 104, height = 100) {
+    const categories = { "网管服务器": "服务器", "服务器": "服务器", "网管终端": "终端", "网关网元": "网元", "交换机": "交换设备", "路由器": "路由器", "防火墙": "安全设备", "IDS": "安全设备", "堡垒机": "安全设备", "纵向加密装置": "纵密设备" };
+    return { id, domain, name, type, category: categories[type], icon: name[0], symbol: "city-icon-" + symbol, rect: [x - width / 2, y, width, height] };
+  }
+
+  const ASSET_TEMPLATES = [
+    node("terminal-01", "operations", "网管终端 01", "网管终端", "terminal", 88, 116, 100),
+    node("terminal-02", "operations", "网管终端 02", "网管终端", "terminal", 208, 116, 100),
+    node("terminal-03", "operations", "网管终端 03", "网管终端", "terminal", 88, 246, 100),
+    node("terminal-04", "operations", "网管终端 04", "网管终端", "terminal", 208, 246, 100),
+    node("server-01", "service", "网管服务器 01", "网管服务器", "nms-server", 444, 116),
+    node("server-02", "service", "网管服务器 02", "网管服务器", "nms-server", 564, 116),
+    node("log-audit-server", "service", "日志审计服务器", "服务器", "server", 684, 116),
+    node("database-audit-server", "service", "数据库审计服务器", "服务器", "server", 804, 116),
+    node("tms-server", "service", "TMS采集服务器", "服务器", "server", 444, 246),
+    node("antivirus-server", "service", "防病毒服务器", "服务器", "server", 564, 246),
+    node("service-inspection", "service", "IDS", "IDS", "ids", 684, 246),
+    node("operations-bastion", "service", "堡垒机", "堡垒机", "bastion", 804, 246),
+    node("platform-server", "platform", "平台服务器", "服务器", "server", 1048, 116),
+    node("ai-server", "platform", "人工智能服务器", "服务器", "server", 1192, 116),
+    node("data-gateway-server", "platform", "数据网关机", "服务器", "server", 1048, 246),
+    node("threat-server", "platform", "威胁分析服务器", "服务器", "server", 1192, 246),
+    node("gateway-sdh-01", "gateway", "SDH 网关网元 01", "网关网元", "gateway-sdh", 1414, 116, 130),
+    node("gateway-otn-01", "gateway", "OTN 网关网元 01", "网关网元", "gateway-otn", 1570, 116, 130),
+    node("gateway-sdh-02", "gateway", "SDH 网关网元 02", "网关网元", "gateway-sdh", 1414, 246, 130),
+    node("gateway-otn-02", "gateway", "OTN 网关网元 02", "网关网元", "gateway-otn", 1570, 246, 130),
+    node("operations-switch", "operations", "终端接入交换机", "交换机", "switch", 148, 452, 136, 82),
+    node("service-access-01", "service", "服务器接入交换机 A", "交换机", "switch", 504, 378, 160, 74),
+    node("service-access-02", "service", "服务器接入交换机 B", "交换机", "switch", 744, 378, 160, 74),
+    node("service-switch", "service", "服务器汇聚交换机", "交换机", "switch", 624, 470, 164, 74),
+    node("platform-switch", "platform", "平台接入交换机", "交换机", "switch", 1120, 452, 144, 82),
+    node("gateway-switch-01", "gateway", "SDH 接入交换机", "交换机", "switch", 1414, 378, 140, 74),
+    node("gateway-switch-02", "gateway", "OTN 接入交换机", "交换机", "switch", 1570, 378, 140, 74),
+    node("gateway-switch-core", "gateway", "网元汇聚交换机", "交换机", "switch", 1492, 470, 144, 74),
+    node("operations-firewall", null, "终端域边界防火墙", "防火墙", "firewall", 328, 452, 104, 82),
+    node("platform-firewall", null, "平台域边界防火墙", "防火墙", "firewall", 920, 452, 104, 82),
+    node("backbone-switch-01", null, "边界交换机 A", "交换机", "switch", 720, 610, 144, 74),
+    node("backbone-switch-02", null, "边界交换机 B", "交换机", "switch", 1032, 610, 144, 74),
+    node("encryption-01", null, "纵向加密装置 A", "纵向加密装置", "encryption", 720, 718, 144, 74),
+    node("encryption-02", null, "纵向加密装置 B", "纵向加密装置", "encryption", 1032, 718, 144, 74),
+    node("wan-router-01", null, "广域网路由器 A", "路由器", "router", 720, 826, 144, 74),
+    node("wan-router-02", null, "广域网路由器 B", "路由器", "router", 1032, 826, 144, 74)
   ];
+  const CONTROL_ASSET_TEMPLATES = ASSET_TEMPLATES;
+  const CITY_ASSET_TEMPLATES = ASSET_TEMPLATES;
+
+  // Explicit endpoint records replace the old adjacent-array-item connections.
+  const links = [];
+  function link(source, target, kind = "physical", sourcePort = "S", targetPort = "N", via = []) {
+    links.push({ id: "site-link-" + source + "-" + target, source, target, kind, sourcePort, targetPort, via });
+  }
+  ["terminal-01", "terminal-02", "terminal-03", "terminal-04"].forEach(id => link(id, "operations-switch"));
+  ["server-01", "server-02", "tms-server", "antivirus-server"].forEach(id => link(id, "service-access-01"));
+  ["log-audit-server", "database-audit-server", "operations-bastion"].forEach(id => link(id, "service-access-02"));
+  link("service-access-02", "service-inspection", "monitor", "N", "S");
+  ["platform-server", "ai-server", "data-gateway-server", "threat-server"].forEach(id => link(id, "platform-switch"));
+  ["gateway-sdh-01", "gateway-sdh-02"].forEach(id => link(id, "gateway-switch-01"));
+  ["gateway-otn-01", "gateway-otn-02"].forEach(id => link(id, "gateway-switch-02"));
+  link("service-access-01", "service-switch");
+  link("service-access-02", "service-switch");
+  link("gateway-switch-01", "gateway-switch-core");
+  link("gateway-switch-02", "gateway-switch-core");
+  link("operations-switch", "operations-firewall", "physical", "E", "W");
+  link("operations-firewall", "service-switch", "physical", "E", "W");
+  link("platform-switch", "platform-firewall", "physical", "W", "E");
+  link("platform-firewall", "service-switch", "physical", "W", "E");
+  link("service-switch", "backbone-switch-01", "physical", "S", "N", [[624, 582], [720, 582]]);
+  link("service-switch", "backbone-switch-02", "physical", "S", "N", [[624, 598], [1032, 598]]);
+  link("gateway-switch-core", "backbone-switch-01", "physical", "S", "N", [[1492, 570], [748, 570], [748, 598], [720, 598]]);
+  link("gateway-switch-core", "backbone-switch-02", "physical", "S", "N", [[1492, 586], [1032, 586]]);
+  ["01", "02"].forEach(id => {
+    link("backbone-switch-" + id, "encryption-" + id);
+    link("encryption-" + id, "wan-router-" + id);
+  });
 
   const sites = [
     {
@@ -88,7 +112,7 @@
         {
           id: "ISSUE-001",
           domain: "service",
-          focus: { kind: "missing-device", domains: ["service"], label: "日志审计服务器", rect: [376, 368, 160, 98] },
+          focus: { kind: "missing-device", domains: ["service"], label: "日志审计服务器", templateId: "log-audit-server" },
           title: "缺乏日志审计服务器",
           description: "网管服务器域未识别到日志审计服务器，无法形成完整操作留痕。"
         }
@@ -99,7 +123,7 @@
       name: "福州",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 3, servers: 0, terminals: 8, gateways: 20, security: 3 },
       issues: []
@@ -109,7 +133,7 @@
       name: "宁德",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 6, gateways: 14, security: 3 },
       issues: []
@@ -119,7 +143,7 @@
       name: "厦门",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 3, servers: 0, terminals: 7, gateways: 18, security: 3 },
       issues: []
@@ -129,7 +153,7 @@
       name: "莆田",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 5, gateways: 12, security: 3 },
       issues: []
@@ -139,7 +163,7 @@
       name: "三明",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 4, gateways: 10, security: 3 },
       issues: [
@@ -157,14 +181,14 @@
       name: "泉州",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 1,
       resources: { switches: 3, servers: 0, terminals: 8, gateways: 22, security: 3 },
       issues: [
         {
           id: "ISSUE-003",
           domain: "gateway",
-          focus: { kind: "missing-device", domains: ["gateway"], label: "纵向加密装置", rect: [889, 783, 190, 102] },
+          focus: { kind: "missing-device", domains: ["gateway"], label: "纵向加密装置", templateId: "encryption-02" },
           title: "网管网边界纵密设备缺失",
           description: "网关网元域至传输网管网边界仅检测到 1 台纵向加密认证装置，另一侧位置缺失。"
         }
@@ -175,7 +199,7 @@
       name: "漳州",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 6, gateways: 15, security: 3 },
       issues: []
@@ -185,7 +209,7 @@
       name: "南平",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 4, gateways: 11, security: 3 },
       issues: []
@@ -195,7 +219,7 @@
       name: "龙岩",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: false,
+      hasServiceDomain: true,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 4, gateways: 10, security: 3 },
       issues: []
@@ -206,28 +230,53 @@
     return site.name + (site.siteType === "control" ? site.role : "市公司");
   }
 
-  function getSiteAssets(site) {
-    const templates = site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES;
-    return templates.filter(function (template) {
-      if (template.type !== "纵向加密装置") return true;
-      return Number(template.id.split("-").pop()) <= site.encryption;
-    }).map(function (template) {
-      return {
-        id: site.id + "-asset-" + template.id,
-        templateId: template.id,
-        siteId: site.id,
-        site: getSiteLabel(site),
-        domain: template.domain,
-        name: getSiteLabel(site) + " · " + template.name,
-        type: template.type,
-        category: template.category,
-        icon: template.icon
-      };
+  function getTemplates(site) {
+    return ASSET_TEMPLATES.filter(template => {
+      if (template.type === "纵向加密装置" && Number(template.id.split("-").pop()) > site.encryption) return false;
+      return !site.issues.some(issue => issue.focus?.kind === "missing-device" && issue.focus.templateId === template.id);
     });
   }
 
+  function getSiteAssets(site) {
+    return getTemplates(site).map(template => ({
+      ...template,
+      id: site.id + "-asset-" + template.id,
+      templateId: template.id,
+      siteId: site.id,
+      site: getSiteLabel(site),
+      name: getSiteLabel(site) + " · " + template.name
+    }));
+  }
+
+  function getSiteLinks(site) {
+    const present = new Set(getTemplates(site).map(template => template.id));
+    return links.filter(edge => present.has(edge.source) && present.has(edge.target)).map(edge => ({
+      ...edge, sourceId: site.id + "-asset-" + edge.source, targetId: site.id + "-asset-" + edge.target
+    }));
+  }
+
+  function getDomainLabel(key) {
+    return domains.find(domain => domain.key === key)?.label || (key === "backbone" ? "传输网管网" : "域间及广域网边界");
+  }
+
+  sites.forEach(site => {
+    const assets = getSiteAssets(site);
+    site.resources = {
+      switches: assets.filter(asset => /交换机|路由器/.test(asset.type)).length,
+      servers: assets.filter(asset => /服务器/.test(asset.type)).length,
+      terminals: assets.filter(asset => asset.type === "网管终端").length,
+      gateways: assets.filter(asset => asset.type === "网关网元").length,
+      security: assets.filter(asset => /防火墙|IDS|堡垒机/.test(asset.type)).length
+    };
+  });
+
   window.PlatformSiteInventory = Object.freeze({
     sites: sites,
+    domains: domains,
+    topology: Object.freeze({ width: 1672, height: 941, domains: domains, templates: ASSET_TEMPLATES, links: links }),
+    getTemplates: getTemplates,
+    getSiteLinks: getSiteLinks,
+    getDomainLabel: getDomainLabel,
     controlAssets: CONTROL_ASSET_TEMPLATES,
     cityAssets: CITY_ASSET_TEMPLATES,
     getSiteLabel: getSiteLabel,

@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8.3 9.3 79.4 53.4" width="79.4" height="53.4" role="img" aria-label="交换机"><title>交换机</title><path d="M9 31 48 10 87 31 48 52Z" fill="#50C1DF" stroke="#247A99" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M9 31 48 52V62L9 41Z" fill="#2998BE" stroke="#247A99" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M48 52 87 31V41L48 62Z" fill="#187DAB" stroke="#247A99" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M16 31 48 14 80 31 48 48Z" fill="#6ACFE6" />
+    <g fill="none" stroke="#175B7A" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M30 22 61 39M53 39H61V34" />
+      <path d="M66 23 35 40M35 35V40H43" />
+      <path d="M35 29 29 25M29 25H36M29 25V30" />
+      <path d="M60 29 67 25M60 25H67V30" />
+    </g>
+  </svg>

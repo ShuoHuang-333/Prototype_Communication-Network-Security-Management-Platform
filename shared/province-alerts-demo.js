@@ -10,7 +10,7 @@
     { code: 'network_attack', label: '网络攻击', functionLabel: '网络攻击监测' }
   ]);
   const severityCodes = Object.freeze({ '紧急': 'urgent', '重要': 'important', '一般': 'general', '告知': 'notice' });
-  const domains = { service: '网管服务器域', operations: '网管终端域', gateway: '网关网元域', backbone: '传输网管网' };
+  const domains = { service: '网管服务器域', operations: '网管终端域', platform: '安管平台域', gateway: '网关网元域', backbone: '传输网管网' };
   const actionStorageKey = 'communication-security-alarm-actions-v1';
   const observationStorageKey = 'communication-security-alarm-observations-v1';
   const cache = new Map();
@@ -139,8 +139,8 @@
         suggestion: "清理过期日志并核查日志归档策略，必要时扩充分区容量。"
       },
       {
-        domain: "operations",
-        assetTemplateId: "operations-audit",
+        domain: "service",
+        assetTemplateId: "log-audit-server",
         title: "日志上送中断",
         categoryCode: "operation",
         ruleId: "RUN-AUDIT-HEARTBEAT",
@@ -153,8 +153,8 @@
         suggestion: "核查审计设备网络连通性及日志转发服务状态。"
       },
       {
-        domain: "gateway",
-        assetTemplateId: "gateway-firewall",
+        domain: null,
+        assetTemplateId: "platform-firewall",
         title: "配置采集连续失败",
         categoryCode: "operation",
         ruleId: "RUN-COLLECTION-CHANNEL",
@@ -168,7 +168,7 @@
       }
     ] : [
       {
-        domain: "operations",
+        domain: null,
         assetTemplateId: "operations-firewall",
         title: "高频登录失败",
         categoryCode: "maintenance",
@@ -182,8 +182,8 @@
         suggestion: "核查来源地址与运维计划，必要时临时限制管理访问。"
       },
       {
-        domain: "gateway",
-        assetTemplateId: "gateway-collector",
+        domain: "platform",
+        assetTemplateId: "data-gateway-server",
         title: "配置采集连续失败",
         categoryCode: "operation",
         ruleId: "RUN-COLLECTION-CHANNEL",
@@ -196,8 +196,8 @@
         suggestion: "核查采集账号权限、管理通道及设备接口服务状态。"
       },
       {
-        domain: "operations",
-        assetTemplateId: "operations-security",
+        domain: "service",
+        assetTemplateId: "antivirus-server",
         title: "设备时钟偏差",
         categoryCode: "operation",
         ruleId: "RUN-CLOCK-OFFSET",
@@ -211,7 +211,7 @@
       }
     ];
 
-    return commonAlerts.concat(locationAlerts).map(function (alert, alertIndex) {
+    return commonAlerts.concat(locationAlerts).filter(alert => !alert.assetTemplateId || inventory.getSiteAssets(site).some(asset => asset.templateId === alert.assetTemplateId)).map(function (alert, alertIndex) {
       return Object.assign({}, alert, {
         id: "ALM-" + site.id.toUpperCase() + "-" + String(alertIndex + 1).padStart(3, "0"),
         siteId: site.id,

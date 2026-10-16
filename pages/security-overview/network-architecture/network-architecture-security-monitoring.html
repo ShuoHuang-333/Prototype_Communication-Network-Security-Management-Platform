@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261008-1">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261016-7">
+  <link rel="stylesheet" href="site-topology.css?v=20261016-5">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css">
@@ -18,7 +19,6 @@
         <header id="app-header"></header>
 
         <main class="page-content page-network-architecture" aria-label="福建省传输网管网安全防护架构图">
-          <div class="overview-resource-stats" data-overview-resource-stats aria-label="全省设备统计"></div>
 
           <section class="overview-view" data-overview-view aria-label="福建省传输网管网架构工作区">
             <div class="overview-main-layout">
@@ -28,11 +28,7 @@
                     <h3 class="panel-card__title" id="architecture-title">福建省传输网管网安全防护架构图</h3>
                   </div>
                   <div class="architecture-panel__header-actions">
-                    <div class="architecture-panel__summary" aria-label="架构范围摘要">
-                      <span><strong>9</strong> 个地市公司</span>
-                      <span><strong>2</strong> 个主备调</span>
-                      <span><strong>11</strong> 个架构位置</span>
-                    </div>
+                    <button class="overview-issues-trigger" type="button" data-overview-issues-open aria-controls="overview-issues-drawer" aria-expanded="false"><span class="overview-issues-trigger__icon" aria-hidden="true">!</span><span>不合规项</span><strong data-overview-issue-trigger-count>0</strong></button>
                     <div class="architecture-tools" aria-label="架构图缩放工具">
                       <button type="button" data-architecture-zoom-out title="缩小架构图" aria-label="缩小架构图">－</button>
                       <button type="button" data-architecture-reset title="恢复架构图默认大小和位置">恢复</button>
@@ -52,9 +48,9 @@
                         <span class="management-backbone__node management-backbone__node--left" aria-hidden="true"></span>
                         <span class="management-backbone__label">
                           <span class="management-backbone__icon" aria-hidden="true">
-                            <img src="assets/management-backbone-cloud-generated-v1.png" alt="">
+                            <img src="assets/management-backbone-routers.svg" alt="">
                           </span>
-                          <strong>网管网</strong>
+                          <span class="management-backbone__chevron" aria-hidden="true"></span>
                         </span>
                         <span class="management-backbone__node management-backbone__node--right" aria-hidden="true"></span>
                       </button>
@@ -66,22 +62,7 @@
                 </div>
               </section>
 
-              <aside class="compliance-panel panel-card" data-overview-scene aria-labelledby="compliance-title">
-                <header class="panel-card__header compliance-panel__header">
-                  <div>
-                    <h3 class="panel-card__title" id="compliance-title">不合规项</h3>
-                    <span class="panel-header-note">全省传输网管网</span>
-                  </div>
-                  <span class="issue-total-badge"><strong data-overview-issue-count>0</strong> 项</span>
-                </header>
-                <div class="compliance-summary">
-                  <span class="compliance-summary__icon" aria-hidden="true">!</span>
-                  <div>
-                    <strong><span data-overview-affected-site-count>0</span> 个位置存在不合规</strong>
-                  </div>
-                </div>
-                <div class="issue-list" data-overview-issue-list></div>
-              </aside>
+
 
           <section class="topology-detail-view" data-topology-detail-view aria-label="区域实际网络拓扑" hidden>
             <div class="topology-detail-layout">
@@ -104,7 +85,7 @@
                 <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="实际网络拓扑，可按住 Ctrl 滚轮缩放并拖拽移动">
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
-                        <img class="generated-topology-art" data-generated-topology-art src="assets/control-center-topology-generated-v2.png" alt="图像模型参考用户拓扑生成的主备调三域实际网络拓扑图">
+                        <div class="site-topology-layer" data-site-topology-layer aria-label="四域资产连接拓扑" hidden></div>
                         <div class="backbone-topology-layer" data-backbone-topology-layer aria-label="省级核心与地市 PE 路由器逻辑承载拓扑" hidden></div>
                         <div class="topology-domain-layer" data-topology-domain-layer></div>
                         <div class="topology-asset-layer" data-topology-asset-layer aria-label="拓扑资产图标"></div>
@@ -112,6 +93,7 @@
                         <div class="topology-encryption-lane" data-topology-encryption-lane></div>
                     </div>
                   </div>
+                  <div class="site-topology-tools" data-site-topology-tools hidden><span data-site-layout-hint role="status"></span><button type="button" data-site-layout-edit aria-pressed="false">调整布局</button><button type="button" data-site-layout-reset>恢复布局</button></div>
                   <button class="topology-filter-tab" type="button" data-topology-filter-open aria-controls="topology-filter-drawer" aria-expanded="false">
                     <span aria-hidden="true">筛</span>
                     <strong>数据过滤</strong>
@@ -155,6 +137,18 @@
           </section>
             </div>
           </section>
+
+          <div class="overview-issues-drawer" id="overview-issues-drawer" data-overview-issues-drawer hidden>
+            <div class="overview-issues-drawer__backdrop" data-overview-issues-close></div>
+            <section class="compliance-panel" role="dialog" aria-modal="true" aria-labelledby="compliance-title">
+              <header class="panel-card__header compliance-panel__header">
+                <div><h3 class="panel-card__title" id="compliance-title">不合规项</h3><span class="panel-header-note">全省传输网管网</span></div>
+                <div class="compliance-panel__actions"><span class="issue-total-badge"><strong data-overview-issue-count>0</strong> 项</span><button class="context-drawer__close" type="button" data-overview-issues-close aria-label="关闭不合规项">×</button></div>
+              </header>
+              <div class="compliance-summary" data-overview-compliance-summary><span class="compliance-summary__icon" data-overview-compliance-icon aria-hidden="true">!</span><div><strong data-overview-compliance-message></strong></div></div>
+              <div class="issue-list" data-overview-issue-list></div>
+            </section>
+          </div>
 
           <div class="asset-drilldown-view" data-asset-drilldown-view hidden>
             <div class="context-drawer__backdrop" data-back-topology></div>
@@ -344,7 +338,11 @@
   <script defer src="../../../shared/attack-events.js"></script>
   <script defer src="../../../shared/province-alerts-demo.js"></script>
   <script defer src="../../../shared/alarm-ui.js"></script>
+  <script defer src="../../../shared/vendor/elkjs-0.12.0/elk.bundled.js?v=0.12.0"></script>
+  <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
+  <script defer src="site-topology-layout.js?v=20261016-5"></script>
+  <script defer src="site-topology.js?v=20261016-5"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261008-1"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261016-5"></script>
 </body>
 </html>

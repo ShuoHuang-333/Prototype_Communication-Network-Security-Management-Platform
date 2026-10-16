@@ -373,7 +373,7 @@
   function renderDetail() {
     if (!active) return;
     const asset = active.asset;
-    const domain = ({ service: "网管服务器域", operations: "网管终端域", gateway: "网关网元域" })[asset.domain] || "未记录";
+    const domain = window.PlatformSiteInventory.getDomainLabel(asset.domain);
     document.querySelector("[data-baseline-position]").textContent = asset.site + " / " + domain;
     document.querySelector("[data-baseline-type-badge]").textContent = asset.type;
     document.querySelector("[data-baseline-identity]").innerHTML = '<h4 class="baseline-identity__name">' + escapeHtml(asset.name) + '</h4><dl class="monitor-dl"><dt>资产编号</dt><dd class="baseline-identity__id">' + escapeHtml(asset.id || "未记录") + '</dd><dt>所属节点</dt><dd>' + escapeHtml(asset.site) + '</dd><dt>所属安全域</dt><dd>' + escapeHtml(domain) + '</dd><dt>资产来源</dt><dd>网络拓扑资产清单</dd></dl>';
