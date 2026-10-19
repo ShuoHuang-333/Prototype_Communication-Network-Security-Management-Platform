@@ -3,7 +3,7 @@
  */
 (function () {
   "use strict";
-  const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v3", names = true, merged = true;
+  const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v4", names = true, merged = true;
   let graph = null, scene = null, model = null, site = null, ticket = 0, bridge = {}, selected = "", selectedDomain = "", focus = null, dragFrame = 0, draggingId = "", dragRejected = false, lastDrag = 0;
   let positions = {}, storageAvailable = true, hidden = new Set(), highlightManual = false;
   try { const value = JSON.parse(localStorage.getItem(storageKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) positions = value; } catch (_) { storageAvailable = false; }
@@ -31,9 +31,9 @@
         lineDash: node.missing ? [5, 3] : [],
         iconSrc: node.missing ? "" : "assets/topology-icons/" + icon.file.split("/").at(-1),
         iconText: node.missing ? "!" : "", iconFill: colors.error, iconFontSize: 24, iconWidth: node.missing ? 32 : width, iconHeight: node.missing ? 32 : height,
-        labelText: names ? node.label : "", labelFill: node.missing ? colors.error : colors.text, labelFontSize: 14, labelLineHeight: 18,
-        labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelPlacement: node.labelPlacement, labelOffsetX: node.labelPlacement === "right" ? 8 : 0, labelOffsetY: node.labelPlacement === "right" ? 0 : 6,
-        labelWordWrap: false, labelMaxWidth: 150,
+        labelText: names ? node.label : "", labelFill: node.missing ? colors.error : colors.text, labelFontSize: node.labelFontSize || 14, labelLineHeight: (node.labelFontSize || 14) + 4,
+        labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelPlacement: node.labelPlacement, labelOffsetX: node.labelOffsetX || 0, labelOffsetY: node.labelOffsetY || 0,
+        labelWordWrap: false, labelMaxWidth: (node.labelWidth || 120) + 8,
         badges,
         badgeFill: colors.surface, badgeFontSize: 11, badgeBackgroundFill: colors.error,
         ports: Object.entries(node.ports).map(([key, point]) => ({ key, placement: [(point[0] - node.rect[0]) / node.rect[2], (point[1] - node.rect[1]) / node.rect[3]], r: 0 })),
@@ -52,11 +52,13 @@
   }
   function comboView(group, colors) {
     const framed = group.kind === "domain", heading = framed ? String(group.sequence).padStart(2, "0") + "  " + group.name : group.name;
+    const count = group.nodeIds.filter(id => !scene.nodes.find(node => node.id === id)?.missing).length;
+    const summary = framed || group.id === "core" ? heading + "   ·   " + count + " 台" : heading;
     return { id: "group-" + group.id, type: "network-group", data: { name: group.name, tier: group.tier, groupId: group.id }, style: {
       x: group.rect[0] + group.rect[2] / 2, y: group.rect[1] + group.rect[3] / 2, size: group.rect.slice(2),
       fixedBox: group.rect, fill: framed ? colors.surface : "transparent", stroke: framed ? colors.border : "transparent", lineWidth: framed ? 1 : 0, radius: framed ? 7 : 0,
-      labelText: heading + "   ·   " + group.nodeIds.filter(id => !scene.nodes.find(node => node.id === id)?.missing).length + " 台",
-      labelFill: colors.primary, labelFontSize: 16, labelFontWeight: 600, labelPlacement: "top-left", labelOffsetX: 16, labelOffsetY: 18, labelTextAlign: "left", labelTextBaseline: "top",
+      labelText: summary,
+      labelFill: colors.primary, labelFontSize: framed || group.id === "core" ? 16 : 14, labelFontWeight: 600, labelPlacement: "top-left", labelOffsetX: 16, labelOffsetY: 18, labelTextAlign: "left", labelTextBaseline: "top",
       labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelWordWrap: false, zIndex: 0
     } };
   }

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.TOPOLOGY_BASE_URL || 'http://127.0.0.1:8874';
 const url = base + '/pages/security-overview/network-architecture/network-architecture-security-monitoring.html';
-const storageKey = 'communication-network-layout-g6-v3';
+const storageKey = 'communication-network-layout-g6-v4';
 let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };
 const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -139,6 +139,8 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
       await page.waitForFunction(id => NetworkTopology.getGraph().getElementState(id).includes('selected'), first);
       ok(await page.locator('[data-topology-alert-drawer]').isHidden(), 'A freshly fitted view accepts asset clicks without opening a drawer: ' + id);
       await verify();
+      const bends = await page.evaluate(() => Math.max(...NetworkTopology.getScene().edges.map(edge => edge.points.length - 2)));
+      ok(bends <= (id === 'backbone' ? 6 : 4), 'Layered trunk routes stay within the bend budget: ' + id);
       if (id === 'ningde') eq(await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => node.missing).map(node => node.templateId)), ['log-audit-server'], 'Backup missing audit server is reserved');
       if (id === 'quanzhou') eq(await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => node.missing).map(node => node.templateId)), ['encryption-02'], 'Missing encryption is reserved');
     }

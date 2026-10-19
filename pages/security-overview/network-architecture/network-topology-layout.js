@@ -1,14 +1,41 @@
-/* ELK positions business groups; a grid positions devices inside each group.
- * Only declared asset links are routed. Layout constraints and shared tracks are
- * presentation metadata, never additional network connections.
+/* G6 renders the result; ELK supplies the layered group order. This module then
+ * snaps every security domain to a common grid and routes declared links as
+ * orthogonal trunks: one shared riser per hub, one bus per device row, and
+ * dedicated lower channels between layers. Layout metadata never adds links.
  */
 (function () {
   "use strict";
   const CELL_X = 148, CELL_Y = 104, NODE_W = 76, NODE_H = 44;
+  const SITE = { left: 36, top: 30, gap: 56, row0: 130, interGap: 56, interH: 124, encGap: 36, encH: 132 };
+  const BACKBONE = { side: 24, cityW: 200, cityGap: 16, cityTop: 330, rowA: 390, rowB: 490, coreW: 360, coreH: 160, coreY: 120, laneY: 260, top: 30 };
   const labels = { platform: "网络安全监测平台域", operations: "网管终端域", service: "网管服务器域", gateway: "网关网元域", interconnect: "域间安全防护与广域网连接", encryption: "纵向加密装置" };
+  const DOMAIN_ORDER = ["platform", "operations", "service", "gateway"];
+  const ROW_SPEC = {
+    platform: [["platform-server", "ai-server"], ["data-gateway-server", "threat-server"], ["platform-switch"]],
+    operations: [["terminal-01", "terminal-02"], ["terminal-03", "terminal-04"], ["operations-switch"]],
+    service: [
+      ["server-01", "server-02", "log-audit-server", "database-audit-server"],
+      ["tms-server", "antivirus-server", "service-inspection", "operations-bastion"],
+      ["service-access-01", "service-access-02"],
+      ["service-switch"]
+    ],
+    gateway: [
+      ["gateway-sdh-01", "gateway-sdh-02", "gateway-otn-01", "gateway-otn-02"],
+      ["gateway-switch-01", "gateway-switch-02"],
+      ["gateway-switch-core"]
+    ]
+  };
+  const HUB_TEMPLATES = new Set([
+    "operations-switch", "platform-switch", "service-access-01", "service-access-02", "service-switch",
+    "gateway-switch-01", "gateway-switch-02", "gateway-switch-core",
+    "operations-firewall", "backbone-switch-01", "backbone-switch-02", "encryption-01", "encryption-02"
+  ]);
+  const PAIR_HUBS = ["service-access-01", "service-access-02", "gateway-switch-01", "gateway-switch-02"];
+  const PAIR_HUB_SET = new Set(PAIR_HUBS);
   const cache = new Map();
   let elk;
   const copy = value => JSON.parse(JSON.stringify(value));
+
   function wrap(text, max = 9.5) {
     const result = []; let line = "", units = 0;
     for (const char of String(text)) {
@@ -19,19 +46,23 @@
     if (line) result.push(line.trim());
     return result.join("\n");
   }
+  function textWidth(text, font) {
+    return Array.from(text).reduce((sum, char) => sum + (/[\u2e80-\uffff]/.test(char) ? font : / /.test(char) ? font * .5 : font * .55), 0);
+  }
+  function hasBottomLabel(node) {
+    return !!node.labelRect && node.labelRect[1] >= node.rect[1] + node.rect[3] - .01;
+  }
+
   function makeModel(site, assets, links) {
     const backbone = site.siteType === "backbone";
     const groups = backbone ? [
-      { id: "core", name: "省级核心层", tier: 0, columns: 2, kind: "backbone" },
-      ...[...new Set(assets.filter(asset => asset.routerRole !== "核心").map(asset => asset.city))].map(city => ({ id: "city-" + city, name: city, tier: 1, columns: 1, kind: "backbone" }))
+      { id: "core", name: "省级核心层", tier: 0, kind: "backbone", columns: 2, sequence: 1 },
+      ...[...new Set(assets.filter(asset => asset.routerRole !== "核心").map(asset => asset.city))].map((city, index) => ({ id: "city-" + city, name: city, tier: 1, kind: "backbone", columns: 1, sequence: index + 1 }))
     ] : [
-      ...(site.siteType === "city" ? [] : [{ id: "platform", tier: 0, columns: 2, kind: "domain", sequence: 1 }]),
-      { id: "operations", tier: 0, columns: 2, kind: "domain", sequence: site.siteType === "city" ? 1 : 2 },
-      { id: "service", tier: 0, columns: 4, kind: "domain", sequence: site.siteType === "city" ? 2 : 3 },
-      { id: "gateway", tier: 0, columns: 4, kind: "domain", sequence: site.siteType === "city" ? 3 : 4 },
-      { id: "interconnect", tier: 1, columns: 4, kind: "connection" },
-      { id: "encryption", tier: 2, columns: 2, kind: "equipment" }
-    ].map(group => ({ ...group, name: labels[group.id] }));
+      ...DOMAIN_ORDER.filter(id => site.siteType !== "city" || id !== "platform").map((id, index) => ({ id, name: labels[id], tier: 0, kind: "domain", sequence: index + 1 })),
+      { id: "interconnect", name: labels.interconnect, tier: 1, kind: "connection" },
+      { id: "encryption", name: labels.encryption, tier: 2, kind: "equipment" }
+    ];
     function groupOf(asset) {
       if (backbone) return asset.routerRole === "核心" ? "core" : "city-" + asset.city;
       if (asset.type === "纵向加密装置") return "encryption";
@@ -40,7 +71,7 @@
     const nodes = assets.map(asset => ({
       id: asset.id, templateId: asset.templateId || asset.id.replace("backbone-router-", ""),
       name: asset.shortName || (asset.routerRole === "核心" ? asset.name : asset.city + " " + asset.plane),
-      type: asset.type, symbol: asset.symbol || "city-icon-router", domain: asset.domain,
+      type: asset.type, symbol: asset.symbol || "city-icon-router", domain: asset.domain, routerRole: asset.routerRole, plane: asset.plane,
       group: groupOf(asset), alarmCount: asset.alarmCount || 0, missing: false
     }));
     if (!backbone) for (const issue of site.issues || []) {
@@ -54,18 +85,40 @@
       const order = new Map(window.PlatformSiteInventory.topology.templates.map((node, index) => [node.id, index]));
       nodes.sort((a, b) => order.get(a.templateId) - order.get(b.templateId));
     }
+    const slot = new Map();
+    if (backbone) {
+      nodes.forEach(node => {
+        const core = node.group === "core";
+        slot.set(node.id, { row: core ? 0 : /-pe-b$/.test(node.templateId) ? 1 : 0, col: core ? (/core-b$/.test(node.templateId) ? 1 : 0) : 0 });
+      });
+    } else {
+      for (const [group, rows] of Object.entries(ROW_SPEC)) rows.forEach((row, rowIndex) => row.forEach((templateId, col) => slot.set(templateId, { row: rowIndex, col })));
+      nodes.forEach(node => { if (!slot.has(node.templateId)) slot.set(node.templateId, { row: 0, col: 0 }); });
+    }
+    nodes.forEach(node => { const value = slot.get(node.templateId); node.row = value?.row || 0; node.col = value?.col || 0; });
     for (const group of groups) {
       group.nodeIds = nodes.filter(node => node.group === group.id).map(node => node.id);
-      group.columns = Math.min(group.columns, Math.max(1, group.nodeIds.length));
       const members = nodes.filter(node => node.group === group.id);
-      const chunks = items => Array.from({ length: Math.ceil(items.length / group.columns) }, (_, i) => items.slice(i * group.columns, (i + 1) * group.columns).map(node => node.id));
-      if (group.kind === "domain") {
-        const core = members.filter(node => ["service-switch", "gateway-switch-core"].includes(node.templateId));
-        const access = members.filter(node => node.type === "交换机" && !core.includes(node));
-        group.rows = chunks(members.filter(node => node.type !== "交换机")).concat(chunks(access), chunks(core));
-      } else group.rows = chunks(members);
-      group.width = group.columns * CELL_X + 40;
-      group.height = group.rows.length * CELL_Y + 66;
+      group.rows = [];
+      members.forEach(node => { (group.rows[node.row] ||= []).push(node.id); });
+      group.rows = group.rows.map(row => row || []);
+      if (backbone) {
+        if (group.id === "core") { group.width = BACKBONE.coreW; group.height = BACKBONE.coreH; }
+        else { group.width = BACKBONE.cityW; group.height = 250; }
+      } else if (group.kind === "domain") {
+        group.columns = Math.max(1, ...group.rows.map(row => row.length));
+        group.width = group.columns * CELL_X + 40;
+        group.height = group.rows.length * CELL_Y + 48;
+        group.rowSlots = ROW_SPEC[group.id].map(row => row.slice());
+      } else {
+        group.columns = Math.max(1, group.rows.length ? group.rows[0].length : 1);
+      }
+    }
+    if (!backbone) {
+      const domainGroups = groups.filter(group => group.kind === "domain");
+      const width = domainGroups.reduce((sum, group) => sum + group.width, 0) + Math.max(0, domainGroups.length - 1) * SITE.gap;
+      const interconnect = groups.find(group => group.id === "interconnect"), encryption = groups.find(group => group.id === "encryption");
+      interconnect.width = encryption.width = width; interconnect.height = SITE.interH; encryption.height = SITE.encH;
     }
     const present = new Set(assets.map(asset => asset.id));
     return { siteId: site.id, backbone, groups, nodes, edges: links.map(edge => ({
@@ -73,89 +126,153 @@
       kind: edge.kind || "physical", label: edge.label || ""
     })).filter(edge => present.has(edge.source) && present.has(edge.target)) };
   }
+
   function input(model) {
-    const top = model.groups.filter(group => group.tier === 0), middle = model.groups.find(group => group.tier === 1), bottom = model.groups.find(group => group.tier === 2);
+    const tiers = [...new Set(model.groups.map(group => group.tier))].sort((a, b) => a - b);
+    const edges = [];
+    for (let index = 0; index < tiers.length - 1; index++) {
+      const upper = model.groups.filter(group => group.tier === tiers[index]);
+      const lower = model.groups.filter(group => group.tier === tiers[index + 1]);
+      for (const target of lower) for (const source of upper) edges.push({ id: "order-" + source.id + "-" + target.id, sources: [source.id], targets: [target.id] });
+    }
     return {
       id: "layout-" + model.siteId,
       layoutOptions: {
         "elk.algorithm": "layered", "elk.direction": "DOWN", "elk.edgeRouting": "ORTHOGONAL",
-        "elk.partitioning.activate": "true", "elk.spacing.nodeNode": model.backbone ? "12" : "56",
-        "elk.layered.spacing.nodeNodeBetweenLayers": "88", "elk.padding": "[top=30,left=36,bottom=30,right=36]",
+        "elk.partitioning.activate": "true", "elk.spacing.nodeNode": "40",
+        "elk.layered.spacing.nodeNodeBetweenLayers": "72", "elk.padding": "[top=0,left=0,bottom=0,right=0]",
         "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
         "elk.layered.crossingMinimization.forceNodeModelOrder": "true",
         "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX", "elk.randomSeed": "19"
       },
       children: model.groups.map(group => ({ id: group.id, width: group.width, height: group.height, layoutOptions: { "elk.partitioning.partition": String(group.tier) } })),
-      // These group-level constraints are kept separate from the asset edge list.
-      edges: model.backbone ? model.groups.filter(group => group.tier === 1).map(group => ({ id: "arrange-" + group.id, sources: ["core"], targets: [group.id] }))
-        : top.map(group => ({ id: "arrange-" + group.id, sources: [group.id], targets: [middle.id] })).concat([{ id: "arrange-lower", sources: [middle.id], targets: [bottom.id] }])
+      edges
     };
   }
-  function place(node, x, y) {
-    node.x = x; node.y = y;
-    node.rect = [x - NODE_W / 2, y - NODE_H / 2, NODE_W, NODE_H];
-    node.label = wrap(node.name) + (node.missing ? "\n缺失" : "");
-    const labelWidth = Math.min(138, Math.max(...node.label.split("\n").map(line => Array.from(line).reduce((sum, char) => sum + (/[\u2e80-\uffff]/.test(char) ? 14 : 8), 0))) + 6);
-    node.labelPlacement = /^(backbone-switch-\d+|service-switch|gateway-switch-core)$/.test(node.templateId) ? "right" : "bottom";
-    const labelHeight = node.label.split("\n").length * 18;
-    node.labelRect = node.labelPlacement === "right" ? [x + NODE_W / 2 + 8, y - labelHeight / 2, labelWidth, labelHeight] : [x - labelWidth / 2, y + NODE_H / 2 + 5, labelWidth, labelHeight];
-    node.ports = { N: [x, y - NODE_H / 2], S: [x, y + NODE_H / 2], E: [x + NODE_W / 2, y], W: [x - NODE_W / 2, y] };
-  }
-  async function layout(model, positions = {}, merged = true) {
-    if (typeof window.ELK !== "function") throw new Error("布局引擎暂不可用");
+
+  async function groupOrder(model) {
+    if (typeof window.ELK !== "function") return new Map();
     const descriptor = input(model), key = JSON.stringify(descriptor);
     if (!cache.has(key)) {
-      elk ||= new window.ELK();
-      const task = elk.layout(copy(descriptor)); cache.set(key, task);
-      task.catch(() => cache.delete(key));
+      try { elk ||= new window.ELK(); const task = elk.layout(copy(descriptor)); cache.set(key, task); task.catch(() => cache.delete(key)); }
+      catch (_) { return new Map(); }
     }
-    const output = await cache.get(key), graph = copy(model);
-    graph.width = output.width; graph.height = output.height;
-    graph.layoutEngine = { name: "ELK Layered", version: "0.12.0", groupInterior: "grid", edgeRouting: "orthogonal" };
-    const topY = Math.min(...graph.groups.filter(group => group.tier === 0).map(group => output.children.find(child => child.id === group.id).y));
-    graph.groups.forEach(group => {
-      const box = output.children.find(child => child.id === group.id);
-      group.rect = [box.x, group.tier === 0 ? topY : box.y, box.width, box.height];
-      group.rows.forEach((row, index) => row.forEach((id, column) => {
-        const node = graph.nodes.find(node => node.id === id);
-        place(node, group.rect[0] + box.width / 2 + (column - (row.length - 1) / 2) * CELL_X, group.rect[1] + 76 + index * CELL_Y);
-      }));
-    });
-    if (!graph.backbone) {
-      const domains = graph.groups.filter(group => group.kind === "domain"), left = Math.min(...domains.map(group => group.rect[0])), right = Math.max(...domains.map(group => group.rect[0] + group.rect[2]));
-      const lowerY = Math.max(...domains.map(group => group.rect[1] + group.rect[3])) + 56;
-      const connection = graph.groups.find(group => group.id === "interconnect"), encryption = graph.groups.find(group => group.id === "encryption");
-      // These rectangles constrain dragging only. They are not rendered domains.
-      connection.rect = [left, lowerY, right - left, 124];
-      encryption.rect = [left, lowerY + 148, right - left, 132];
-      const byTemplate = id => graph.nodes.find(node => node.templateId === id);
-      const domainCenter = id => { const rect = domains.find(group => group.id === id)?.rect; return rect ? rect[0] + rect[2] / 2 : null; };
-      for (const node of graph.nodes.filter(node => node.group === "interconnect")) {
-        const x = node.templateId === "operations-firewall" ? (domainCenter("operations") + (domainCenter("platform") ?? domainCenter("operations"))) / 2 : node.templateId === "backbone-switch-01" ? byTemplate("service-switch").x : byTemplate("gateway-switch-core").x;
-        place(node, x, lowerY + 54);
+    try {
+      const output = await cache.get(key);
+      return new Map((output.children || []).map((child, index) => [child.id, { x: child.x, index }]));
+    } catch (_) { return new Map(); }
+  }
+  function ordered(groups, order) {
+    return groups.map((group, index) => ({ group, index, value: order.get(group.id) }))
+      .sort((a, b) => (a.value && b.value ? a.value.x - b.value.x : a.index - b.index) || a.index - b.index)
+      .map(item => item.group);
+  }
+
+  function place(node, x, y, backbone = false) {
+    node.x = x; node.y = y;
+    node.rect = [x - NODE_W / 2, y - NODE_H / 2, NODE_W, NODE_H];
+    node.ports = { N: [x, y - NODE_H / 2], S: [x, y + NODE_H / 2], E: [x + NODE_W / 2, y], W: [x - NODE_W / 2, y] };
+    const hub = backbone || HUB_TEMPLATES.has(node.templateId), pair = !backbone && PAIR_HUB_SET.has(node.templateId), missing = node.missing;
+    const font = missing ? 12 : hub ? 13 : 14;
+    let text = node.name;
+    if (backbone) text = node.group === "core" ? "核心 " + (/core-b$/.test(node.templateId) ? "B" : "A") : /-pe-b$/.test(node.templateId) ? "PE-B" : "PE-A";
+    else if (missing) text = "缺失 · " + node.name;
+    const maxUnits = backbone ? 12 : missing ? 12.5 : hub ? 9.5 : 9.5;
+    const lines = wrap(text, maxUnits).split("\n");
+    const width = Math.min(backbone ? 92 : missing ? 150 : hub ? 140 : 150, Math.max(...lines.map(line => textWidth(line, font))) + 4);
+    node.label = lines.join("\n");
+    node.labelFontSize = font;
+    node.labelLines = lines.length;
+    node.labelWidth = width;
+    node.labelPlacement = backbone || hub || missing ? "bottom" : "top";
+    if (node.labelPlacement === "bottom") {
+      node.labelOffsetX = pair ? 0 : NODE_W / 2 + 6 + width / 2;
+      node.labelOffsetY = 6;
+      node.labelRect = [x + (pair ? -width / 2 : NODE_W / 2 + 6), y + NODE_H / 2 + 6, width, lines.length * (font + 4)];
+    } else {
+      node.labelOffsetX = 0;
+      node.labelOffsetY = -6;
+      node.labelRect = [x - width / 2, y - NODE_H / 2 - 6 - lines.length * (font + 4), width, lines.length * (font + 4)];
+    }
+  }
+
+  function placeSite(graph, order) {
+    const domains = ordered(graph.groups.filter(group => group.kind === "domain"), order);
+    let x = SITE.left;
+    domains.forEach(group => {
+      group.rect = [x, SITE.top, group.width, group.height];
+      for (const id of group.nodeIds) {
+        const node = graph.nodes.find(item => item.id === id), row = group.rowSlots?.[node.row] || [];
+        const slots = Math.max(1, row.length);
+        place(node, group.rect[0] + group.width / 2 + (node.col - (slots - 1) / 2) * CELL_X, SITE.row0 + node.row * CELL_Y);
       }
-      for (const node of graph.nodes.filter(node => node.group === "encryption")) place(node, byTemplate(node.templateId.replace("encryption-", "backbone-switch-")).x, encryption.rect[1] + 44);
-      graph.height = encryption.rect[1] + encryption.rect[3] + 30;
-    }
-    graph.nodes.forEach(node => { const saved = positions[node.id]; if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) place(node, saved.x, saved.y); });
-    // Reject obsolete, corrupted or overlapping stored positions as one transaction.
+      x += group.width + SITE.gap;
+    });
+    const right = x - SITE.gap;
+    const domainBottom = Math.max(...domains.map(group => group.rect[1] + group.rect[3]));
+    const interconnect = graph.groups.find(group => group.id === "interconnect");
+    interconnect.rect = [SITE.left, domainBottom + SITE.interGap, right - SITE.left, SITE.interH];
+    const service = domains.find(group => group.id === "service"), gateway = domains.find(group => group.id === "gateway");
+    const first = domains[0], firewallX = first.rect[0] + first.width + SITE.gap / 2;
+    const centerY = interconnect.rect[1] + 62;
+    graph.nodes.filter(node => node.group === "interconnect").forEach(node => {
+      const byTemplate = { "operations-firewall": firewallX, "backbone-switch-01": service.rect[0] + service.rect[2] / 2, "backbone-switch-02": gateway.rect[0] + gateway.rect[2] / 2 };
+      place(node, byTemplate[node.templateId] ?? interconnect.rect[0] + interconnect.rect[2] / 2, centerY);
+    });
+    const encryption = graph.groups.find(group => group.id === "encryption");
+    encryption.rect = [SITE.left, interconnect.rect[1] + interconnect.rect[3] + SITE.encGap, right - SITE.left, SITE.encH];
+    const bs1 = graph.nodes.find(node => node.templateId === "backbone-switch-01"), bs2 = graph.nodes.find(node => node.templateId === "backbone-switch-02");
+    graph.nodes.filter(node => node.group === "encryption").forEach(node => {
+      const pair = node.templateId === "encryption-02" ? bs2 : bs1;
+      place(node, pair ? pair.x : encryption.rect[0] + encryption.rect[2] / 2, encryption.rect[1] + 62);
+    });
+    graph.width = right + SITE.left;
+    graph.height = encryption.rect[1] + encryption.rect[3] + SITE.top;
+  }
+
+  function placeBackbone(graph, order) {
+    const cities = ordered(graph.groups.filter(group => group.id !== "core"), order);
+    const total = BACKBONE.side * 2 + cities.length * BACKBONE.cityW + Math.max(0, cities.length - 1) * BACKBONE.cityGap;
+    const core = graph.groups.find(group => group.id === "core");
+    core.rect = [total / 2 - BACKBONE.coreW / 2, BACKBONE.top, BACKBONE.coreW, BACKBONE.coreH];
+    const coreNodes = graph.nodes.filter(node => node.group === "core").sort((a, b) => a.templateId.localeCompare(b.templateId));
+    coreNodes.forEach((node, index) => place(node, total / 2 + (index - (coreNodes.length - 1) / 2) * CELL_X, BACKBONE.coreY, true));
+    cities.forEach((group, index) => {
+      group.rect = [BACKBONE.side + index * (BACKBONE.cityW + BACKBONE.cityGap), BACKBONE.cityTop, BACKBONE.cityW, 250];
+      const a = graph.nodes.find(node => node.group === group.id && /-pe-a$/.test(node.templateId));
+      const b = graph.nodes.find(node => node.group === group.id && /-pe-b$/.test(node.templateId));
+      if (a) place(a, group.rect[0] + BACKBONE.cityW / 2, BACKBONE.rowA, true);
+      if (b) place(b, group.rect[0] + BACKBONE.cityW / 2, BACKBONE.rowB, true);
+    });
+    graph.width = total;
+    graph.height = 620;
+  }
+
+  async function layout(model, positions = {}, merged = true) {
+    const graph = copy(model);
+    graph.layoutEngine = { name: "ELK Layered", version: "0.12.0", groupInterior: "grid", edgeRouting: "orthogonal-trunk", alignment: "canonical" };
+    const order = await groupOrder(graph);
+    if (graph.backbone) placeBackbone(graph, order); else placeSite(graph, order);
+    graph.nodes.forEach(node => {
+      const saved = positions[node.id];
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) place(node, saved.x, saved.y, graph.backbone);
+    });
     if (graph.nodes.some(node => !validPosition(graph, node.id, node.x, node.y))) {
-      if (Object.keys(positions).length) return layout(model, {}, merged);
-      throw new Error("设备布局暂不可用，请刷新后重试");
+      if (graph.backbone) placeBackbone(graph, order); else placeSite(graph, order);
     }
     route(graph, merged);
     return graph;
   }
-  function overlap(a, b, gap = 8) { return a[0] < b[0] + b[2] + gap && a[0] + a[2] + gap > b[0] && a[1] < b[1] + b[3] + gap && a[1] + a[3] + gap > b[1]; }
-  function occupied(node) {
-    const left = Math.min(node.rect[0], node.labelRect[0], node.labelPlacement === "bottom" ? node.x - 69 : node.rect[0]), top = Math.min(node.rect[1], node.labelRect[1]);
-    return [left, top, Math.max(node.rect[0] + node.rect[2], node.labelRect[0] + node.labelRect[2], node.labelPlacement === "bottom" ? node.x + 69 : node.x) - left, Math.max(node.rect[1] + node.rect[3], node.labelRect[1] + node.labelRect[3]) - top];
+
+  function detailWidth(group) {
+    const framed = group.kind === "domain";
+    const text = framed
+      ? String(group.sequence || 1).padStart(2, "0") + "  " + group.name + "   ·   " + group.nodeIds.length + " 台"
+      : group.id === "core" ? group.name + "   ·   " + group.nodeIds.length + " 台" : group.name;
+    return Math.min(group.rect[2] - 24, textWidth(text, framed || group.id === "core" ? 16 : 14) + 28);
   }
-  function validPosition(graph, id, x, y) {
-    const original = graph.nodes.find(node => node.id === id), group = graph.groups.find(group => group.id === original?.group);
-    if (!original || !group || !Number.isFinite(x) || !Number.isFinite(y)) return false;
-    const node = copy(original); place(node, x, y); const rect = occupied(node), box = group.rect;
-    return rect[0] >= box[0] + 12 && rect[1] >= box[1] + (group.kind === "connection" || group.kind === "equipment" ? 12 : 42) && rect[0] + rect[2] <= box[0] + box[2] - 12 && rect[1] + rect[3] <= box[1] + box[3] - 8 && !graph.nodes.some(other => other.id !== id && overlap(rect, occupied(other), 4));
+  function headerBox(group) {
+    return { id: group.id, rect: [group.rect[0] + 12, group.rect[1] + 8, detailWidth(group), 26] };
   }
   function intersects(a, b, box) {
     return Math.abs(a[0] - b[0]) < .01 ? a[0] > box[0] + .01 && a[0] < box[0] + box[2] - .01 && Math.max(a[1], b[1]) > box[1] + .01 && Math.min(a[1], b[1]) < box[1] + box[3] - .01
@@ -171,128 +288,306 @@
     }
     return result;
   }
-  const offset = { N: [0, -14], S: [0, 14], E: [14, 0], W: [-14, 0] };
   function sharedLength(a, b, c, d) {
     if (a[0] === b[0] && c[0] === d[0] && a[0] === c[0]) return Math.max(0, Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) - Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])));
     if (a[1] === b[1] && c[1] === d[1] && a[1] === c[1]) return Math.max(0, Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])));
     return 0;
   }
-  function headerBox(group) {
-    const width = Array.from(group.name).reduce((sum, char) => sum + (/[\u2e80-\uffff]/.test(char) ? 16 : 9), 0) + 110;
-    return [group.rect[0] + 12, group.rect[1] + 10, Math.min(group.rect[2] - 24, width), 28];
-  }
-  function route(graph, merged = true) {
-    const byId = new Map(graph.nodes.map(node => [node.id, node]));
-    const routeGroups = graph.groups.filter(group => group.kind !== "connection" && group.kind !== "equipment");
-    const domainBottom = graph.backbone ? 0 : Math.max(...graph.groups.filter(group => group.kind === "domain").map(group => group.rect[1] + group.rect[3]));
-    const boxes = graph.nodes.flatMap(node => [
-      { id: node.id, rect: [node.rect[0] - 5, node.rect[1] - 5, node.rect[2] + 10, node.rect[3] + 10], glyph: true },
-      { id: node.id, rect: [node.labelRect[0] - 3, node.labelRect[1] - 2, node.labelRect[2] + 6, node.labelRect[3] + 4] }
+  function boxesFor(graph) {
+    const nodes = graph.nodes.flatMap(node => [
+      { id: node.id, edge: node, glyph: true, rect: [node.rect[0] - 3, node.rect[1] - 3, node.rect[2] + 6, node.rect[3] + 6] },
+      { id: node.id, edge: node, glyph: false, rect: [node.labelRect[0] - 2, node.labelRect[1] - 2, node.labelRect[2] + 4, node.labelRect[3] + 4] }
     ]);
-    const tracks = [];
-    const fan = new Map();
-    graph.edges.forEach(edge => {
-      for (const [hub, peer] of [[edge.target, edge.source], [edge.source, edge.target]]) {
-        const key = edge.kind + ":" + hub + ":" + byId.get(peer).group;
-        if (!fan.has(key)) fan.set(key, new Set());
-        fan.get(key).add(peer);
-      }
-    });
-    graph.edges.forEach((edge, ordinal) => {
-      const source = byId.get(edge.source), target = byId.get(edge.target);
-      const downlink = !graph.backbone && ["service-switch", "gateway-switch-core"].includes(source.templateId) && /^backbone-switch-/.test(target.templateId);
-      const encryptionLink = !graph.backbone && /^backbone-switch-/.test(source.templateId) && target.type === "纵向加密装置";
-      const sourceSides = downlink || encryptionLink ? ["S"] : graph.backbone ? ["N", "E", "W"] : ["S", "N", "E", "W"], targetSides = downlink || encryptionLink ? ["N"] : graph.backbone ? ["N", "E", "W"] : ["N", "E", "W", "S"];
-      const targetKey = edge.kind + ":" + target.id + ":" + source.group, sourceKey = edge.kind + ":" + source.id + ":" + target.group;
-      edge.bus = edge.kind === "physical" && fan.get(targetKey).size > 1 ? targetKey : edge.kind === "physical" && fan.get(sourceKey).size > 1 ? sourceKey : null;
-      const hub = edge.bus === targetKey ? target : source;
-      const preferredY = downlink ? domainBottom + 28 + ordinal % 4 * 8 : hub.y - NODE_H / 2 - 15 + (merged ? 0 : (ordinal % 5 - 2) * 3);
-      const unrelated = tracks.filter(track => ![edge.source, edge.target].includes(track.source) && ![edge.source, edge.target].includes(track.target));
-      const segmentAllowed = (a, b) => (!(downlink || encryptionLink) || Math.min(a[1], b[1]) >= source.ports.S[1] - .01) && (!downlink || a[1] !== b[1] || a[1] >= domainBottom + 16) && !unrelated.some(track => sharedLength(a, b, track.a, track.b) > .01);
-      const clear = points => points.slice(1).every((b, i) => {
-        const a = points[i];
-        if (Math.abs(a[0] - b[0]) > .01 && Math.abs(a[1] - b[1]) > .01) return false;
-        if (!segmentAllowed(a, b)) return false;
-        if (routeGroups.some(group => intersects(a, b, headerBox(group)) || group.id !== source.group && group.id !== target.group && intersects(a, b, group.rect))) return false;
-        return boxes.every(box => box.glyph && (box.id === source.id && i === 0 || box.id === target.id && i === points.length - 2) || !intersects(a, b, box.rect));
-      });
-      let best, bestScore = Infinity;
-      const consider = (raw, sourceSide, targetSide) => {
-        const points = simplify(raw);
-        if (graph.edges.slice(0, ordinal).some(previous => (previous.source === edge.source && previous.target === edge.target || previous.source === edge.target && previous.target === edge.source) && JSON.stringify(previous.points) === JSON.stringify(points))) return;
-        const first = points[1], last = points.at(-2), a = points[0], b = points.at(-1);
-        if (!first || !last || (first[0] - a[0]) * offset[sourceSide][0] + (first[1] - a[1]) * offset[sourceSide][1] <= 0 || (last[0] - b[0]) * offset[targetSide][0] + (last[1] - b[1]) * offset[targetSide][1] <= 0) return;
-        if (!clear(points)) return;
-        let score = (points.length - 2) * 22;
-        for (let i = 1; i < points.length; i++) {
-          const a = points[i - 1], b = points[i], length = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
-          score += length;
-          for (const track of tracks) {
-            const shared = sharedLength(a, b, track.a, track.b);
-            score += shared * (merged && edge.bus && edge.bus === track.bus ? -.72 : 1.8);
-          }
-        }
-        if (merged && edge.bus && points.some((p, i) => i && p[1] === preferredY && points[i - 1][1] === preferredY)) score -= 30;
-        if (score < bestScore) { bestScore = score; best = { points, sourceSide, targetSide }; }
-      };
-      for (const sourceSide of sourceSides) for (const targetSide of targetSides) {
-        const a = source.ports[sourceSide], b = target.ports[targetSide];
-        const as = a.map((n, i) => n + offset[sourceSide][i]), bs = b.map((n, i) => n + offset[targetSide][i]);
-        const check = middle => consider([a, as, ...middle, bs, b], sourceSide, targetSide);
-        if (as[0] === bs[0] || as[1] === bs[1]) check([]);
-        check([[as[0], bs[1]]]); check([[bs[0], as[1]]]);
-        const ys = new Set([preferredY, (as[1] + bs[1]) / 2]), xs = new Set([(as[0] + bs[0]) / 2]);
-        boxes.forEach(box => { xs.add(box.rect[0] - 9); xs.add(box.rect[0] + box.rect[2] + 9); ys.add(box.rect[1] - 9); ys.add(box.rect[1] + box.rect[3] + 9); });
-        routeGroups.forEach(group => { xs.add(group.rect[0] - 16); xs.add(group.rect[0] + group.rect[2] + 16); ys.add(group.rect[1] - 16); ys.add(group.rect[1] + group.rect[3] + 16); });
-        unrelated.forEach(track => { if (track.a[0] === track.b[0]) { xs.add(track.a[0] - 6); xs.add(track.a[0] + 6); } else { ys.add(track.a[1] - 6); ys.add(track.a[1] + 6); } });
-        for (const y of ys) check([[as[0], y], [bs[0], y]]);
-        for (const x of xs) check([[x, as[1]], [x, bs[1]]]);
-      }
-      if (!best) {
-        // Sparse orthogonal visibility search handles manual positions that need > 3 bends.
-        const blocked = boxes.concat(routeGroups.map(group => ({ rect: group.id !== source.group && group.id !== target.group ? group.rect : headerBox(group) })));
-        best = search(source, target, blocked, graph, clear, segmentAllowed, unrelated, sourceSides, targetSides, preferredY);
-      }
-      if (!best) throw new Error("当前位置无法生成清晰连线：" + source.name + " → " + target.name);
-      Object.assign(edge, best);
-      edge.points.slice(1).forEach((b, i) => tracks.push({ a: edge.points[i], b, bus: edge.bus, source: edge.source, target: edge.target }));
-    });
-    graph.merged = merged;
-    return graph;
+    const headers = graph.groups.filter(group => group.kind === "domain" || group.kind === "backbone").map(headerBox);
+    return nodes.concat(headers);
   }
-  function search(source, target, boxes, graph, clear, segmentAllowed, tracks, sourceSides, targetSides, preferredY) {
-    const allX = [0, graph.width], allY = [0, graph.height, preferredY];
-    boxes.forEach(box => { allX.push(box.rect[0] - 9, box.rect[0] + box.rect[2] + 9); allY.push(box.rect[1] - 9, box.rect[1] + box.rect[3] + 9); });
-    tracks.forEach(track => { if (track.a[0] === track.b[0]) allX.push(track.a[0] - 6, track.a[0] + 6); else allY.push(track.a[1] - 6, track.a[1] + 6); });
-    for (const sourceSide of sourceSides) for (const targetSide of targetSides) {
-      const a = source.ports[sourceSide], b = target.ports[targetSide], as = a.map((n, i) => n + offset[sourceSide][i]), bs = b.map((n, i) => n + offset[targetSide][i]);
-      const xs = [...new Set([...allX, as[0], bs[0]])].sort((a, b) => a - b), ys = [...new Set([...allY, as[1], bs[1]])].sort((a, b) => a - b);
-      const start = [xs.indexOf(as[0]), ys.indexOf(as[1])], end = [xs.indexOf(bs[0]), ys.indexOf(bs[1])];
-      const queue = [{ x: start[0], y: start[1], cost: 0, score: 0, path: [as], dir: -1 }], visited = new Map();
-      let limit = 0;
-      while (queue.length && limit++ < 14000) {
-        queue.sort((a, b) => b.score - a.score); const current = queue.pop();
-        if (current.x === end[0] && current.y === end[1]) {
-          const points = simplify([a, ...current.path, b]);
-          if (clear(points)) return { points, sourceSide, targetSide };
-          break;
+  function clearRoute(points, edge, graph, tracks = [], share = false) {
+    const boxes = boxesFor(graph);
+    for (let index = 1; index < points.length; index++) {
+      const a = points[index - 1], b = points[index];
+      if (Math.abs(a[0] - b[0]) > .01 && Math.abs(a[1] - b[1]) > .01) return false;
+      for (const box of boxes) {
+        const own = box.edge && (box.edge.id === edge.source || box.edge.id === edge.target);
+        if (own && box.glyph && (index === 1 || index === points.length - 1)) continue;
+        if (intersects(a, b, box.rect)) return false;
+      }
+      if (!share) for (const track of tracks) {
+        if (track.edge === edge.id) continue;
+        if (track.source === edge.source || track.target === edge.source || track.source === edge.target || track.target === edge.target) continue;
+        if (sharedLength(a, b, track.a, track.b) > .01) return false;
+      }
+    }
+    return true;
+  }
+
+  function placeRoute(edge, points, sourceSide, targetSide, bus, graph, tracks) {
+    const clean = simplify(points);
+    const source = graph.nodes.find(node => node.id === edge.source), target = graph.nodes.find(node => node.id === edge.target);
+    if (!source || !target) return false;
+    if (JSON.stringify(clean[0]) !== JSON.stringify(source.ports[sourceSide]) || JSON.stringify(clean.at(-1)) !== JSON.stringify(target.ports[targetSide])) return false;
+    if (!clearRoute(clean, edge, graph, tracks)) return false;
+    Object.assign(edge, { points: clean, sourceSide, targetSide, bus: bus || null, trunk: !!bus });
+    clean.slice(1).forEach((b, index) => tracks.push({ a: clean[index], b, edge: edge.id, source: edge.source, target: edge.target }));
+    return true;
+  }
+
+  function busY(node) {
+    const below = node.rect[1] + node.rect[3] + 14;
+    return hasBottomLabel(node) ? Math.max(below, node.labelRect[1] + node.labelRect[3] + 8) : below;
+  }
+
+  function routeSite(graph, merged) {
+    const byId = new Map(graph.nodes.map(node => [node.id, node])), tracks = [];
+    const route = (edge, points, sourceSide, targetSide, bus) => {
+      if (!placeRoute(edge, points, sourceSide, targetSide, bus, graph, tracks)) return false;
+      return true;
+    };
+    const domainGroups = new Map(graph.groups.filter(group => group.kind === "domain").map(group => [group.id, group]));
+    const hubs = new Map();
+    for (const edge of graph.edges) {
+      const source = byId.get(edge.source), target = byId.get(edge.target);
+      if (!source || !target || edge.kind === "monitor") continue;
+      if (source.group !== target.group || !domainGroups.has(source.group)) continue;
+      const lower = source.row > target.row ? source : target, upper = lower === source ? target : source;
+      if (!HUB_TEMPLATES.has(lower.templateId) || lower.row <= upper.row) continue;
+      if (!hubs.has(lower.id)) hubs.set(lower.id, []);
+      hubs.get(lower.id).push({ edge, lower, upper });
+    }
+    for (const [hubId, members] of hubs) {
+      const hub = byId.get(hubId);
+      members.sort((a, b) => a.upper.x - b.upper.x);
+      const topRow = Math.min(...members.map(member => member.upper.row));
+      const blocked = graph.nodes.some(node => node.group === hub.group && node.row > topRow && node.row < hub.row && Math.abs(node.x - hub.x) < 4);
+      const trunkX = blocked ? (members[0].upper.x + members.at(-1).upper.x) / 2 : hub.x;
+      const preHubY = hub.rect[1] - 12;
+      for (const member of members) {
+        const { edge, upper, lower } = member;
+        if (PAIR_HUB_SET.has(upper.templateId) && upper.x !== lower.x) {
+          const side = upper.x < lower.x ? "E" : "W";
+          const points = [upper.ports[side], [lower.x, upper.y], [lower.x, preHubY], lower.ports.N];
+          if (edge.source === lower.id) points.reverse();
+          route(edge, points, edge.source === lower.id ? "N" : side, edge.source === lower.id ? side : "N", "trunk:" + hub.id);
+          continue;
         }
-        for (const [dx, dy, dir] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1], [0, -1, 1]]) {
-          const x = current.x + dx, y = current.y + dy;
-          if (x < 0 || y < 0 || x >= xs.length || y >= ys.length) continue;
-          const p = [xs[current.x], ys[current.y]], q = [xs[x], ys[y]];
-          if (!segmentAllowed(p, q) || boxes.some(box => intersects(p, q, box.rect))) continue;
-          const cost = current.cost + Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) + (current.dir !== -1 && current.dir !== dir ? 22 : 0), key = x + ":" + y + ":" + dir;
-          if (visited.has(key) && visited.get(key) <= cost) continue;
-          visited.set(key, cost); queue.push({ x, y, cost, dir, score: cost + Math.abs(q[0] - bs[0]) + Math.abs(q[1] - bs[1]), path: current.path.concat([q]) });
+        const y = busY(upper);
+        const points = [upper.ports.S, [upper.x, y], [trunkX, y], [trunkX, preHubY], [lower.x, preHubY], lower.ports.N];
+        if (edge.source === lower.id) points.reverse();
+        route(edge, points, edge.source === lower.id ? "N" : "S", edge.source === lower.id ? "S" : "N", "trunk:" + hub.id);
+      }
+    }
+    const monitor = graph.edges.find(edge => edge.kind === "monitor");
+    if (monitor) {
+      const source = byId.get(monitor.source), target = byId.get(monitor.target);
+      if (source && target) {
+        if (Math.abs(source.x - target.x) < .01 && source.y > target.y) route(monitor, [source.ports.N, target.ports.S], "N", "S", null);
+        else {
+          const side = source.ports.W[0] <= target.ports.W[0] ? "W" : "E";
+          const x = side === "W" ? source.ports.W[0] - 36 : source.ports.E[0] + 36;
+          route(monitor, [source.ports[side], [x, source.ports[side][1]], [x, target.ports[side][1]], target.ports[side]], side, side, null);
         }
       }
     }
-    return null;
+    const firewall = graph.nodes.find(node => node.templateId === "operations-firewall");
+    const serviceSwitch = graph.nodes.find(node => node.templateId === "service-switch");
+    const gatewayCore = graph.nodes.find(node => node.templateId === "gateway-switch-core");
+    const bs1 = graph.nodes.find(node => node.templateId === "backbone-switch-01"), bs2 = graph.nodes.find(node => node.templateId === "backbone-switch-02");
+    const service = domainGroups.get("service");
+    const domainBottom = Math.max(...[...domainGroups.values()].map(group => group.rect[1] + group.rect[3]));
+    const laneMerge = domainBottom + 20, laneService = domainBottom + 28, laneGateway = domainBottom + 50;
+    for (const edge of graph.edges) {
+      if (edge.points) continue;
+      const source = byId.get(edge.source), target = byId.get(edge.target);
+      if (!source || !target) continue;
+      if (target === firewall && ["platform-switch", "operations-switch"].includes(source.templateId)) {
+        route(edge, [source.ports.S, [source.x, laneMerge], [firewall.x, laneMerge], firewall.ports.N], "S", "N", "trunk:" + firewall.id);
+      } else if (source === firewall && target === serviceSwitch) {
+        const channel = service.rect[0] + 24;
+        route(edge, [firewall.ports.E, [channel, firewall.ports.E[1]], [channel, serviceSwitch.ports.W[1]], serviceSwitch.ports.W], "E", "W", "trunk:" + serviceSwitch.id);
+      } else if ((source === serviceSwitch || source === gatewayCore) && (target === bs1 || target === bs2)) {
+        if (Math.abs(source.x - target.x) < .01) route(edge, [source.ports.S, target.ports.N], "S", "N", "trunk:" + target.id);
+        else {
+          const lane = source === serviceSwitch ? laneService : laneGateway;
+          if (source.x > target.x) {
+            const stepY = domainBottom + 12, approachX = source.x - 52;
+            route(edge, [source.ports.S, [source.x, stepY], [approachX, stepY], [approachX, lane], [target.x, lane], target.ports.N], "S", "N", "trunk:" + target.id);
+          } else {
+            route(edge, [source.ports.S, [source.x, lane], [target.x, lane], target.ports.N], "S", "N", "trunk:" + target.id);
+          }
+        }
+      } else if ((source === bs1 || source === bs2) && target.group === "encryption") {
+        if (Math.abs(source.x - target.x) < .01) route(edge, [source.ports.S, target.ports.N], "S", "N", null);
+        else route(edge, [source.ports.S, [source.x, laneGateway + 14], [target.x, laneGateway + 14], target.ports.N], "S", "N", null);
+      }
+    }
+    for (const edge of graph.edges) if (!edge.points) {
+      const result = fallbackRoute(graph, edge, tracks);
+      if (!result) throw new Error("当前位置无法生成清晰连线：" + edge.id);
+      Object.assign(edge, result);
+      result.points.slice(1).forEach((b, index) => tracks.push({ a: result.points[index], b, edge: edge.id, source: edge.source, target: edge.target }));
+    }
+    graph.merged = merged;
+    return graph;
+  }
+
+  function routeBackbone(graph, merged) {
+    const byId = new Map(graph.nodes.map(node => [node.id, node])), tracks = [];
+    const route = (edge, points, sourceSide, targetSide, bus) => {
+      if (placeRoute(edge, points, sourceSide, targetSide, bus, graph, tracks)) return;
+      const result = fallbackRoute(graph, edge, tracks);
+      if (!result) throw new Error("当前位置无法生成清晰连线：" + edge.id);
+      Object.assign(edge, result);
+      result.points.slice(1).forEach((b, index) => tracks.push({ a: result.points[index], b, edge: edge.id, source: edge.source, target: edge.target }));
+    };
+    const core = graph.groups.find(group => group.id === "core"), cities = graph.groups.filter(group => group.id !== "core");
+    const coreNodes = graph.nodes.filter(node => node.group === "core");
+    const coreEdges = graph.edges.filter(edge => coreNodes.some(node => node.id === edge.source) && coreNodes.some(node => node.id === edge.target));
+    coreEdges.forEach((edge, index) => {
+      const source = byId.get(edge.source), target = byId.get(edge.target), left = source.x < target.x;
+      if (index === 0) route(edge, [left ? source.ports.E : source.ports.W, left ? target.ports.W : target.ports.E], left ? "E" : "W", left ? "W" : "E", null);
+      else {
+        const lane = core.rect[1] + 46;
+        route(edge, [source.ports.N, [source.x, lane], [target.x, lane], target.ports.N], "N", "N", "trunk:" + source.id + ":" + target.id);
+      }
+    });
+    for (const city of cities) {
+      const cityNodes = graph.nodes.filter(node => node.group === city.id);
+      const uplinks = graph.edges.filter(edge => {
+        const source = byId.get(edge.source), target = byId.get(edge.target);
+        return source && target && (cityNodes.includes(source) && coreNodes.includes(target) || cityNodes.includes(target) && coreNodes.includes(source));
+      });
+      if (!uplinks.length) continue;
+      const coreNode = coreNodes.find(node => uplinks.some(edge => edge.source === node.id || edge.target === node.id));
+      const direction = city.rect[0] + city.rect[2] / 2 < coreNode.x ? -1 : 1;
+      const coreSide = direction < 0 ? "W" : "E", corePort = coreNode.ports[coreSide], approachX = corePort[0] + direction * 18;
+      const trunkX = city.rect[0] + city.rect[2] / 2, branchY = city.rect[1] - 10;
+      const railX = direction < 0 ? city.rect[0] - 12 : city.rect[0] + city.rect[2] + 12;
+      for (const edge of uplinks) {
+        const source = byId.get(edge.source), target = byId.get(edge.target);
+        const peer = cityNodes.includes(source) ? source : target;
+        const bNode = peer.templateId.endsWith("-pe-b"), peerSide = bNode ? (direction < 0 ? "W" : "E") : "N";
+        const points = bNode
+          ? [corePort, [approachX, corePort[1]], [approachX, BACKBONE.laneY], [trunkX, BACKBONE.laneY], [trunkX, branchY], [railX, branchY], [railX, peer.y], peer.ports[peerSide]]
+          : [corePort, [approachX, corePort[1]], [approachX, BACKBONE.laneY], [trunkX, BACKBONE.laneY], [trunkX, peer.ports.N[1]], peer.ports.N];
+        if (source === peer) points.reverse();
+        const sourceSide = source === peer ? peerSide : coreSide, targetSide = source === peer ? coreSide : peerSide;
+        route(edge, points, sourceSide, targetSide, "trunk:" + coreNode.id + ":" + city.id);
+      }
+    }
+    for (const edge of graph.edges) {
+      if (edge.points) continue;
+      const source = byId.get(edge.source), target = byId.get(edge.target);
+      if (!source || !target) continue;
+      if (source.group === target.group) {
+        const upper = source.y < target.y ? source : target, lower = upper === source ? target : source;
+        const points = [upper.ports.S, lower.ports.N];
+        if (source === lower) points.reverse();
+        route(edge, points, source === lower ? "N" : "S", source === lower ? "S" : "N", null);
+      } else if (source.routerRole === "PE" && target.routerRole === "PE") {
+        const left = source.x < target.x;
+        route(edge, [left ? source.ports.E : source.ports.W, left ? target.ports.W : target.ports.E], left ? "E" : "W", left ? "W" : "E", null);
+      } else {
+        const result = fallbackRoute(graph, edge, tracks);
+        if (!result) throw new Error("当前位置无法生成清晰连线：" + edge.id);
+        Object.assign(edge, result);
+        result.points.slice(1).forEach((b, index) => tracks.push({ a: result.points[index], b, edge: edge.id, source: edge.source, target: edge.target }));
+      }
+    }
+    graph.merged = merged;
+    return graph;
+  }
+
+  function fallbackRoute(graph, edge, tracks) {
+    const source = graph.nodes.find(node => node.id === edge.source), target = graph.nodes.find(node => node.id === edge.target);
+    if (!source || !target) return null;
+    const boxes = boxesFor(graph);
+    const orderedSides = (a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      return [dy >= 0 ? "S" : "N", dy >= 0 ? "N" : "S", dx >= 0 ? "E" : "W", dx >= 0 ? "W" : "E"];
+    };
+    const sourceSides = orderedSides(source, target), targetSides = orderedSides(target, source);
+    const offset = { N: [0, -14], S: [0, 14], E: [14, 0], W: [-14, 0] };
+    const clear = points => {
+      if (points.some((point, index) => index && Math.abs(point[0] - points[index - 1][0]) > .01 && Math.abs(point[1] - points[index - 1][1]) > .01)) return false;
+      return clearRoute(points, edge, graph, tracks);
+    };
+    let best = null, bestScore = Infinity;
+    const consider = (raw, sourceSide, targetSide) => {
+      const points = simplify(raw), first = points[1], last = points.at(-2), a = points[0], b = points.at(-1);
+      if (!first || !last) return;
+      if ((first[0] - a[0]) * offset[sourceSide][0] + (first[1] - a[1]) * offset[sourceSide][1] <= 0) return;
+      if ((last[0] - b[0]) * offset[targetSide][0] + (last[1] - b[1]) * offset[targetSide][1] <= 0) return;
+      if (!clear(points)) return;
+      let score = (points.length - 2) * 30 + points.slice(1).reduce((sum, point, index) => sum + Math.abs(point[0] - points[index][0]) + Math.abs(point[1] - points[index][1]), 0);
+      if (score < bestScore) { bestScore = score; best = { points, sourceSide, targetSide, bus: null }; }
+    };
+    for (const sourceSide of sourceSides) for (const targetSide of targetSides) {
+      const a = source.ports[sourceSide], b = target.ports[targetSide];
+      const as = [a[0] + offset[sourceSide][0], a[1] + offset[sourceSide][1]], bs = [b[0] + offset[targetSide][0], b[1] + offset[targetSide][1]];
+      if (as[0] === bs[0] || as[1] === bs[1]) consider([a, as, bs, b], sourceSide, targetSide);
+      consider([a, as, [as[0], bs[1]], bs, b], sourceSide, targetSide);
+      consider([a, as, [bs[0], as[1]], bs, b], sourceSide, targetSide);
+      const xs = new Set([(as[0] + bs[0]) / 2]), ys = new Set([(as[1] + bs[1]) / 2]);
+      boxes.forEach(box => { xs.add(box.rect[0] - 9); xs.add(box.rect[0] + box.rect[2] + 9); ys.add(box.rect[1] - 9); ys.add(box.rect[1] + box.rect[3] + 9); });
+      for (const y of ys) consider([a, as, [as[0], y], [bs[0], y], bs, b], sourceSide, targetSide);
+      for (const x of xs) consider([a, as, [x, as[1]], [x, bs[1]], bs, b], sourceSide, targetSide);
+    }
+    if (!best) {
+      const allX = [0, graph.width], allY = [0, graph.height];
+      boxes.forEach(box => { allX.push(box.rect[0] - 9, box.rect[0] + box.rect[2] + 9); allY.push(box.rect[1] - 9, box.rect[1] + box.rect[3] + 9); });
+      for (const sourceSide of sourceSides) for (const targetSide of targetSides) {
+        const a = source.ports[sourceSide], b = target.ports[targetSide], as = [a[0] + offset[sourceSide][0], a[1] + offset[sourceSide][1]], bs = [b[0] + offset[targetSide][0], b[1] + offset[targetSide][1]];
+        const xs = [...new Set([...allX, as[0], bs[0]])].sort((x, y) => x - y), ys = [...new Set([...allY, as[1], bs[1]])].sort((x, y) => x - y);
+        const start = [xs.indexOf(as[0]), ys.indexOf(as[1])], end = [xs.indexOf(bs[0]), ys.indexOf(bs[1])];
+        const queue = [{ x: start[0], y: start[1], cost: 0, dir: -1, path: [as] }], visited = new Map();
+        let limit = 0;
+        while (queue.length && limit++ < 16000) {
+          queue.sort((left, right) => (right.cost + Math.abs(xs[right.x] - bs[0]) + Math.abs(ys[right.y] - bs[1])) - (left.cost + Math.abs(xs[left.x] - bs[0]) + Math.abs(ys[left.y] - bs[1])));
+          const current = queue.pop();
+          if (current.x === end[0] && current.y === end[1]) {
+            const points = simplify([a, ...current.path, b]);
+            if (clear(points)) { best = { points, sourceSide, targetSide, bus: null }; break; }
+          }
+          for (const [dx, dy, dir] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1], [0, -1, 1]]) {
+            const x = current.x + dx, y = current.y + dy;
+            if (x < 0 || y < 0 || x >= xs.length || y >= ys.length) continue;
+            const p = [xs[current.x], ys[current.y]], q = [xs[x], ys[y]];
+            if (!clearRoute([p, q], edge, graph, tracks)) continue;
+            const cost = current.cost + Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) + (current.dir !== -1 && current.dir !== dir ? 22 : 0), key = x + ":" + y + ":" + dir;
+            if (visited.has(key) && visited.get(key) <= cost) continue;
+            visited.set(key, cost);
+            queue.push({ x, y, cost, dir, path: current.path.concat([q]) });
+          }
+        }
+        if (best) break;
+      }
+    }
+    return best;
+  }
+
+  function route(graph, merged = true) {
+    for (const edge of graph.edges) { edge.points = undefined; edge.sourceSide = undefined; edge.targetSide = undefined; edge.bus = null; edge.trunk = false; }
+    return graph.backbone ? routeBackbone(graph, merged) : routeSite(graph, merged);
+  }
+  function overlap(a, b, gap = 8) { return a[0] < b[0] + b[2] + gap && a[0] + a[2] + gap > b[0] && a[1] < b[1] + b[3] + gap && a[1] + a[3] + gap > b[1]; }
+  function occupied(node) {
+    const left = Math.min(node.rect[0], node.labelRect[0]), top = Math.min(node.rect[1], node.labelRect[1]);
+    return [left, top, Math.max(node.rect[0] + node.rect[2], node.labelRect[0] + node.labelRect[2]) - left, Math.max(node.rect[1] + node.rect[3], node.labelRect[1] + node.labelRect[3]) - top];
+  }
+  function boxesOf(node) { return [node.rect, node.labelRect]; }
+  function clashes(a, b, gap = 4) { return boxesOf(a).some(left => boxesOf(b).some(right => overlap(left, right, gap))); }
+  function validPosition(graph, id, x, y) {
+    const original = graph.nodes.find(node => node.id === id), group = graph.groups.find(item => item.id === original?.group);
+    if (!original || !group || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const node = copy(original); place(node, x, y, graph.backbone);
+    const box = group.rect;
+    const topLimit = group.kind === "domain" ? box[1] + 44 : group.kind === "backbone" ? box[1] + 24 : box[1] + 8;
+    if (boxesOf(node).some(rect => rect[0] < box[0] + 8 || rect[1] < topLimit || rect[0] + rect[2] > box[0] + box[2] - 8 || rect[1] + rect[3] > box[1] + box[3] - 6)) return false;
+    return !graph.nodes.some(other => other.id !== id && clashes(node, other, 4));
   }
   function move(graph, id, x, y, merged) {
     if (!validPosition(graph, id, x, y)) return null;
-    const next = copy(graph); place(next.nodes.find(node => node.id === id), x, y);
+    const next = copy(graph);
+    place(next.nodes.find(node => node.id === id), x, y, next.backbone);
     try { return route(next, merged); } catch (_) { return null; }
   }
   window.NetworkTopologyLayout = Object.freeze({ makeModel, input, layout, route, move, validPosition, occupied, intersects, wrap });
