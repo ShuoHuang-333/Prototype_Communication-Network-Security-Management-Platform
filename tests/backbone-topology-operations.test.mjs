@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { installTopologyDomBridge } from './helpers/network-topology-dom-bridge.mjs';
 
 const { Window } = await import(process.env.HAPPY_DOM_PATH || "happy-dom");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,7 +38,11 @@ async function setup(saved, deniedStorage = false) {
   win.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "").replace(/<link\b[^>]*>/g, ""));
   await win.happyDOM.whenAsyncComplete();
   const scripts = [...html.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)].map(function (match) { return match[1].split("?")[0]; });
-  for (const script of scripts) win.eval(fs.readFileSync(path.resolve(root, path.dirname(pagePath), script), "utf8"));
+  for (const script of scripts) {
+    if (script.includes('/antv-g6-')) continue;
+    if (script === 'network-topology.js') { installTopologyDomBridge(win); continue; }
+    win.eval(fs.readFileSync(path.resolve(root, path.dirname(pagePath), script), "utf8"));
+  }
   win.document.dispatchEvent(new win.Event("DOMContentLoaded"));
   const doc = win.document;
   const $ = function (selector) { const element = doc.querySelector(selector); assert.ok(element, "Missing " + selector); return element; };

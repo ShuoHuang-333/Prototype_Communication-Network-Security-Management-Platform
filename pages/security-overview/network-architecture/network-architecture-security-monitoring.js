@@ -1105,6 +1105,7 @@
     layer.innerHTML = '';
     layer.hidden = true;
     document.querySelectorAll('.is-issue-focused').forEach(node => node.classList.remove('is-issue-focused'));
+    window.NetworkTopology.focusIssue(null);
   }
 
   function focusTopologyIssue(issueId) {
@@ -1121,20 +1122,11 @@
     banner.hidden = false;
     banner.dataset.issueId = issue.id;
     banner.querySelector('[data-focused-issue-title]').textContent = issue.title;
-    banner.querySelector('[data-focused-issue-description]').textContent = issue.description;
+    banner.querySelector('[data-focused-issue-description]').textContent = (focus.kind === 'missing-device' ? '缺失设备：' + focus.label + '；' : '') + issue.description;
     const layer = document.querySelector('[data-topology-issue-layer]');
     layer.hidden = false;
     layer.dataset.issueId = issue.id;
-    const rect = window.SiteTopology.rectFor(activeSite, focus.templateId) || focus.rect;
-    if (focus.kind === 'missing-device' && rect) {
-      layer.innerHTML = '<div class="topology-missing-object" style="left:' + toPercent(rect[0], TOPOLOGY_IMAGE_WIDTH) + ';top:' + toPercent(rect[1], TOPOLOGY_IMAGE_HEIGHT) + ';width:' + toPercent(rect[2], TOPOLOGY_IMAGE_WIDTH) + ';height:' + toPercent(rect[3], TOPOLOGY_IMAGE_HEIGHT) + '"><span aria-hidden="true">!</span><strong>缺失：' + escapeHtml(focus.label) + '</strong></div>';
-    } else if (focus.kind === 'path') {
-      const domains = window.SiteTopologyLayout.getDomains(activeSite);
-      const from = domains.find(domain => domain.key === 'operations').rect;
-      const to = domains.find(domain => domain.key === 'gateway').rect;
-      const fromX = from[0] + from[2] / 2, toX = to[0] + to[2] / 2, endY = to[1] - 6;
-      layer.innerHTML = '<svg class="topology-issue-path" viewBox="0 0 1672 941" aria-label="运维终端域至网关网元域的违规访问关系"><path d="M ' + fromX + ' ' + (from[1] - 6) + ' V 24 H ' + toX + ' V ' + endY + '"/><path d="M ' + (toX - 10) + ' ' + (endY - 12) + ' L ' + toX + ' ' + endY + ' L ' + (toX + 10) + ' ' + (endY - 12) + '"/></svg><span class="topology-issue-path-label">违规路径：运维终端 → 网关网元 · 绕过堡垒机</span>';
-    }
+    window.NetworkTopology.focusIssue({ ...focus, domains: focus.domains || [issue.domain] });
     resetTopologyTransform();
     banner.querySelector('[data-clear-issue-focus]').focus({ preventScroll: true });
   }
@@ -1556,7 +1548,7 @@
     if (filterButton) filterButton.hidden = !siteMode;
     if (!canvas) return;
     canvas.classList.toggle("is-manual-links-highlighted", siteMode && topologyFilterState.highlightManualLinks);
-    if (!siteMode) return;
+    if (!siteMode) { window.NetworkTopology.filter(new Set(getCurrentTopologyAssets().map(asset => asset.id)), false); return; }
 
     let visibleCount = 0;
     let selectedDeviceWasFiltered = false;
@@ -1585,6 +1577,7 @@
     if (selectedDeviceWasFiltered) {
       activeDeviceId = "";
     }
+    window.NetworkTopology.filter(new Set(getCurrentTopologyAssets().filter(isTopologyAssetVisible).map(asset => asset.id)), topologyFilterState.highlightManualLinks);
     if (filterButton) {
       const total = getCurrentTopologyAssets().length;
       const label = "数据过滤：当前显示 " + visibleCount + " / " + total + " 台资产";
@@ -1766,6 +1759,7 @@
     const selected = select.value;
     select.innerHTML = window.PlatformAlarmUI.categoryOptions(selected);
     const all = window.PlatformProvinceAlarms.list({ siteId: topology.id }).filter(alert => isSiteAlertVisible(topology, alert));
+    document.querySelector('[data-topology-alert-trigger-count]').textContent = all.length;
     topology.alerts = all;
     const alerts = all.filter(alert => !selected || alert.categoryCode === selected);
     count.textContent = alerts.length;
@@ -1779,6 +1773,24 @@
 
   function getActiveTopology() {
     return activeTopologyMode === "backbone" ? backboneTopology : activeSite;
+  }
+
+  function openTopologyAlerts(trigger) {
+    const drawer = document.querySelector('[data-topology-alert-drawer]');
+    if (!drawer || document.querySelector('[data-topology-detail-view]').hidden) return;
+    closeTopologyFilter(false);
+    closeTopologyContextMenu();
+    closeAssetContextMenu(false);
+    renderDetailAlerts(getActiveTopology());
+    document.querySelector('[data-topology-alert-open]').setAttribute('aria-expanded', 'true');
+    window.PlatformContentLayers.open(drawer, { trigger, onClose: closeTopologyAlerts, focus: drawer.querySelector('[data-topology-alert-close="button"]') });
+  }
+
+  function closeTopologyAlerts(restoreFocus = true) {
+    const drawer = document.querySelector('[data-topology-alert-drawer]');
+    if (!drawer) return;
+    window.PlatformContentLayers.close(drawer, restoreFocus);
+    document.querySelector('[data-topology-alert-open]').setAttribute('aria-expanded', 'false');
   }
 
   function renderLegacyDeviceInspector(device) {
@@ -1865,6 +1877,7 @@
     updateDomainSelection(device.domain, false);
     const currentDomainLabel = document.querySelector("[data-current-domain-label]");
     if (currentDomainLabel) currentDomainLabel.textContent = device.name;
+    window.NetworkTopology.select(deviceId);
   }
 
   function updateDomainSelection(domainKey, selectDefaultDevice) {
@@ -1876,6 +1889,7 @@
     }
     if (!getDomainKeys(activeSite).includes(domainKey)) return;
     activeDomain = domainKey;
+    window.NetworkTopology.setDomain(domainKey);
     const currentDomainLabel = document.querySelector("[data-current-domain-label]");
     if (currentDomainLabel) currentDomainLabel.textContent = domainMeta[domainKey].label;
 
@@ -1906,7 +1920,7 @@
     deviceRegistry = new Map();
     const isBackbone = topology.siteType === "backbone";
     canvas.className = "topology-canvas" + (isBackbone ? " is-backbone" : " is-editable-site");
-    if (siteTools) siteTools.hidden = isBackbone;
+    if (siteTools) siteTools.hidden = true;
 
     if (isBackbone) {
       window.SiteTopology.clear();
@@ -1932,7 +1946,6 @@
       clearBackboneTopology();
       renderTopologyDomains(topology);
       renderTopologyAssets(topology);
-      window.SiteTopology.draw(topology);
     }
     activeDeviceId = "";
     document.querySelectorAll("[data-device-id]").forEach(function (element) {
@@ -1940,6 +1953,10 @@
       element.setAttribute("aria-pressed", "false");
     });
     topologyFilterPage = 1;
+    const links = isBackbone
+      ? Array.from(document.querySelectorAll("[data-backbone-link-id]")).map(line => ({ id: line.dataset.backboneLinkId, sourceId: line.dataset.sourceId, targetId: line.dataset.targetId, label: line.dataset.linkLabel }))
+      : window.PlatformSiteInventory.getSiteLinks(topology);
+    window.NetworkTopology.draw(topology, getCurrentTopologyAssets(), links);
     applyTopologyFilter();
   }
 
@@ -2005,6 +2022,7 @@
   }
 
   function applyTopologyTransform() {
+    if (window.NetworkTopology.getGraph()) { window.NetworkTopology.setView({ scale: topologyScale, panX: topologyPanX, panY: topologyPanY }); return; }
     const transform = document.querySelector("[data-topology-transform]");
     const scaleLabel = document.querySelector("[data-topology-scale]");
     if (transform) {
@@ -2014,6 +2032,7 @@
   }
 
   function resetTopologyTransform() {
+    if (window.NetworkTopology.getGraph()) { window.NetworkTopology.fit(); return; }
     topologyScale = 1;
     topologyPanX = 0;
     topologyPanY = 0;
@@ -2986,6 +3005,7 @@
   function openDetail(siteId, domainKey, trigger) {
     const site = sites.find(function (item) { return item.id === siteId; });
     if (!site) return;
+    closeTopologyAlerts(false);
     activeTopologyMode = "site";
     activeSite = site;
     document.querySelector("[data-topology-alert-category]").value = "";
@@ -3012,6 +3032,7 @@
   }
 
   function openBackboneDetail(trigger) {
+    closeTopologyAlerts(false);
     activeTopologyMode = "backbone";
     activeDomain = "backbone";
     document.querySelector("[data-topology-alert-category]").value = "";
@@ -3039,6 +3060,8 @@
   }
 
   function closeDetail() {
+    closeTopologyAlerts(false);
+    window.NetworkTopology.clear();
     backboneOperations.close(false);
     document.querySelector(".overview-main-layout").classList.remove("is-detail");
     const detail = document.querySelector("[data-topology-detail-view]");
@@ -3128,6 +3151,9 @@
 
   function bindPageEvents() {
     document.addEventListener("click", function (event) {
+      const topologyAlertsOpen = event.target.closest('[data-topology-alert-open]');
+      if (topologyAlertsOpen) { openTopologyAlerts(topologyAlertsOpen); return; }
+      if (event.target.closest('[data-topology-alert-close]')) { closeTopologyAlerts(); return; }
       const overviewIssuesOpen = event.target.closest("[data-overview-issues-open]");
       if (overviewIssuesOpen) { openOverviewIssues(overviewIssuesOpen); return; }
       if (event.target.closest("[data-overview-issues-close]")) { closeOverviewIssues(); return; }
@@ -3721,6 +3747,7 @@
     if (!viewport) return;
 
     viewport.addEventListener("wheel", function (event) {
+      if (event.target.closest("[data-network-graph]")) return;
       if (!event.ctrlKey) return;
       event.preventDefault();
       closeTopologyContextMenu();
@@ -3729,6 +3756,7 @@
     }, { passive: false });
 
     viewport.addEventListener("contextmenu", function (event) {
+      if (event.target.closest("[data-network-graph]")) return;
       if (!["site", "backbone"].includes(activeTopologyMode)) return;
       const assetButton = event.target.closest("[data-device-id]");
       if (assetButton && !assetButton.disabled) {
@@ -3756,6 +3784,7 @@
     let startPanY = 0;
 
     viewport.addEventListener("pointerdown", function (event) {
+      if (event.target.closest("[data-network-graph]")) return;
       if (event.button !== 0 || event.target.closest("button")) return;
       closeTopologyContextMenu();
       closeAssetContextMenu(false);
@@ -3792,8 +3821,8 @@
       isBackbone: function () { return activeTopologyMode === "backbone" && !document.querySelector("[data-topology-detail-view]").hidden; },
       getAssets: getCurrentTopologyAssets,
       getLinks: function () { return Array.from(document.querySelectorAll("[data-backbone-link-id]")).map(function (line) { return { id: line.dataset.backboneLinkId, sourceId: line.dataset.sourceId, targetId: line.dataset.targetId, label: line.dataset.linkLabel }; }); },
-      getView: function () { return { scale: topologyScale, panX: topologyPanX, panY: topologyPanY }; },
-      setView: function (view) { topologyScale = Math.max(MIN_TOPOLOGY_SCALE, Math.min(MAX_TOPOLOGY_SCALE, view.scale)); topologyPanX = view.panX; topologyPanY = view.panY; applyTopologyTransform(); },
+      getView: function () { return window.NetworkTopology.getView(); },
+      setView: function (view) { window.NetworkTopology.setView(view); },
       openPortrait: function (device, tabKey, trigger) {
         const portrait = document.querySelector("[data-asset-portrait-modal]");
         if (!portrait.hidden && assetPortraitDeviceId === device.id) {
@@ -3811,6 +3840,7 @@
       refresh: function () {
         const bookmark = backboneOperations.focusBookmark();
         backboneOperations.updateMarkers();
+        window.NetworkTopology.confirmations();
         updateDetailHeader(backboneTopology);
         const portrait = document.querySelector("[data-asset-portrait-modal]");
         if (!portrait.hidden && assetPortraitDeviceId) renderAssetPortrait(deviceRegistry.get(assetPortraitDeviceId));
@@ -3822,17 +3852,20 @@
     window.requestAnimationFrame(updatePrototypeScale);
     renderArchitecture();
     renderOverviewIssues();
-    window.SiteTopology.bind();
-    window.SiteTopology.onLayoutChanged(function () {
-      applyTopologyFilter();
-      const issueLayer = document.querySelector("[data-topology-issue-layer]");
-      const marker = issueLayer.querySelector(".topology-missing-object");
-      const issue = activeSite.issues.find(item => item.id === issueLayer.dataset.issueId);
-      if (marker && !issueLayer.hidden && issue?.focus?.templateId) {
-        const rect = window.SiteTopology.rectFor(activeSite, issue.focus.templateId);
-        if (rect) window.SiteTopology.applyRect(marker, rect);
-      }
+    window.NetworkTopology.configure({
+      select: function (id) { closeTopologyContextMenu(); closeAssetContextMenu(false); updateSelectedDevice(id); },
+      context: function (id, event, button) { if (button) openAssetContextMenu(event, button, document.querySelector('[data-topology-viewport]')); },
+      canvasContext: function (event) { openTopologyContextMenu(event, document.querySelector('[data-topology-viewport]')); },
+      dismiss: function () { closeTopologyContextMenu(); closeAssetContextMenu(false); },
+      ready: function () {
+        applyTopologyFilter();
+        window.NetworkTopology.setDomain(activeDomain);
+        const banner = document.querySelector('[data-topology-issue-focus]');
+        if (!banner.hidden && banner.dataset.issueId) focusTopologyIssue(banner.dataset.issueId);
+      },
+      positions: function (scene) { scene.nodes.forEach(node => { const device = deviceRegistry.get(node.id); if (device) device.rect = node.rect.slice(); }); }
     });
+    window.NetworkTopology.bind();
     bindPageEvents();
     window.setInterval(function () {
       const portrait = document.querySelector("[data-asset-portrait-modal]");

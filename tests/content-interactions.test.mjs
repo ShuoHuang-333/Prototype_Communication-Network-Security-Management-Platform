@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { installTopologyDomBridge } from './helpers/network-topology-dom-bridge.mjs';
 const { Window } = await import(process.env.HAPPY_DOM_PATH || 'happy-dom');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = { window: {} };
@@ -25,6 +26,8 @@ async function setup(item) {
   await win.happyDOM.whenAsyncComplete();
   for (const match of html.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)) {
     const src = match[1].split('?')[0];
+    if (src.includes('/antv-g6-')) continue;
+    if (src === 'network-topology.js') { installTopologyDomBridge(win); continue; }
     win.eval(fs.readFileSync(path.resolve(root, path.dirname(item.href), src), 'utf8'));
   }
   win.document.dispatchEvent(new win.Event('DOMContentLoaded'));
@@ -75,8 +78,8 @@ for (const item of ready) {
         check($('[data-overview-issues-drawer]').hidden, 'issue navigation closes drawer before drilldown');
         eq($('[data-topology-issue-layer]').dataset.issueId, id, 'navigation retains exact issue identity');
         check(!$('[data-topology-issue-focus]').hidden, 'issue navigation shows a persistent context');
-        check($('[data-topology-issue-layer]').textContent.includes(label), 'issue has a visible target explanation');
-        check(!!$(kind === 'path' ? '.topology-issue-path' : '.topology-missing-object'), 'issue has the appropriate highlight geometry');
+        check($('[data-topology-issue-focus]').textContent.includes(label), 'issue has a persistent explanation');
+        eq(win.NetworkTopology.focus.kind, kind === 'path' ? 'path' : 'missing-device', 'business flow forwards the correct native highlight type');
         check(!!$('.topology-domain.is-issue-focused'), 'affected domain is highlighted');
         click('[data-clear-issue-focus]');
         check($('[data-topology-issue-layer]').hidden, 'clear action removes target overlay');
@@ -115,16 +118,21 @@ for (const item of ready) {
       const assetTrigger = $('[data-topology-asset-layer] [data-device-id]');
       assetTrigger.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 300 }));
       click('[data-asset-menu-action="node-info"]');
-      check(!$('.content-layer').hidden, 'site node information remains available as a modal');
+      check(!!$('.content-layer:not(.topology-alert-drawer):not([hidden])'), 'site node information remains available as a modal');
       esc();
+      check($('[data-topology-alert-drawer]').hidden, 'location alerts start closed');
+      const alertsButton = click('[data-topology-alert-open]');
+      check(!$('[data-topology-alert-drawer]').hidden, 'location alert button opens a drawer');
       const alertTrigger = click('[data-open-alert-id]');
-      check(!$('.content-layer').hidden, 'architecture alert detail opens as modal');
-      const popupClose = $('.content-layer button[data-content-dismiss]');
+      check(!!$('.content-layer:not(.topology-alert-drawer):not([hidden])'), 'architecture alert detail opens as modal');
+      const popupClose = $('.content-layer:not(.topology-alert-drawer) button[data-content-dismiss]');
       popupClose.focus();
       win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
       const popupLast = Array.from(popupClose.closest('[role=dialog]').querySelectorAll('button:not(:disabled),input,select,textarea')).at(-1);
       eq(win.document.activeElement, popupLast, 'alert modal wraps keyboard focus within its available actions');
       esc(); eq(win.document.activeElement, alertTrigger, 'alert close restores right-side row focus');
+      esc(); check($('[data-topology-alert-drawer]').hidden, 'Escape closes the location alert drawer');
+      eq(win.document.activeElement, alertsButton, 'closing alerts restores the trigger button');
       check(!$('[data-topology-detail-view]').hidden, 'closing alert does not leave drilldown');
       $('[data-topology-canvas]').dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 300 }));
       click('[data-topology-menu-action="spatial-profile"]');

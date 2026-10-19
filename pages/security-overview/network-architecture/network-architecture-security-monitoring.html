@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css">
+  <link rel="stylesheet" href="network-topology.css?v=20261019-1">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -78,14 +79,19 @@
               <div class="detail-context-bar__status"><label class="detail-context-bar__site">位置 <select data-topology-site-select aria-label="切换架构位置"></select></label>
                 <span class="detail-domain-indicator">当前定位：<strong data-current-domain-label>网管终端域</strong></span>
                 <span class="status-tag status-tag--success" data-detail-status>未发现不合规</span>
+                <button class="topology-alert-trigger" type="button" data-topology-alert-open aria-controls="topology-alert-drawer" aria-expanded="false"><span>关联告警</span><strong data-topology-alert-trigger-count>0</strong></button>
               </div>
             </div>
 
                 <div class="topology-issue-focus" data-topology-issue-focus role="status" hidden><div><strong data-focused-issue-title></strong><span data-focused-issue-description></span></div><button type="button" data-clear-issue-focus>清除定位</button></div>
-                <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="实际网络拓扑，可按住 Ctrl 滚轮缩放并拖拽移动">
+                <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="网络拓扑，拖动设备调整位置，拖动空白处平移，滚轮缩放">
+                  <div class="network-graph" data-network-graph aria-label="可拖拽的分层网络拓扑" aria-busy="false"></div>
+                  <div class="network-status" data-network-status role="status" aria-live="polite" hidden></div>
+                  <div class="network-empty" data-network-empty hidden>当前筛选下暂无设备，请调整数据过滤条件。</div>
+                  <div class="network-view-tools" aria-label="拓扑缩放工具"><button type="button" data-network-action="zoom-out" aria-label="缩小拓扑" title="缩小拓扑">−</button><button type="button" data-network-action="zoom-in" aria-label="放大拓扑" title="放大拓扑">＋</button></div>
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
-                        <div class="site-topology-layer" data-site-topology-layer aria-label="四域资产连接拓扑" hidden></div>
+                        <div class="site-topology-layer" data-site-topology-layer aria-label="站点资产连接拓扑" hidden></div>
                         <div class="backbone-topology-layer" data-backbone-topology-layer aria-label="省级核心与地市 PE 路由器逻辑承载拓扑" hidden></div>
                         <div class="topology-domain-layer" data-topology-domain-layer></div>
                         <div class="topology-asset-layer" data-topology-asset-layer aria-label="拓扑资产图标"></div>
@@ -117,18 +123,21 @@
                   <span data-detail-metric="secondary"><span data-detail-metric-label="secondary">安全域</span> <strong data-detail-domain-total>0</strong><span data-detail-metric-unit="secondary"> 个</span></span>
                   <span data-detail-metric="tertiary"><span data-detail-metric-label="tertiary">纵密设备</span> <strong data-detail-encryption-total>0</strong><span data-detail-metric-unit="tertiary"> 台</span></span>
                   <span class="footer-issue-metric" data-detail-metric="issues"><span data-detail-metric-label="issues">不合规</span> <strong data-detail-issue-total>0</strong><span data-detail-metric-unit="issues"> 项</span></span>
-                  <span class="topology-gesture-hint">Ctrl + 滚轮缩放 · 拖拽移动 · <strong data-topology-scale>100%</strong></span>
+                  <span class="topology-gesture-hint">拖动设备 · 空白处平移 · 滚轮缩放 · <strong data-topology-scale>100%</strong></span>
                 </footer>
               </article>
 
-              <aside class="detail-inspector panel-card" aria-label="当前位置关联告警">
+            </div>
+            <div class="content-layer content-layer--drawer topology-alert-drawer" id="topology-alert-drawer" data-topology-alert-drawer hidden>
+              <div class="context-drawer__backdrop" data-topology-alert-close="backdrop"></div>
+              <aside class="detail-inspector panel-card topology-alert-panel" role="dialog" aria-modal="true" aria-labelledby="topology-alert-title">
                 <section class="detail-issue-section">
                   <header>
                     <div>
-                      <h3>当前位置关联告警</h3>
+                      <h3 id="topology-alert-title">当前位置关联告警</h3>
                       <span>按类别查看当前区域的全部关联告警</span>
                     </div>
-                    <span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span>
+                    <div class="topology-alert-panel__actions"><span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span><button class="context-drawer__close" type="button" data-topology-alert-close="button" aria-label="关闭关联告警">×</button></div>
                   </header>
                   <label class="topology-alert-filter">告警类别 <select data-topology-alert-category aria-label="当前位置关联告警类别"></select></label><div class="detail-issue-list" data-detail-alert-list></div><nav class="content-pagination topology-alert-pagination" data-topology-alert-pagination aria-label="当前位置关联告警分页"></nav>
                 </section>
@@ -331,7 +340,7 @@
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js"></script>
   <script defer src="../../../shared/content-layers.js"></script>
-  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../../../shared/site-inventory-demo.js?v=20261019-1"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../monitoring-demo.js"></script>
   <script defer src="../../../shared/baseline-checks.js"></script>
@@ -339,10 +348,13 @@
   <script defer src="../../../shared/province-alerts-demo.js"></script>
   <script defer src="../../../shared/alarm-ui.js"></script>
   <script defer src="../../../shared/vendor/elkjs-0.12.0/elk.bundled.js?v=0.12.0"></script>
+  <script defer src="../../../shared/vendor/antv-g6-5.0.49/g6.min.js?v=5.0.49"></script>
   <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
   <script defer src="site-topology-layout.js?v=20261016-5"></script>
   <script defer src="site-topology.js?v=20261016-5"></script>
+  <script defer src="network-topology-layout.js?v=20261019-1"></script>
+  <script defer src="network-topology.js?v=20261019-1"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261016-5"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261016-g6-4"></script>
 </body>
 </html>

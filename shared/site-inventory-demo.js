@@ -48,8 +48,7 @@
     node("gateway-switch-01", "gateway", "SDH 接入交换机", "交换机", "switch", 1414, 378, 140, 74),
     node("gateway-switch-02", "gateway", "OTN 接入交换机", "交换机", "switch", 1570, 378, 140, 74),
     node("gateway-switch-core", "gateway", "网元汇聚交换机", "交换机", "switch", 1492, 470, 144, 74),
-    node("operations-firewall", null, "终端域边界防火墙", "防火墙", "firewall", 328, 452, 104, 82),
-    node("platform-firewall", null, "平台域边界防火墙", "防火墙", "firewall", 920, 452, 104, 82),
+    node("operations-firewall", null, "域间防火墙", "防火墙", "firewall", 328, 452, 104, 82),
     node("backbone-switch-01", null, "边界交换机 A", "交换机", "switch", 720, 610, 144, 74),
     node("backbone-switch-02", null, "边界交换机 B", "交换机", "switch", 1032, 610, 144, 74),
     node("encryption-01", null, "纵向加密装置 A", "纵向加密装置", "encryption", 720, 718, 144, 74),
@@ -78,8 +77,7 @@
   link("gateway-switch-02", "gateway-switch-core");
   link("operations-switch", "operations-firewall", "physical", "E", "W");
   link("operations-firewall", "service-switch", "physical", "E", "W");
-  link("platform-switch", "platform-firewall", "physical", "W", "E");
-  link("platform-firewall", "service-switch", "physical", "W", "E");
+  link("platform-switch", "operations-firewall", "physical", "S", "N");
   link("service-switch", "backbone-switch-01", "physical", "S", "N", [[624, 582], [720, 582]]);
   link("service-switch", "backbone-switch-02", "physical", "S", "N", [[624, 598], [1032, 598]]);
   link("gateway-switch-core", "backbone-switch-01", "physical", "S", "N", [[1492, 570], [748, 570], [748, 598], [720, 598]]);

@@ -1,0 +1,36 @@
+/* White G6 workspace; platform typography, colors and fixed desktop scaling stay shared. */
+.page-network-architecture .overview-main-layout.is-detail { grid-template-columns: minmax(0, 1fr); }
+.page-network-architecture .actual-topology-card { grid-template-rows: 58px minmax(0, 1fr) 44px; }
+.page-network-architecture .actual-topology-card:has(> .topology-issue-focus:not([hidden])) { grid-template-rows: 58px 76px minmax(0, 1fr) 44px; }
+.network-view-tools button:focus-visible, .topology-alert-trigger:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.page-network-architecture .topology-viewport { background: var(--color-surface); }
+.network-graph { position: absolute; z-index: 1; inset: 0; width: 100% !important; height: 100% !important; overflow: hidden; background: var(--color-surface); touch-action: none; }
+.network-graph canvas { display: block; }
+.page-network-architecture .topology-transform { position: absolute; z-index: 2; inset: 0; display: block; transform: none !important; pointer-events: none; }
+.page-network-architecture .topology-canvas.is-editable-site, .page-network-architecture .topology-canvas.is-backbone { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border: 0; background: transparent; overflow: visible; }
+.page-network-architecture .topology-domain-layer, .page-network-architecture .site-topology-layer, .page-network-architecture .backbone-topology-layer, .page-network-architecture .topology-encryption-lane, .page-network-architecture .topology-issue-layer { display: none !important; }
+.page-network-architecture .topology-asset-layer { position: absolute; inset: 0; pointer-events: none; }
+.page-network-architecture .network-keyboard-node, .page-network-architecture .network-keyboard-node.is-alarm { pointer-events: none; padding: 0; border: 0; background: transparent; box-shadow: none; color: transparent; }
+.page-network-architecture .network-keyboard-node > * { display: none !important; }
+.page-network-architecture .network-keyboard-node:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.page-network-architecture .network-keyboard-node:hover, .page-network-architecture .network-keyboard-node.is-selected, .page-network-architecture .network-keyboard-node[aria-pressed="true"] { background: transparent; border: 0; box-shadow: none; }
+.network-status { position: absolute; z-index: 6; bottom: 58px; left: 16px; max-width: 620px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-secondary); font-size: 12px; line-height: 20px; pointer-events: none; }
+.network-status[data-state="loading"], .network-status[data-state="error"] { top: 50%; bottom: auto; left: 50%; transform: translate(-50%, -50%); padding: 20px 28px; font-size: 14px; }
+.network-status[data-state="error"] { color: var(--color-error); border-color: var(--color-error); }
+.network-empty { position: absolute; z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 20px; background: var(--color-surface); color: var(--color-text-secondary); font-size: 14px; pointer-events: none; }
+.network-view-tools { position: absolute; z-index: 5; bottom: 16px; right: 16px; display: flex; gap: 8px; }
+.network-view-tools button { width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-primary); font-size: 20px; cursor: pointer; }
+.network-status[hidden], .network-empty[hidden] { display: none; }
+.page-network-architecture .topology-filter-tab { z-index: 7; }
+.topology-alert-trigger { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-primary); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.topology-alert-trigger strong { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--color-surface-subtle); font-size: 12px; line-height: 20px; text-align: center; }
+.topology-alert-trigger:hover, .topology-alert-trigger[aria-expanded="true"] { background: var(--color-surface-subtle); }
+.topology-alert-drawer { position: absolute; z-index: 170; inset: 0; }
+.topology-alert-drawer[hidden] { display: none; }
+.page-network-architecture .topology-alert-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 480px; border-left: 1px solid var(--color-border); border-radius: 0; background: var(--color-surface); box-shadow: -8px 0 24px rgba(16, 42, 39, .16); animation: context-drawer-open 180ms ease-out; }
+.page-network-architecture .topology-alert-panel .detail-issue-section { grid-template-rows: 72px 44px minmax(0, 1fr) auto; }
+.page-network-architecture .topology-alert-panel header > .topology-alert-panel__actions { display: flex; align-items: center; gap: 8px; }
+.page-network-architecture .topology-alert-panel .detail-issue-list { padding: 8px 12px; }
+.page-network-architecture .topology-alert-panel .issue-card { padding: 10px 12px; margin-bottom: 8px; }
+.page-network-architecture .topology-alert-panel .issue-card__title { font-size: 14px; line-height: 22px; }
+.page-network-architecture .topology-alert-panel .issue-card__description { font-size: 12px; line-height: 20px; }
