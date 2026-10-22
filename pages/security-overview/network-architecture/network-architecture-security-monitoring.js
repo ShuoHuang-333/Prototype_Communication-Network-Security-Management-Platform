@@ -847,7 +847,7 @@
     button.className = "site-domain-button site-domain-button--" + domainKey;
     button.dataset.openSiteId = site.id;
     button.dataset.openDomain = domainKey;
-    button.setAttribute("aria-label", getSiteLabel(site) + "，" + domain.label + "，点击查看实际网络拓扑");
+    button.setAttribute("aria-label", getSiteLabel(site) + "，" + domain.label + "，点击查看网络拓扑");
     const icon = { operations: "terminal", service: "server", platform: "platform", gateway: "gateway" }[domainKey];
     button.innerHTML =
       '<span class="site-domain-button__icon" aria-hidden="true"><svg viewBox="0 0 80 64"><use href="assets/overview-icons.svg#' + icon + '"></use></svg></span>' +
@@ -903,7 +903,7 @@
       openOverlay.className = "site-card__open-overlay";
       openOverlay.dataset.openSiteId = site.id;
       openOverlay.dataset.openDomain = "operations";
-      openOverlay.setAttribute("aria-label", "查看" + getSiteLabel(site) + "实际网络拓扑");
+      openOverlay.setAttribute("aria-label", "查看" + getSiteLabel(site) + "网络拓扑");
       article.appendChild(openOverlay);
     }
     return article;
@@ -1591,7 +1591,7 @@
     if (!drawer || activeTopologyMode !== "site") return;
     if (drawer.hidden) topologyFilterReturnTarget = trigger || document.activeElement;
     topologyFilterPage = 1;
-    if (context) context.textContent = getSiteLabel(activeSite) + " · 实际网络拓扑";
+    if (context) context.textContent = getSiteLabel(activeSite) + " · 网络拓扑";
     syncTopologyFilterControls();
     renderTopologyFilterResults();
     closeTopologyContextMenu();
@@ -1919,7 +1919,8 @@
       total: "[data-detail-device-total]",
       secondary: "[data-detail-domain-total]",
       tertiary: "[data-detail-encryption-total]",
-      issues: "[data-detail-issue-total]"
+      issues: "[data-detail-issue-total]",
+      gateways: "[data-detail-gateway-total]"
     };
     const valueElement = document.querySelector(valueSelectors[metricKey]);
     if (labelElement) labelElement.textContent = label;
@@ -1939,26 +1940,26 @@
       link.href = url.href;
     });
 
-    if (topology.siteType === "backbone") {
-      const backboneTitle = "传输网管网路由器拓扑";
-      if (contextTitle) contextTitle.textContent = backboneTitle;
+    const isBackbone = topology.siteType === "backbone";
+    const footer = document.querySelector(".actual-topology-card__footer");
+    if (footer) {
+      footer.classList.toggle("is-backbone", isBackbone);
+      footer.querySelectorAll("[data-detail-metric]").forEach(function (metric) {
+        metric.hidden = isBackbone && metric.dataset.detailMetric !== "total";
+      });
+    }
+    if (isBackbone) {
+      if (contextTitle) contextTitle.textContent = "传输网管网路由拓扑";
+      const issueCount = topology.issues.length;
       if (detailStatus) {
-        const summaries = getBackboneAssets().map(backboneOperations.baselineSummary);
-        const failed = summaries.reduce(function (sum, item) { return sum + item.fail; }, 0);
-        const incomplete = summaries.some(function (item) { return item.pending || item.review; });
-        detailStatus.textContent = failed ? failed + " 项核查不合规" : incomplete ? "安全核查未完成" : "当前核查项合规";
-        detailStatus.className = "status-tag " + (failed ? "status-tag--danger" : incomplete ? "status-tag--warning" : "status-tag--success");
+        detailStatus.textContent = issueCount ? issueCount + " 项不合规" : "未发现不合规";
+        detailStatus.className = "status-tag " + (issueCount ? "status-tag--danger" : "status-tag--success");
       }
-      setDetailMetric("total", "路由器总数", 20, " 台");
-      setDetailMetric("secondary", "省级核心", 2, " 台");
-      setDetailMetric("tertiary", "地市 PE", 18, " 台");
-      const summaries = getBackboneAssets().map(backboneOperations.baselineSummary);
-      const checked = summaries.reduce(function (sum, item) { return sum + item.checked; }, 0);
-      setDetailMetric("issues", "核查不合规", checked ? summaries.reduce(function (sum, item) { return sum + item.fail; }, 0) : "—", " 项");
+      setDetailMetric("total", "路由器资产总数", getBackboneAssets().length, " 台");
       return;
     }
 
-    const title = getSiteLabel(topology) + "实际网络拓扑";
+    const title = getSiteLabel(topology) + "网络拓扑";
     const issueCount = topology.issues.length;
     if (contextTitle) contextTitle.textContent = title;
     if (detailStatus) {
@@ -1966,11 +1967,13 @@
       detailStatus.className = "status-tag " + (issueCount ? "status-tag--danger" : "status-tag--success");
     }
 
-    const deviceTotal = getTopologyAssets(topology).length;
-    setDetailMetric("total", "设备总数", deviceTotal, " 台");
-    setDetailMetric("secondary", "安全域", getDomainKeys(topology).length, " 个");
-    setDetailMetric("tertiary", "纵密设备", topology.encryption, " 台");
-    setDetailMetric("issues", "不合规", issueCount, " 项");
+    const assets = getTopologyAssets(topology);
+    const countTypes = types => assets.filter(asset => types.includes(asset.type)).length;
+    setDetailMetric("total", "资产总数", assets.length, " 台");
+    setDetailMetric("secondary", "主机资产", countTypes(["网管终端", "网管服务器", "服务器"]), " 台");
+    setDetailMetric("tertiary", "交换机资产", countTypes(["交换机"]), " 台");
+    setDetailMetric("issues", "安防资产", countTypes(["防火墙", "IDS", "堡垒机", "纵向加密装置"]), " 台");
+    setDetailMetric("gateways", "网关网元资产", countTypes(["网关网元"]), " 台");
   }
 
   function applyTopologyTransform() {
@@ -2732,7 +2735,7 @@
     const urgent = snapshot.alerts.filter(function (alert) { return getPortraitSeverity(alert).key === "urgent"; }).length;
     const major = snapshot.alerts.filter(function (alert) { return getPortraitSeverity(alert).key === "major"; }).length;
     sidebar.innerHTML = '<div class="space-portrait-sidebar__hero">' + spacePortraitIcon("building", "") +
-      '<strong>' + escapeHtml(getSiteLabel(activeSite)) + '</strong><small>实际网络拓扑</small></div>' +
+      '<strong>' + escapeHtml(getSiteLabel(activeSite)) + '</strong><small>网络拓扑</small></div>' +
       '<dl class="space-portrait-sidebar__facts">' +
         '<div><dt>空间资产</dt><dd>' + (assets.length + snapshot.unknown.length) + '</dd></div>' +
         '<div><dt>已知设备</dt><dd>' + assets.length + '</dd></div>' +
@@ -2883,7 +2886,7 @@
     const kpis = document.querySelector("[data-space-portrait-kpis]");
     if (!modal || modal.hidden || !content || !context || !kpis) return;
     const snapshot = getSpacePortraitSnapshot();
-    context.textContent = getSiteLabel(activeSite) + " · 实际网络拓扑";
+    context.textContent = getSiteLabel(activeSite) + " · 网络拓扑";
     renderSpacePortraitTabs();
     renderSpacePortraitSidebar(snapshot);
     kpis.hidden = activeSpacePortraitTab !== "overview";

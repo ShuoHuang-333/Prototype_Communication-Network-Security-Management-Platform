@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261022-4">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261022-5">
   <link rel="stylesheet" href="site-topology.css?v=20261022-2">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
@@ -60,14 +60,14 @@
 
 
 
-          <section class="topology-detail-view" data-topology-detail-view aria-label="区域实际网络拓扑" hidden>
+          <section class="topology-detail-view" data-topology-detail-view aria-label="区域网络拓扑" hidden>
             <div class="topology-detail-layout">
               <article class="actual-topology-card panel-card" aria-labelledby="detail-context-title">
             <div class="detail-context-bar">
               <div class="detail-context-bar__main">
                 <button class="button-secondary" type="button" data-back-overview>← 返回架构总览</button>
                 <div>
-                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title tabindex="-1">福州主调实际网络拓扑</strong>
+                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title tabindex="-1">福州主调网络拓扑</strong>
                 </div>
                 <nav class="domain-tabs detail-context-bar__domains" data-domain-tabs aria-label="安全域定位" hidden></nav>
               </div>
@@ -81,7 +81,7 @@
                   <div class="network-graph" data-network-graph aria-label="可拖拽的分层网络拓扑" aria-busy="false"></div>
                   <div class="network-status" data-network-status role="status" aria-live="polite" hidden></div>
                   <div class="network-empty" data-network-empty hidden>当前筛选下暂无设备，请调整数据过滤条件。</div>
-                  <div class="network-view-tools" aria-label="拓扑缩放工具"><button type="button" data-network-action="zoom-out" aria-label="缩小拓扑" title="缩小拓扑">−</button><button type="button" data-network-action="zoom-in" aria-label="放大拓扑" title="放大拓扑">＋</button></div>
+                  <div class="network-view-tools" aria-label="拓扑缩放工具"><span data-topology-scale hidden>100%</span><button type="button" data-network-action="zoom-out" aria-label="缩小拓扑" title="缩小拓扑">−</button><button type="button" data-network-action="zoom-in" aria-label="放大拓扑" title="放大拓扑">＋</button></div>
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
                         <div class="site-topology-layer" data-site-topology-layer aria-label="站点资产连接拓扑" hidden></div>
@@ -112,11 +112,11 @@
                 </div>
 
                 <footer class="actual-topology-card__footer">
-                  <span data-detail-metric="total"><span data-detail-metric-label="total">设备总数</span> <strong data-detail-device-total>0</strong><span data-detail-metric-unit="total"> 台</span></span>
-                  <span data-detail-metric="secondary"><span data-detail-metric-label="secondary">安全域</span> <strong data-detail-domain-total>0</strong><span data-detail-metric-unit="secondary"> 个</span></span>
-                  <span data-detail-metric="tertiary"><span data-detail-metric-label="tertiary">纵密设备</span> <strong data-detail-encryption-total>0</strong><span data-detail-metric-unit="tertiary"> 台</span></span>
-                  <span class="footer-issue-metric" data-detail-metric="issues"><span data-detail-metric-label="issues">不合规</span> <strong data-detail-issue-total>0</strong><span data-detail-metric-unit="issues"> 项</span></span>
-                  <span class="topology-gesture-hint">拖动设备 · 空白处平移 · 滚轮缩放 · <strong data-topology-scale>100%</strong></span>
+                  <span data-detail-metric="total"><span data-detail-metric-label="total">资产总数</span> <strong data-detail-device-total>0</strong><span data-detail-metric-unit="total"> 台</span></span>
+                  <span data-detail-metric="secondary"><span data-detail-metric-label="secondary">主机资产</span> <strong data-detail-domain-total>0</strong><span data-detail-metric-unit="secondary"> 台</span></span>
+                  <span data-detail-metric="tertiary"><span data-detail-metric-label="tertiary">交换机资产</span> <strong data-detail-encryption-total>0</strong><span data-detail-metric-unit="tertiary"> 台</span></span>
+                  <span data-detail-metric="issues"><span data-detail-metric-label="issues">安防资产</span> <strong data-detail-issue-total>0</strong><span data-detail-metric-unit="issues"> 台</span></span>
+                  <span data-detail-metric="gateways"><span data-detail-metric-label="gateways">网关网元资产</span> <strong data-detail-gateway-total>0</strong><span data-detail-metric-unit="gateways"> 台</span></span>
                 </footer>
               </article>
 
@@ -334,6 +334,6 @@
   <script defer src="network-topology-layout.js?v=20261019-6"></script>
   <script defer src="network-topology.js?v=20261019-5"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261022-4"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261022-5"></script>
 </body>
 </html>

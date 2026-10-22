@@ -1204,7 +1204,7 @@
 
 .page-network-architecture .actual-topology-card__footer {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   min-width: 0;
   border-top: 1px solid var(--color-divider);
@@ -1230,15 +1230,9 @@
   font-weight: 600;
 }
 
-.page-network-architecture .actual-topology-card__footer .footer-issue-metric strong {
-  color: var(--color-error);
-}
-
-.page-network-architecture .actual-topology-card__footer .topology-gesture-hint {
-  padding: 0 12px;
-  border-right: 0;
-  font-size: 10px;
-}
+.page-network-architecture .actual-topology-card__footer > span:last-child { border-right: 0; }
+.page-network-architecture .actual-topology-card__footer.is-backbone { grid-template-columns: minmax(0, 1fr); }
+.page-network-architecture .actual-topology-card__footer.is-backbone > span { border-right: 0; }
 
 /* 二级右侧检查面板 */
 .page-network-architecture .detail-inspector {
