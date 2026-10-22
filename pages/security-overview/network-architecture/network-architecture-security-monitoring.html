@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261016-7">
-  <link rel="stylesheet" href="site-topology.css?v=20261016-5">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261022-3">
+  <link rel="stylesheet" href="site-topology.css?v=20261022-1">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
-  <link rel="stylesheet" href="../../../styles/alarm-ui.css">
-  <link rel="stylesheet" href="network-topology.css?v=20261020-1">
+  <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261019-3">
+  <link rel="stylesheet" href="network-topology.css?v=20261019-6">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -42,7 +42,7 @@
                 <div class="architecture-viewport" data-architecture-viewport tabindex="0" aria-label="可上下左右滚动、拖拽和缩放的传输网管网安全防护架构图">
                   <div class="architecture-canvas-stage" data-architecture-canvas-stage>
                     <div class="architecture-canvas" data-architecture-canvas>
-                      <div class="control-center-row" data-control-center-row aria-label="主备调区域"></div>
+                      <div class="control-center-row" data-control-center-row aria-label="省信通公司与宁德市公司"></div>
 
                       <button class="management-backbone" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑">
                         <span class="management-backbone__line" aria-hidden="true"></span>
@@ -56,7 +56,7 @@
                         <span class="management-backbone__node management-backbone__node--right" aria-hidden="true"></span>
                       </button>
 
-                      <div class="city-card-grid" data-city-card-grid aria-label="福建省九个地市公司区域"></div>
+                      <div class="city-card-grid" data-city-card-grid aria-label="福建省其余地市公司区域"></div>
 
                     </div>
                   </div>
@@ -77,9 +77,7 @@
                 <nav class="domain-tabs detail-context-bar__domains" data-domain-tabs aria-label="安全域定位" hidden></nav>
               </div>
               <div class="detail-context-bar__status"><label class="detail-context-bar__site">位置 <select data-topology-site-select aria-label="切换架构位置"></select></label>
-                <span class="detail-domain-indicator">当前定位：<strong data-current-domain-label>网管终端域</strong></span>
                 <span class="status-tag status-tag--success" data-detail-status>未发现不合规</span>
-                <button class="topology-alert-trigger" type="button" data-topology-alert-open aria-controls="topology-alert-drawer" aria-expanded="false"><span>关联告警</span><strong data-topology-alert-trigger-count>0</strong></button>
               </div>
             </div>
 
@@ -128,21 +126,7 @@
               </article>
 
             </div>
-            <div class="content-layer content-layer--drawer topology-alert-drawer" id="topology-alert-drawer" data-topology-alert-drawer hidden>
-              <div class="context-drawer__backdrop" data-topology-alert-close="backdrop"></div>
-              <aside class="detail-inspector panel-card topology-alert-panel" role="dialog" aria-modal="true" aria-labelledby="topology-alert-title">
-                <section class="detail-issue-section">
-                  <header>
-                    <div>
-                      <h3 id="topology-alert-title">当前位置关联告警</h3>
-                      <span>按类别查看当前区域的全部关联告警</span>
-                    </div>
-                    <div class="topology-alert-panel__actions"><span class="issue-total-badge issue-total-badge--small"><strong data-detail-alert-count>0</strong> 条</span><button class="context-drawer__close" type="button" data-topology-alert-close="button" aria-label="关闭关联告警">×</button></div>
-                  </header>
-                  <label class="topology-alert-filter">告警类别 <select data-topology-alert-category aria-label="当前位置关联告警类别"></select></label><div class="detail-issue-list" data-detail-alert-list></div><nav class="content-pagination topology-alert-pagination" data-topology-alert-pagination aria-label="当前位置关联告警分页"></nav>
-                </section>
-              </aside>
-            </div>
+
           </section>
             </div>
           </section>
@@ -338,23 +322,23 @@
   </div>
 
   <script defer src="../../../shared/navigation.config.js"></script>
-  <script defer src="../../../shared/navigation-shell.js"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261022-3"></script>
   <script defer src="../../../shared/content-layers.js"></script>
-  <script defer src="../../../shared/site-inventory-demo.js?v=20261019-1"></script>
+  <script defer src="../../../shared/site-inventory-demo.js?v=20261021-1"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../monitoring-demo.js"></script>
   <script defer src="../../../shared/baseline-checks.js"></script>
-  <script defer src="../../../shared/attack-events.js"></script>
-  <script defer src="../../../shared/province-alerts-demo.js"></script>
-  <script defer src="../../../shared/alarm-ui.js"></script>
+  <script defer src="../../../shared/attack-events.js?v=20261019-1"></script>
+  <script defer src="../../../shared/province-alerts-demo.js?v=20261019-1"></script>
+  <script defer src="../../../shared/alarm-ui.js?v=20261019-2"></script>
   <script defer src="../../../shared/vendor/elkjs-0.12.0/elk.bundled.js?v=0.12.0"></script>
   <script defer src="../../../shared/vendor/antv-g6-5.0.49/g6.min.js?v=5.0.49"></script>
   <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
-  <script defer src="site-topology-layout.js?v=20261016-5"></script>
+  <script defer src="site-topology-layout.js?v=20261019-1"></script>
   <script defer src="site-topology.js?v=20261016-5"></script>
-  <script defer src="network-topology-layout.js?v=20261020-1"></script>
-  <script defer src="network-topology.js?v=20261020-1"></script>
+  <script defer src="network-topology-layout.js?v=20261019-6"></script>
+  <script defer src="network-topology.js?v=20261019-5"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261016-g6-4"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261022-2"></script>
 </body>
 </html>

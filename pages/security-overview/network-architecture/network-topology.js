@@ -3,7 +3,7 @@
  */
 (function () {
   "use strict";
-  const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v4", names = true, merged = true;
+  const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v5", names = false, merged = true;
   let graph = null, scene = null, model = null, site = null, ticket = 0, bridge = {}, selected = "", selectedDomain = "", focus = null, dragFrame = 0, draggingId = "", dragRejected = false, lastDrag = 0;
   let positions = {}, storageAvailable = true, hidden = new Set(), highlightManual = false;
   try { const value = JSON.parse(localStorage.getItem(storageKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) positions = value; } catch (_) { storageAvailable = false; }
@@ -31,9 +31,10 @@
         lineDash: node.missing ? [5, 3] : [],
         iconSrc: node.missing ? "" : "assets/topology-icons/" + icon.file.split("/").at(-1),
         iconText: node.missing ? "!" : "", iconFill: colors.error, iconFontSize: 24, iconWidth: node.missing ? 32 : width, iconHeight: node.missing ? 32 : height,
-        labelText: names ? node.label : "", labelFill: node.missing ? colors.error : colors.text, labelFontSize: node.labelFontSize || 14, labelLineHeight: (node.labelFontSize || 14) + 4,
-        labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelPlacement: node.labelPlacement, labelOffsetX: node.labelOffsetX || 0, labelOffsetY: node.labelOffsetY || 0,
-        labelWordWrap: false, labelMaxWidth: (node.labelWidth || 120) + 8,
+        label: !!node.missing, labelText: node.warningLabel, labelFill: colors.error,
+        labelPlacement: "bottom", labelOffsetX: 0, labelOffsetY: 6,
+        labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelFontSize: 14, labelLineHeight: 18,
+        labelTextAlign: "center", labelTextBaseline: "top", labelWordWrap: false,
         badges,
         badgeFill: colors.surface, badgeFontSize: 11, badgeBackgroundFill: colors.error,
         ports: Object.entries(node.ports).map(([key, point]) => ({ key, placement: [(point[0] - node.rect[0]) / node.rect[2], (point[1] - node.rect[1]) / node.rect[3]], r: 0 })),
@@ -51,13 +52,11 @@
     } };
   }
   function comboView(group, colors) {
-    const framed = group.kind === "domain", heading = framed ? String(group.sequence).padStart(2, "0") + "  " + group.name : group.name;
-    const count = group.nodeIds.filter(id => !scene.nodes.find(node => node.id === id)?.missing).length;
-    const summary = framed || group.id === "core" ? heading + "   ·   " + count + " 台" : heading;
+    const framed = group.kind === "domain";
     return { id: "group-" + group.id, type: "network-group", data: { name: group.name, tier: group.tier, groupId: group.id }, style: {
       x: group.rect[0] + group.rect[2] / 2, y: group.rect[1] + group.rect[3] / 2, size: group.rect.slice(2),
       fixedBox: group.rect, fill: framed ? colors.surface : "transparent", stroke: framed ? colors.border : "transparent", lineWidth: framed ? 1 : 0, radius: framed ? 7 : 0,
-      labelText: summary,
+      labelText: group.name,
       labelFill: colors.primary, labelFontSize: framed || group.id === "core" ? 16 : 14, labelFontWeight: 600, labelPlacement: "top-left", labelOffsetX: 16, labelOffsetY: 18, labelTextAlign: "left", labelTextBaseline: "top",
       labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelWordWrap: false, zIndex: 0
     } };
@@ -93,6 +92,32 @@
     register.done = true;
   }
   function assetButton(id) { return Array.from(document.querySelectorAll("[data-topology-asset-layer] [data-device-id]")).find(button => button.dataset.deviceId === id); }
+  let tooltip, tooltipAsset = "";
+  function hideTooltip() {
+    if (tooltip) tooltip.hidden = true;
+    if (tooltipAsset) assetButton(tooltipAsset)?.removeAttribute("aria-describedby");
+    tooltipAsset = "";
+  }
+  function showTooltip(id) {
+    hideTooltip();
+    const node = scene?.nodes.find(item => item.id === id);
+    if (!tooltip || !graph?.rendered || !node || hidden.has(id) || draggingId) return;
+    tooltip.querySelector("[data-network-tooltip-name]").textContent = (node.missing ? "缺失 · " : "") + (node.fullName || node.name);
+    tooltip.querySelector("[data-network-tooltip-ip]").textContent = node.managementIp || "未取得";
+    tooltip.hidden = false;
+    tooltipAsset = id;
+    assetButton(id)?.setAttribute("aria-describedby", tooltip.id);
+    const container = $("[data-network-graph]"), bounds = container.getBoundingClientRect();
+    const point = graph.getViewportByCanvas([node.x, node.y]);
+    const sx = bounds.width / container.clientWidth, sy = bounds.height / container.clientHeight;
+    const x = bounds.left + point[0] * sx, y = bounds.top + point[1] * sy;
+    const box = tooltip.getBoundingClientRect(), margin = 8;
+    const left = Math.max(margin, Math.min(x - box.width / 2, window.innerWidth - box.width - margin));
+    const above = y - node.rect[3] / 2 * graph.getZoom() * sy - box.height - margin;
+    const top = above >= margin ? above : y + node.rect[3] / 2 * graph.getZoom() * sy + margin;
+    tooltip.style.left = left + "px";
+    tooltip.style.top = Math.max(margin, Math.min(top, window.innerHeight - box.height - margin)) + "px";
+  }
   function eventPoint(event) { const e = event.originalEvent || event; return { clientX: e.clientX ?? event.client?.x ?? 0, clientY: e.clientY ?? event.client?.y ?? 0, preventDefault() { e.preventDefault?.(); } }; }
   function sync() {
     if (!graph || !scene || graph.destroyed || !graph.rendered) return;
@@ -102,8 +127,9 @@
       const button = assetButton(node.id); if (!button) return;
       const [x, y] = graph.getViewportByCanvas([node.x, node.y]);
       button.style.left = x - 44 * zoom + "px"; button.style.top = y - 26 * zoom + "px";
-      button.style.width = 88 * zoom + "px"; button.style.height = 84 * zoom + "px";
+      button.style.width = 88 * zoom + "px"; button.style.height = 52 * zoom + "px";
       button.classList.add("network-keyboard-node");
+      button.removeAttribute("title");
     });
     bridge.positions?.(scene);
     $("[data-network-graph]").dataset.nodeCount = String(scene.nodes.filter(node => !node.missing).length);
@@ -158,6 +184,7 @@
     graph.draw().then(sync).catch(error => status(error.message, "error"));
   }
   function destroy() {
+    hideTooltip();
     if (dragFrame) cancelAnimationFrame(dragFrame);
     dragFrame = 0; draggingId = "";
     if (graph) { graph.destroy(); graph = null; }
@@ -186,9 +213,12 @@
           onFinish: () => { flushDrag(); lastDrag = Date.now(); draggingId = ""; persist(); status(dragRejected ? "该位置不可放置，请避开其他设备并保持在当前分组内" : storageAvailable ? "布局已保存在当前浏览器" : "浏览器存储不可用，布局仅在本页保留"); }
         }]
       });
+      graph.on("node:pointerenter", event => showTooltip(event.target.id));
+      graph.on("node:pointermove", event => { if (tooltipAsset !== event.target.id) showTooltip(event.target.id); });
+      graph.on("node:pointerleave", hideTooltip);
       graph.on("node:click", event => { if (Date.now() - lastDrag < 200 || scene.nodes.find(node => node.id === event.target.id)?.missing) return; select(event.target.id); bridge.select?.(selected); });
-      graph.on("node:contextmenu", event => { const node = scene.nodes.find(node => node.id === event.target.id); if (!node || node.missing) return; select(node.id); bridge.context?.(node.id, eventPoint(event), assetButton(node.id)); });
-      graph.on("node:dragstart", event => { draggingId = event.target.id; dragRejected = false; select(draggingId); bridge.select?.(draggingId); });
+      graph.on("node:contextmenu", event => { hideTooltip(); const node = scene.nodes.find(node => node.id === event.target.id); if (!node || node.missing) return; select(node.id); bridge.context?.(node.id, eventPoint(event), assetButton(node.id)); });
+      graph.on("node:dragstart", event => { hideTooltip(); draggingId = event.target.id; dragRejected = false; select(draggingId); bridge.select?.(draggingId); });
       graph.on("node:drag", () => { if (!dragFrame) dragFrame = requestAnimationFrame(() => { dragFrame = 0; flushDrag(); }); });
       graph.on("canvas:contextmenu", event => bridge.canvasContext?.(eventPoint(event)));
       graph.on("combo:contextmenu", event => bridge.canvasContext?.(eventPoint(event)));
@@ -197,7 +227,7 @@
       graph.on("combo:pointerdown", () => bridge.dismiss?.());
       graph.on("edge:pointerdown", () => bridge.dismiss?.());
       container.addEventListener("contextmenu", event => event.preventDefault());
-      graph.on("aftertransform", sync); graph.on("afterdraw", sync);
+      graph.on("aftertransform", () => { hideTooltip(); sync(); }); graph.on("afterdraw", sync);
       await graph.render();
       if (revision !== ticket) return;
       await fit();
@@ -216,6 +246,7 @@
   function setBusy(busy) { document.querySelectorAll("[data-network-action]").forEach(button => { button.disabled = busy; }); }
   function select(id) { selected = id; selectedDomain = scene?.nodes.find(node => node.id === id)?.group || selectedDomain; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); }
   function filter(ids, highlight) {
+    hideTooltip();
     if (!graph || !scene) return;
     const next = new Set(scene.nodes.filter(node => !node.missing && !ids.has(node.id)).map(node => node.id));
     const changed = next.size !== hidden.size || [...next].some(id => !hidden.has(id));
@@ -246,6 +277,25 @@
   }
   async function setView(view) { if (!graph?.rendered) return; await graph.zoomTo(view.scale, false); await graph.translateTo([view.panX, view.panY], false); sync(); }
   function bind() {
+    tooltip = document.createElement("div");
+    tooltip.className = "network-asset-tooltip";
+    tooltip.id = "network-asset-tooltip";
+    tooltip.dataset.networkTooltip = "";
+    tooltip.setAttribute("role", "tooltip");
+    tooltip.hidden = true;
+    tooltip.innerHTML = '<div class="network-asset-tooltip__name" data-network-tooltip-name></div><div class="network-asset-tooltip__ip"><span>管理 IP</span><strong data-network-tooltip-ip></strong></div>';
+    document.body.appendChild(tooltip);
+    const container = $("[data-network-graph]");
+    container.addEventListener("pointerleave", hideTooltip);
+    document.addEventListener("pointerdown", hideTooltip, true);
+    document.addEventListener("scroll", hideTooltip, true);
+    document.addEventListener("keydown", event => { if (event.key === "Escape") hideTooltip(); });
+    document.addEventListener("focusin", event => {
+      const button = event.target.closest?.(".network-keyboard-node");
+      if (button) showTooltip(button.dataset.deviceId);
+    });
+    document.addEventListener("focusout", hideTooltip);
+    window.addEventListener("resize", hideTooltip);
     document.querySelectorAll("[data-network-action]").forEach(button => button.addEventListener("click", async () => {
       if (!scene || !graph) return;
       try {

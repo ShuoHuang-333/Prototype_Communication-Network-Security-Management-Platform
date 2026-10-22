@@ -65,7 +65,7 @@ for (const item of ready) {
       check($('[data-overview-issues-drawer]').hidden, 'backdrop closes compliance drawer');
       const quanzhou = win.PlatformSiteInventory.sites.find(site => site.id === 'quanzhou');
       eq(win.PlatformSiteInventory.getSiteAssets(quanzhou).filter(asset => asset.type === '纵向加密装置').length, 1, 'missing expected device is not counted as an asset');
-      const normalStatus = $('[data-site-issues="ningde-city"]');
+      const normalStatus = $('[data-site-issues="nanping"]');
       check(normalStatus.disabled, 'normal compliance status is disabled');
       normalStatus.click();
       check($('[data-topology-detail-view]').hidden, 'normal status does not open topology');
@@ -100,19 +100,17 @@ for (const item of ready) {
       check($('[data-topology-detail-view]').closest('.overview-main-layout'), 'topology uses the same workspace columns');
       check(!$('[data-overview-resource-stats]'), 'drilldown does not restore removed statistics');
       check($('[data-detail-context-title]').textContent.includes(city.dataset.siteId === 'xiamen' ? '厦门' : city.querySelector('strong')?.textContent || ''), 'title identifies selected city');
-      const firstId = $('[data-open-alert-id]')?.dataset.openAlertId;
       const another = Array.from($('[data-topology-site-select]').options).find(option => option.value !== city.dataset.siteId && option.value !== 'backbone');
       change('[data-topology-site-select]', another.value);
       eq($('[data-topology-site-select]').value, another.value, 'location can switch while drilled down');
       check($('[data-detail-context-title]').textContent.includes(another.textContent), 'location switch updates topology title');
-      check($('[data-open-alert-id]')?.dataset.openAlertId !== firstId, 'location switch updates right-side alerts');
+      check(!$('[data-current-domain-label]') && !$('[data-topology-alert-open]'), 'location switch does not recreate removed header features');
       for (const option of Array.from($('[data-topology-site-select]').options)) {
         change('[data-topology-site-select]', option.value);
-        eq($$('.detail-inspector > section').length, 1, option.textContent + ' uses a single alert section');
+        eq($$('.detail-inspector > section').length, 0, option.textContent + ' has no alert sidebar');
         check(!$('.detail-inspector .device-inspector'), option.textContent + ' has no asset information sidebar');
-        const alerts = $('[data-detail-alert-list]').innerHTML;
         click('[data-topology-asset-layer] [data-device-id]');
-        eq($('[data-detail-alert-list]').innerHTML, alerts, option.textContent + ' asset selection preserves location alerts');
+        check(!$('[data-topology-alert-drawer]'), option.textContent + ' selection does not restore the removed alert drawer');
       }
       change('[data-topology-site-select]', another.value);
       const assetTrigger = $('[data-topology-asset-layer] [data-device-id]');
@@ -120,22 +118,11 @@ for (const item of ready) {
       click('[data-asset-menu-action="node-info"]');
       check(!!$('.content-layer:not(.topology-alert-drawer):not([hidden])'), 'site node information remains available as a modal');
       esc();
-      check($('[data-topology-alert-drawer]').hidden, 'location alerts start closed');
-      const alertsButton = click('[data-topology-alert-open]');
-      check(!$('[data-topology-alert-drawer]').hidden, 'location alert button opens a drawer');
-      const alertTrigger = click('[data-open-alert-id]');
-      check(!!$('.content-layer:not(.topology-alert-drawer):not([hidden])'), 'architecture alert detail opens as modal');
-      const popupClose = $('.content-layer:not(.topology-alert-drawer) button[data-content-dismiss]');
-      popupClose.focus();
-      win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
-      const popupLast = Array.from(popupClose.closest('[role=dialog]').querySelectorAll('button:not(:disabled),input,select,textarea')).at(-1);
-      eq(win.document.activeElement, popupLast, 'alert modal wraps keyboard focus within its available actions');
-      esc(); eq(win.document.activeElement, alertTrigger, 'alert close restores right-side row focus');
-      esc(); check($('[data-topology-alert-drawer]').hidden, 'Escape closes the location alert drawer');
-      eq(win.document.activeElement, alertsButton, 'closing alerts restores the trigger button');
-      check(!$('[data-topology-detail-view]').hidden, 'closing alert does not leave drilldown');
+      check(!$('[data-topology-alert-drawer]'), 'location alert drawer is removed');
       $('[data-topology-canvas]').dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 300 }));
       click('[data-topology-menu-action="spatial-profile"]');
+      click('[data-space-portrait-tab="alerts"]');
+      eq($$('[data-space-portrait-content] thead th').map(node => node.textContent), ['', '序号', '开始时间', '最新时间', '告警名称', '告警类型', '描述', '告警级别', '发起资产', '受影响资产', '上报设备', '采集设备', '区域', '安全区', '处置状态', '操作'], 'space portrait uses the shared alarm field order');
       click('[data-space-portrait-tab="assets"]');
       eq($$('[data-space-open-asset-id]').length, 20, 'space asset list defaults to 20 rows');
       click('[data-space-assets-page="next"]');

@@ -10,7 +10,7 @@
   const domains = [
     { key: "operations", label: "网管终端域", rect: [24, 52, 248, 508] },
     { key: "service", label: "网管服务器域", rect: [384, 52, 480, 508] },
-    { key: "platform", label: "安管平台域", rect: [976, 52, 288, 508] },
+    { key: "platform", label: "网络安全监测平台域", rect: [976, 52, 288, 508] },
     { key: "gateway", label: "网关网元域", rect: [1336, 52, 312, 508] }
   ];
 
@@ -57,7 +57,8 @@
     node("wan-router-02", null, "广域网路由器 B", "路由器", "router", 1032, 826, 144, 74)
   ];
   const CONTROL_ASSET_TEMPLATES = ASSET_TEMPLATES;
-  const CITY_ASSET_TEMPLATES = ASSET_TEMPLATES;
+  const CITY_ASSET_TEMPLATES = ASSET_TEMPLATES.filter(template =>
+    !["service", "platform"].includes(template.domain) && template.type !== "防火墙");
 
   // Explicit endpoint records replace the old adjacent-array-item connections.
   const links = [];
@@ -91,6 +92,7 @@
     {
       id: "fuzhou",
       name: "福州",
+      displayName: "福建省信通公司",
       role: "主调",
       siteType: "control",
       hasServiceDomain: true,
@@ -101,6 +103,7 @@
     {
       id: "ningde",
       name: "宁德",
+      displayName: "宁德市公司",
       role: "备调",
       siteType: "control",
       hasServiceDomain: true,
@@ -121,19 +124,9 @@
       name: "福州",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 3, servers: 0, terminals: 8, gateways: 20, security: 3 },
-      issues: []
-    },
-    {
-      id: "ningde-city",
-      name: "宁德",
-      role: "地市",
-      siteType: "city",
-      hasServiceDomain: true,
-      encryption: 2,
-      resources: { switches: 2, servers: 0, terminals: 6, gateways: 14, security: 3 },
       issues: []
     },
     {
@@ -141,7 +134,7 @@
       name: "厦门",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 3, servers: 0, terminals: 7, gateways: 18, security: 3 },
       issues: []
@@ -151,7 +144,7 @@
       name: "莆田",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 5, gateways: 12, security: 3 },
       issues: []
@@ -161,7 +154,7 @@
       name: "三明",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 4, gateways: 10, security: 3 },
       issues: [
@@ -179,7 +172,7 @@
       name: "泉州",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 1,
       resources: { switches: 3, servers: 0, terminals: 8, gateways: 22, security: 3 },
       issues: [
@@ -197,7 +190,7 @@
       name: "漳州",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 6, gateways: 15, security: 3 },
       issues: []
@@ -207,7 +200,7 @@
       name: "南平",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 4, gateways: 11, security: 3 },
       issues: []
@@ -217,7 +210,7 @@
       name: "龙岩",
       role: "地市",
       siteType: "city",
-      hasServiceDomain: true,
+      hasServiceDomain: false,
       encryption: 2,
       resources: { switches: 2, servers: 0, terminals: 4, gateways: 10, security: 3 },
       issues: []
@@ -225,11 +218,11 @@
   ];
 
   function getSiteLabel(site) {
-    return site.name + (site.siteType === "control" ? site.role : "市公司");
+    return site.displayName || site.name + (site.siteType === "control" ? site.role : "市公司");
   }
 
   function getTemplates(site) {
-    return ASSET_TEMPLATES.filter(template => {
+    return (site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES).filter(template => {
       if (template.type === "纵向加密装置" && Number(template.id.split("-").pop()) > site.encryption) return false;
       return !site.issues.some(issue => issue.focus?.kind === "missing-device" && issue.focus.templateId === template.id);
     });
@@ -248,7 +241,12 @@
 
   function getSiteLinks(site) {
     const present = new Set(getTemplates(site).map(template => template.id));
-    return links.filter(edge => present.has(edge.source) && present.has(edge.target)).map(edge => ({
+    const siteLinks = site.siteType === "city" ? links.concat(["01", "02"].map(id => ({
+      id: "site-link-operations-switch-backbone-switch-" + id,
+      source: "operations-switch", target: "backbone-switch-" + id,
+      kind: "physical", sourcePort: "S", targetPort: "N", via: []
+    }))) : links;
+    return siteLinks.filter(edge => present.has(edge.source) && present.has(edge.target)).map(edge => ({
       ...edge, sourceId: site.id + "-asset-" + edge.source, targetId: site.id + "-asset-" + edge.target
     }));
   }

@@ -1,4 +1,4 @@
-/* Shared front-end alarm records. Detection and production integrations are described in docs/告警与基线监测/告警归属与基线排序开发说明.md. */
+/* Shared front-end alarm records. Detection and production integrations are described in docs/安全全景监测/通用资料/告警归属与基线排序开发说明.md. */
 (function () {
   'use strict';
   const inventory = window.PlatformSiteInventory;
@@ -10,7 +10,7 @@
     { code: 'network_attack', label: '网络攻击', functionLabel: '网络攻击监测' }
   ]);
   const severityCodes = Object.freeze({ '紧急': 'urgent', '重要': 'important', '一般': 'general', '告知': 'notice' });
-  const domains = { service: '网管服务器域', operations: '网管终端域', platform: '安管平台域', gateway: '网关网元域', backbone: '传输网管网' };
+  const domains = { service: '网管服务器域', operations: '网管终端域', platform: '网络安全监测平台域', gateway: '网关网元域', backbone: '传输网管网' };
   const actionStorageKey = 'communication-security-alarm-actions-v1';
   const observationStorageKey = 'communication-security-alarm-observations-v1';
   const cache = new Map();
@@ -270,7 +270,9 @@
     const previous = siteCache.get(site.id);
     if (previous?.stamp === stamp) return previous.records.map(syncAction);
     const raw = createOperationalAlerts(site, index).concat(architectureAlerts(site), baselineAlerts(site), attackAlerts(site));
-    const records = Array.from(new Map(raw.map(item => [item.id, normalize(item, site)])).values());
+    const present = new Set(inventory.getSiteAssets(site).map(asset => asset.templateId));
+    const applicable = raw.filter(item => site.siteType !== "city" || !item.assetTemplateId || present.has(item.assetTemplateId));
+    const records = Array.from(new Map(applicable.map(item => [item.id, normalize(item, site)])).values());
     siteCache.set(site.id, { stamp, records });
     return records;
   }

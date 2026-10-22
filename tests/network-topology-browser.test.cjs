@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.TOPOLOGY_BASE_URL || 'http://127.0.0.1:8874';
 const url = base + '/pages/security-overview/network-architecture/network-architecture-security-monitoring.html';
-const storageKey = 'communication-network-layout-g6-v4';
+const storageKey = 'communication-network-layout-g6-v5';
 let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };
 const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -17,6 +17,9 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => { if (!request.url().startsWith(base) && !/^(data|blob):/.test(request.url())) external.push(request.url()); });
     await page.goto(url);
+    eq(await page.locator('.site-card--control [data-open-domain="platform"] strong').allTextContents(), ['网络安全监测平台域', '网络安全监测平台域'], 'Both dispatch cards use the security monitoring platform domain name');
+    eq(await page.locator('.site-card--city [data-open-domain="service"]').count(), 0, 'All eight city overview cards omit the server domain');
+    eq(await page.locator('.site-card--city .site-domain-button[data-open-domain]').count(), 16, 'Each city overview card contains two domains');
     await page.locator('[data-open-site-id="fuzhou"]').first().click();
     const ready = async id => {
       await page.waitForFunction(id => document.querySelector('[data-network-graph]').dataset.state === 'ready' && NetworkTopology.getScene()?.siteId === id, id);
@@ -27,38 +30,17 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     await ready('fuzhou');
     ok(await page.evaluate(() => NetworkTopology.getGraph() instanceof G6.Graph), 'Active renderer is a real G6 Graph');
     eq(await page.locator('[data-topology-viewport]').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)', 'White topology canvas');
-    eq(await page.locator('[data-topology-alert-size]').inputValue(), '20', 'Alert pagination defaults to 20');
     eq(await page.locator('.network-legend').count(), 0, 'The topology legend is removed');
     eq(await page.locator('.network-topology-toolbar, [data-network-selection]').count(), 0, 'The removed toolbar and asset summary do not exist');
-    eq(await page.evaluate(() => NetworkTopology.exportData().presentation), { merged: true, names: true }, 'Trunk organization and asset names are enabled by default');
-    ok(await page.locator('[data-topology-alert-drawer]').isHidden(), 'Location alerts start in a closed drawer');
-    const graphSize = await page.locator('[data-network-graph]').evaluate(node => node.clientWidth);
-    ok(graphSize > 1800, 'Topology uses the former fixed inspector space');
-    await page.locator('[data-topology-alert-open]').click();
-    ok(await page.locator('[data-topology-alert-drawer]').isVisible(), 'The alert button opens the side drawer');
-    ok(await page.locator('.topology-detail-layout').evaluate(node => node.inert), 'Open alert drawer makes the topology background inert');
-    eq(await page.locator('[data-network-graph]').evaluate(node => node.clientWidth), graphSize, 'The alert drawer overlays rather than resizes the topology');
-    eq(await page.locator('[data-detail-alert-list] .asset-alert-card').count(), 20, 'The alert drawer renders 20 records per page');
-    const firstAlert = await page.locator('[data-open-alert-id]').first().getAttribute('data-open-alert-id');
-    await page.locator('[data-topology-alert-page="next"]').click();
-    ok(await page.locator('[data-open-alert-id]').first().getAttribute('data-open-alert-id') !== firstAlert, 'Alert pagination changes the drawer records');
-    await page.locator('[data-detail-alert-list] [data-unified-alert-action="detail"]').first().click();
-    ok(await page.locator('.content-layer[data-unified-alarm-detail]').isVisible(), 'Alert details open in a modal above the drawer');
-    eq(await page.locator('.content-inline-pane').count(), 0, 'Alert detail does not replace the drawer content');
-    await page.keyboard.press('Escape');
-    ok(await page.locator('[data-topology-alert-drawer]').isVisible(), 'Closing alert details preserves the drawer');
-    await page.keyboard.press('Escape');
-    ok(await page.locator('[data-topology-alert-drawer]').isHidden(), 'Escape closes the alert drawer');
-    ok(await page.locator('[data-topology-alert-open]').evaluate(node => node === document.activeElement && node.getAttribute('aria-expanded') === 'false'), 'Closing alerts restores button focus and state');
-    await page.locator('[data-topology-alert-open]').click(); await page.locator('[data-topology-alert-close="button"]').click();
-    ok(await page.locator('[data-topology-alert-drawer]').isHidden(), 'The alert close button works');
-    await page.locator('[data-topology-alert-open]').click(); await page.locator('[data-topology-alert-close="backdrop"]').click({ position: { x: 30, y: 30 } });
-    ok(await page.locator('[data-topology-alert-drawer]').isHidden(), 'The alert backdrop closes the drawer');
+    eq(await page.evaluate(() => NetworkTopology.exportData().presentation), { merged: true, names: false }, 'Trunk organization uses icons without persistent asset names');
+    eq(await page.locator('[data-current-domain-label], .detail-domain-indicator').count(), 0, 'The current-location indicator is removed');
+    eq(await page.locator('[data-topology-alert-open], [data-topology-alert-drawer]').count(), 0, 'The location alert button and drawer are removed');
+    ok(await page.locator('[data-network-graph]').evaluate(node => node.clientWidth > 1800), 'Topology keeps the full workspace width');
     for (const template of ['terminal-01', 'server-01', 'platform-server', 'operations-switch', 'operations-firewall', 'gateway-sdh-01', 'encryption-01']) {
       const id = 'fuzhou-asset-' + template, point = await client(id);
       await page.mouse.click(point[0], point[1]);
       await page.waitForFunction(id => NetworkTopology.getGraph().getElementState(id).includes('selected'), id);
-      ok(await page.locator('[data-asset-portrait-modal]').isHidden() && await page.locator('[data-asset-drilldown-view]').isHidden() && await page.locator('[data-topology-alert-drawer]').isHidden(), 'Click selects without opening any asset panel: ' + template);
+      ok(await page.locator('[data-asset-portrait-modal]').isHidden() && await page.locator('[data-asset-drilldown-view]').isHidden() && await page.locator('[data-topology-alert-drawer]').count() === 0, 'Click selects without opening any asset panel: ' + template);
     }
     const verify = async () => {
       const result = await page.evaluate(() => {
@@ -75,6 +57,14 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
         check(JSON.stringify(graph.edges.map(edge => edge.id).sort()) === JSON.stringify(expected.sort()), 'Declared links are neither removed nor invented');
         for (const node of graph.nodes) {
           check(NetworkTopologyLayout.validPosition(graph, node.id, node.x, node.y), 'Group bounds and collision clearance: ' + node.id);
+          const label = native.context.element.getElement(node.id).getShape('label');
+          if (node.missing) {
+            check(label?.attributes.text === node.warningLabel && node.warningLabel.replace(/\n/g, '').includes('缺少' + node.name), 'Missing-device warnings identify the absent equipment on the canvas: ' + node.id);
+            check(Math.abs(label.getRenderBounds().center[0] - node.x) < 1 && label.getRenderBounds().min[1] > node.rect[1] + node.rect[3], 'Missing-device warning is centered below the marker: ' + node.id);
+          } else {
+            check(!label, 'Ordinary assets have no persistent name: ' + node.id);
+            check(node.labelRect === null, 'Hidden asset names reserve no layout space: ' + node.id);
+          }
           check(Math.abs(native.getNodeData(node.id).style.x - node.x) < .01 && Math.abs(native.getNodeData(node.id).style.y - node.y) < .01, 'Native and layout positions agree: ' + node.id);
           if (node.missing) check(!graph.edges.some(edge => edge.source === node.id || edge.target === node.id), 'No phantom link to a missing device');
         }
@@ -89,7 +79,7 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
             const a = edge.points[i - 1], b = edge.points[i];
             check(a[0] === b[0] || a[1] === b[1], 'Orthogonal segment: ' + edge.id);
             for (const node of graph.nodes) {
-              check(!NetworkTopologyLayout.intersects(a, b, node.labelRect), 'Line clears label: ' + edge.id + '/' + node.id);
+              if (node.labelRect) check(!NetworkTopologyLayout.intersects(a, b, node.labelRect), 'Line clears the missing-device warning: ' + edge.id + '/' + node.id);
               if (!(node.id === edge.source && i === 1 || node.id === edge.target && i === edge.points.length - 1)) check(!NetworkTopologyLayout.intersects(a, b, node.rect), 'Line clears node: ' + edge.id + '/' + node.id);
             }
           }
@@ -107,22 +97,32 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
           check(native.getComboData().every(group => !group.style.lineWidth), 'Backbone location labels are not security-domain frames');
         } else {
           const domains = graph.groups.filter(group => group.kind === 'domain').sort((a, b) => a.rect[0] - b.rect[0]);
-          check(JSON.stringify(domains.map(group => group.id)) === JSON.stringify(domains.length === 4 ? ['platform', 'operations', 'service', 'gateway'] : ['operations', 'service', 'gateway']), 'Security domains retain the requested left-to-right order');
+          check(JSON.stringify(domains.map(group => group.id)) === JSON.stringify(domains.length === 4 ? ['platform', 'operations', 'service', 'gateway'] : ['operations', 'gateway']), 'Security domains retain the requested left-to-right order');
           check(domains.every(group => group.rect[1] === domains[0].rect[1]), 'Security domain tops align');
           check(native.getComboData().length === domains.length && native.getComboData().every(group => domains.some(domain => group.id === 'group-' + domain.id)), 'Only security domains have visible group frames');
-          check(domains.find(group => group.id === 'operations').name === '网管终端域' && domains.find(group => group.id === 'service').name === '网管服务器域', 'Management domains use 网管 rather than 网关');
+          const control = domains.some(group => group.id === 'platform');
+          check(domains.find(group => group.id === 'operations').name === '网管终端域', 'Terminal domain uses the correct name');
           const firewall = actual.filter(node => node.type === '防火墙');
-          check(firewall.length === 1, 'The platform and terminal domains share one firewall');
-          for (const template of ['operations-switch', ...(domains.some(group => group.id === 'platform') ? ['platform-switch'] : [])]) check(graph.edges.some(edge => edge.source === actual.find(node => node.templateId === template).id && edge.target === firewall[0].id), 'Domain access switch connects to the shared firewall: ' + template);
-          check(graph.edges.some(edge => edge.source === firewall[0].id && edge.target === actual.find(node => node.templateId === 'service-switch').id), 'Shared firewall connects to the server aggregation switch');
+          if (control) {
+            check(domains.find(group => group.id === 'platform').name === '网络安全监测平台域', 'Dispatch monitoring platform name is consistent');
+            check(domains.find(group => group.id === 'service').name === '网管服务器域', 'Dispatch keeps the server domain');
+            check(firewall.length === 1, 'Dispatch domains share one firewall');
+            for (const template of ['operations-switch', 'platform-switch']) check(graph.edges.some(edge => edge.source === actual.find(node => node.templateId === template).id && edge.target === firewall[0].id), 'Dispatch access switch connects to the shared firewall: ' + template);
+            check(graph.edges.some(edge => edge.source === firewall[0].id && edge.target === actual.find(node => node.templateId === 'service-switch').id), 'Dispatch firewall connects to server aggregation');
+          } else {
+            check(firewall.length === 0 && !graph.nodes.some(node => node.domain === 'service' || node.domain === 'platform'), 'City server domain, its dedicated assets, platform assets and firewalls are absent');
+            check(actual.length === (graph.siteId === 'quanzhou' ? 15 : 16), 'City asset totals reflect deleted equipment');
+            for (const suffix of ['01', '02']) check(graph.edges.some(edge => byId.get(edge.source).templateId === 'operations-switch' && byId.get(edge.target).templateId === 'backbone-switch-' + suffix), 'City terminal switch connects directly to boundary ' + suffix);
+            check(PlatformProvinceAlarms.list({siteId: graph.siteId}).every(alert => !['service', 'platform'].includes(alert.domain)), 'City alarms contain no deleted domain records');
+          }
           const domainBottom = Math.max(...domains.map(group => group.rect[1] + group.rect[3]));
-          for (const edge of graph.edges.filter(edge => /^backbone-switch-/.test(byId.get(edge.target).templateId) && ['service-switch', 'gateway-switch-core'].includes(byId.get(edge.source).templateId))) {
+          for (const edge of graph.edges.filter(edge => /^backbone-switch-/.test(byId.get(edge.target).templateId) && ['service-switch', 'gateway-switch-core', 'operations-switch'].includes(byId.get(edge.source).templateId))) {
             check(edge.sourceSide === 'S' && edge.targetSide === 'N', 'Aggregation-to-boundary links leave from below');
             check(edge.points.slice(1).every((point, i) => point[1] !== edge.points[i][1] || point[1] > domainBottom), 'Aggregation-to-boundary horizontal routes stay below the domains');
           }
           for (const edge of graph.edges.filter(edge => /^backbone-switch-/.test(byId.get(edge.source).templateId) && byId.get(edge.target).type === '纵向加密装置')) check(edge.points.length === 2 && edge.sourceSide === 'S' && edge.targetSide === 'N' && byId.get(edge.source).x === byId.get(edge.target).x, 'Each encryption device connects straight below its boundary switch');
           const monitor = graph.edges.filter(edge => edge.kind === 'monitor');
-          check(monitor.length === 1 && byId.get(monitor[0].target).type === 'IDS', 'IDS remains a passive monitor');
+          check(control ? monitor.length === 1 && byId.get(monitor[0].target).type === 'IDS' : monitor.length === 0, 'Passive monitoring exists only where its IDS is deployed');
           check(!graph.edges.some(edge => edge.kind === 'physical' && [byId.get(edge.source).type, byId.get(edge.target).type].includes('IDS')), 'IDS has no inline physical link');
         }
         return { count, failures, nodes: actual.length, edges: graph.edges.length };
@@ -131,20 +131,32 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
       return result;
     };
     const locations = await page.locator('[data-topology-site-select] option').evaluateAll(nodes => nodes.map(node => node.value));
-    eq(locations.length, 12, 'All eleven locations and backbone are available');
+    eq(locations.length, 11, 'All ten companies and backbone are available');
     for (const id of locations) {
       await page.locator('[data-topology-site-select]').selectOption(id); await ready(id);
       const first = await page.evaluate(() => NetworkTopology.getScene().nodes.find(node => !node.missing).id), firstPoint = await client(first);
       await page.mouse.click(firstPoint[0], firstPoint[1]);
       await page.waitForFunction(id => NetworkTopology.getGraph().getElementState(id).includes('selected'), first);
-      ok(await page.locator('[data-topology-alert-drawer]').isHidden(), 'A freshly fitted view accepts asset clicks without opening a drawer: ' + id);
+      ok(await page.locator('[data-topology-alert-drawer]').count() === 0, 'A freshly fitted view accepts asset clicks without opening a drawer: ' + id);
       await verify();
+      await page.mouse.move(10, 100);
+      await page.mouse.move(firstPoint[0], firstPoint[1]);
+      ok(await page.locator('[data-network-tooltip]').isVisible(), 'Hover shows an asset tooltip: ' + id);
+      const expectedTooltip = await page.evaluate(id => { const node = NetworkTopology.getScene().nodes.find(node => node.id === id); return [node.fullName || node.name, node.managementIp]; }, first);
+      eq(await page.locator('[data-network-tooltip-name]').textContent(), expectedTooltip[0], 'Hover shows the full asset name: ' + id);
+      eq(await page.locator('[data-network-tooltip-ip]').textContent(), expectedTooltip[1], 'Hover shows the existing management IP: ' + id);
+      await page.mouse.move(10, 100);
+      ok(await page.locator('[data-network-tooltip]').isHidden(), 'Leaving an asset hides its tooltip: ' + id);
       const bends = await page.evaluate(() => Math.max(...NetworkTopology.getScene().edges.map(edge => edge.points.length - 2)));
       ok(bends <= (id === 'backbone' ? 6 : 4), 'Layered trunk routes stay within the bend budget: ' + id);
       if (id === 'ningde') eq(await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => node.missing).map(node => node.templateId)), ['log-audit-server'], 'Backup missing audit server is reserved');
       if (id === 'quanzhou') eq(await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => node.missing).map(node => node.templateId)), ['encryption-02'], 'Missing encryption is reserved');
     }
     await page.locator('[data-topology-site-select]').selectOption('fuzhou'); await ready('fuzhou');
+    const tooltipTerminal = await client('fuzhou-asset-terminal-01');
+    await page.mouse.move(tooltipTerminal[0], tooltipTerminal[1]);
+    eq(await page.locator('[data-network-tooltip-ip]').textContent(), '10.20.20.10', 'Terminal tooltip uses the management address from its asset record');
+    await page.mouse.move(10, 100);
     const original = await page.evaluate(() => NetworkTopology.exportData().edges.map(edge => [edge.id, edge.source, edge.target, edge.kind]));
     await page.locator('[data-topology-site-select]').selectOption('backbone'); await ready('backbone');
     const router = 'backbone-router-core-a', routerBefore = await page.evaluate(id => NetworkTopology.getScene().nodes.find(node => node.id === id).y, router);
@@ -181,7 +193,7 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     ok(await page.evaluate(x => Math.abs(NetworkTopology.getView().panX - x) > 20, pan), 'Empty canvas pans independently of the page');
     await page.locator('[data-network-graph]').click({ button: 'right', position: { x: 20, y: 20 } });
     await page.locator('[data-topology-menu-action="global-view"]').click();
-    ok(await page.evaluate(() => NetworkTopology.getGraph().getNodeData().every(node => !!node.style.labelText)), 'Asset names remain visible after interactions');
+    ok(await page.evaluate(() => NetworkTopology.getGraph().getNodeData().every(node => node.style.label === false)), 'Asset names stay hidden after interactions');
     await verify();
     eq(await page.evaluate(() => NetworkTopology.exportData().edges.map(edge => [edge.id, edge.source, edge.target, edge.kind])), original, 'All interactions retain original link identities and semantics');
     await page.locator('[data-topology-filter-open]').click();
@@ -194,6 +206,10 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     await page.locator('[data-overview-issue-list] [data-issue-id="ISSUE-001"]').click(); await ready('ningde');
     ok(await page.locator('[data-topology-issue-focus]').isVisible(), 'Issue navigation shows persistent context');
     ok(await page.evaluate(() => NetworkTopology.getGraph().getElementState('missing-log-audit-server').includes('attention')), 'Missing device is highlighted in the native graph');
+    const missingPoint = await client('missing-log-audit-server');
+    await page.mouse.move(missingPoint[0], missingPoint[1]);
+    ok((await page.locator('[data-network-tooltip-name]').textContent()).includes('缺失 · 日志审计服务器'), 'Missing asset tooltip identifies the reservation');
+    eq(await page.locator('[data-network-tooltip-ip]').textContent(), '未取得', 'Missing devices have no invented management address');
     await page.locator('[data-clear-issue-focus]').click();
     await page.setViewportSize({ width: 1000, height: 700 });
     await page.waitForFunction(() => document.querySelector('#prototype-canvas').style.transform === 'scale(0.68)');

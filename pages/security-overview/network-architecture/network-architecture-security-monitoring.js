@@ -9,7 +9,7 @@
   const DESIGN_HEIGHT = 1080;
   const MIN_PAGE_SCALE = 0.68;
   const ARCHITECTURE_BASE_WIDTH = 1660;
-  const ARCHITECTURE_BASE_HEIGHT = 760;
+  const ARCHITECTURE_BASE_HEIGHT = 880;
   const ARCHITECTURE_CITY_CARDS_PER_ROW = 6;
   const ARCHITECTURE_CITY_ADDITIONAL_ROW_HEIGHT = 212;
   const MIN_ARCHITECTURE_SCALE = 0.7;
@@ -109,7 +109,7 @@
       resourceKey: "gateways"
     },
     platform: {
-      label: "网络建设平台域", shortLabel: "平台域", icon: "建",
+      label: "网络安全监测平台域", shortLabel: "监测平台域", icon: "安",
       description: "平台、人工智能、数据网关及威胁分析服务器", resourceKey: "servers"
     },
     operations: {
@@ -139,12 +139,11 @@
    * 显式定义位置，避免为了视觉排序而改变 sites 的数据顺序，进而影响不合规项排序。
    */
   const CITY_CARD_LAYOUT_ORDER = [
-    { id: "sanming", row: 1, column: 1 },
-    { id: "nanping", row: 1, column: 3 },
-    { id: "putian", row: 1, column: 5 },
-    { id: "fuzhou-city", row: 1, column: 7 },
-    { id: "ningde-city", row: 1, column: 9 },
-    { id: "quanzhou", row: 1, column: 11 },
+    { id: "sanming", row: 1, column: 2 },
+    { id: "nanping", row: 1, column: 4 },
+    { id: "putian", row: 1, column: 6 },
+    { id: "fuzhou-city", row: 1, column: 8 },
+    { id: "quanzhou", row: 1, column: 10 },
     { id: "longyan", row: 2, column: 4 },
     { id: "zhangzhou", row: 2, column: 6 },
     { id: "xiamen", row: 2, column: 8 }
@@ -162,8 +161,6 @@
   let activeTopologyMode = "site";
   let activeDomain = "operations";
   let activeDeviceId = "";
-  let topologyAlertPage = 1;
-  let topologyAlertPageSize = 20;
   let deviceRegistry = new Map();
   let architectureScale = 1;
   let architectureWorldWidth = ARCHITECTURE_BASE_WIDTH;
@@ -835,7 +832,7 @@
   }
 
   function getSiteLabel(site) {
-    return site.name + (site.siteType === "control" ? site.role : "市公司");
+    return window.PlatformSiteInventory.getSiteLabel(site);
   }
 
   function getSiteStatus(site) {
@@ -864,7 +861,7 @@
     boundary.className = "encryption-boundary" + (hasMissingEncryption ? " encryption-boundary--missing" : "");
     boundary.setAttribute(
       "aria-label",
-      getSiteLabel(site) + "纵向加密安全边界，" + (hasMissingEncryption ? "纵密装置缺失" : "已识别纵密装置")
+      getSiteLabel(site) + "，纵向加密认证装置，" + (hasMissingEncryption ? "装置缺失" : "已识别装置")
     );
 
     const statusVisual = hasMissingEncryption
@@ -872,7 +869,7 @@
       : '<img src="' + ENCRYPTION_ICON + '" alt="纵向加密认证装置">';
 
     boundary.innerHTML =
-      '<span class="encryption-boundary__label">纵密安全边界</span>' +
+      '<span class="encryption-boundary__label">纵向加密认证装置</span>' +
       '<span class="encryption-boundary__icons">' + statusVisual + '</span>';
     return boundary;
   }
@@ -890,7 +887,6 @@
       (site.issues.length ? ' aria-label="查看' + escapeHtml(getSiteLabel(site)) + '的' + site.issues.length + '项不合规详情"' : ' disabled') + '>' + statusText + '</button>';
     header.innerHTML =
       '<div class="site-card__identity">' +
-        '<span class="site-card__role">' + escapeHtml(site.role) + '</span>' +
         '<strong class="site-card__name">' + escapeHtml(getSiteLabel(site)) + '</strong>' +
       '</div>' + serviceNote;
 
@@ -974,7 +970,7 @@
     connectionLayer.className = "city-card-grid__connections";
     connectionLayer.setAttribute("aria-hidden", "true");
 
-    const directOffsets = [-665, -399, -133, 133, 399, 665];
+    const directOffsets = [-532, -266, 0, 266, 532];
     const dropOffsets = [-266, 0, 266];
     connectionLayer.innerHTML =
       directOffsets.map(function (offset) {
@@ -1033,7 +1029,7 @@
     button.dataset.issueId = issue.id;
     button.innerHTML =
       '<span class="issue-card__meta">' +
-        '<span class="issue-card__location">' + escapeHtml(getSiteLabel(site)) + ' · ' + escapeHtml(domainMeta[issue.domain].label) + '</span>' +
+        '<span class="issue-card__location">' + escapeHtml(getSiteLabel(site)) + '</span>' +
       '</span>' +
       '<strong class="issue-card__title">' + escapeHtml(issue.title) + '</strong>' +
       '<span class="issue-card__description">' + escapeHtml(issue.description) + '</span>' +
@@ -1751,46 +1747,8 @@
     }
   }
 
-  function renderDetailAlerts(topology) {
-    const list = document.querySelector('[data-detail-alert-list]');
-    const count = document.querySelector('[data-detail-alert-count]');
-    const select = document.querySelector('[data-topology-alert-category]');
-    if (!list || !count || !select) return;
-    const selected = select.value;
-    select.innerHTML = window.PlatformAlarmUI.categoryOptions(selected);
-    const all = window.PlatformProvinceAlarms.list({ siteId: topology.id }).filter(alert => isSiteAlertVisible(topology, alert));
-    document.querySelector('[data-topology-alert-trigger-count]').textContent = all.length;
-    topology.alerts = all;
-    const alerts = all.filter(alert => !selected || alert.categoryCode === selected);
-    count.textContent = alerts.length;
-    list.closest('.detail-issue-section').classList.toggle('has-alerts', alerts.length > 0);
-    const pages = Math.max(1, Math.ceil(alerts.length / topologyAlertPageSize));
-    topologyAlertPage = Math.min(Math.max(1, topologyAlertPage), pages);
-    const visible = alerts.slice((topologyAlertPage - 1) * topologyAlertPageSize, topologyAlertPage * topologyAlertPageSize);
-    list.innerHTML = visible.map(alert => '<article class="issue-card asset-alert-card" data-context-alert-id="' + escapeHtml(alert.id) + '"><button type="button" class="context-alert-open" data-open-alert-id="' + escapeHtml(alert.id) + '"><span class="issue-card__meta"><span class="alert-severity-badge alert-severity-badge--' + escapeHtml(alert.severityKey) + '">' + escapeHtml(alert.severity) + '</span><span>' + escapeHtml(alert.categoryLabel) + '</span></span><strong class="issue-card__title">' + escapeHtml(alert.title) + '</strong><span class="issue-card__description">' + escapeHtml(alert.targetName) + '</span><span class="context-alert-status">' + escapeHtml(alert.status) + '</span></button>' + window.PlatformAlarmUI.rowActions(alert) + '</article>').join('') || '<div class="empty-state"><strong>当前无匹配告警</strong><span>可调整告警类别查看当前位置关联记录。</span></div>';
-    document.querySelector('[data-topology-alert-pagination]').innerHTML = '<span>总共 ' + alerts.length + ' 条数据</span><button type="button" data-topology-alert-page="prev" aria-label="上一页"' + (topologyAlertPage === 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + topologyAlertPage + '</span><button type="button" data-topology-alert-page="next" aria-label="下一页"' + (topologyAlertPage === pages ? ' disabled' : '') + '>›</button><select data-topology-alert-size aria-label="每页条数">' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === topologyAlertPageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-topology-alert-jump aria-label="跳至页码" min="1" max="' + pages + '" value="' + topologyAlertPage + '"> 页</label>';
-  }
-
   function getActiveTopology() {
     return activeTopologyMode === "backbone" ? backboneTopology : activeSite;
-  }
-
-  function openTopologyAlerts(trigger) {
-    const drawer = document.querySelector('[data-topology-alert-drawer]');
-    if (!drawer || document.querySelector('[data-topology-detail-view]').hidden) return;
-    closeTopologyFilter(false);
-    closeTopologyContextMenu();
-    closeAssetContextMenu(false);
-    renderDetailAlerts(getActiveTopology());
-    document.querySelector('[data-topology-alert-open]').setAttribute('aria-expanded', 'true');
-    window.PlatformContentLayers.open(drawer, { trigger, onClose: closeTopologyAlerts, focus: drawer.querySelector('[data-topology-alert-close="button"]') });
-  }
-
-  function closeTopologyAlerts(restoreFocus = true) {
-    const drawer = document.querySelector('[data-topology-alert-drawer]');
-    if (!drawer) return;
-    window.PlatformContentLayers.close(drawer, restoreFocus);
-    document.querySelector('[data-topology-alert-open]').setAttribute('aria-expanded', 'false');
   }
 
   function renderLegacyDeviceInspector(device) {
@@ -1875,23 +1833,17 @@
       element.setAttribute("aria-pressed", selected ? "true" : "false");
     });
     updateDomainSelection(device.domain, false);
-    const currentDomainLabel = document.querySelector("[data-current-domain-label]");
-    if (currentDomainLabel) currentDomainLabel.textContent = device.name;
     window.NetworkTopology.select(deviceId);
   }
 
   function updateDomainSelection(domainKey, selectDefaultDevice) {
     if (activeTopologyMode === "backbone") {
       activeDomain = "backbone";
-      const backboneLabel = document.querySelector("[data-current-domain-label]");
-      if (backboneLabel) backboneLabel.textContent = "传输网管网";
       return;
     }
     if (!getDomainKeys(activeSite).includes(domainKey)) return;
     activeDomain = domainKey;
     window.NetworkTopology.setDomain(domainKey);
-    const currentDomainLabel = document.querySelector("[data-current-domain-label]");
-    if (currentDomainLabel) currentDomainLabel.textContent = domainMeta[domainKey].label;
 
     document.querySelectorAll("[data-select-domain]").forEach(function (button) {
       const active = button.dataset.selectDomain === domainKey;
@@ -2555,7 +2507,7 @@
     renderAssetPortraitTabs();
     if (device.domain === "backbone") {
       backboneOperations.renderPortrait(device, activeAssetPortraitTab);
-      window.PlatformAlarmUI.initViews(content);
+      window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
       backboneOperations.restoreBookmark(portraitFocus);
       return;
     }
@@ -2568,7 +2520,7 @@
     else if (activeAssetPortraitTab === "exposure") content.innerHTML = renderAssetPortraitExposure(device, model);
     else content.innerHTML = renderAssetPortraitOverview(device, model);
     content.querySelectorAll('.asset-portrait-pagination').forEach(pager => pager.remove());
-    window.PlatformAlarmUI.initViews(content);
+    window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
     window.PlatformContentLayers.paginateTables(content);
     if (activeAssetPortraitTab === "vulnerability") {
       renderAssetBaselineHistory(device);
@@ -2664,11 +2616,9 @@
     }
     (batch.length ? batch : [alert]).forEach(item => window.PlatformProvinceAlarms.updateStatus(item, '处理中'));
     closePortraitAlertConfirm(false);
-    const topology = getActiveTopology();
     const device = deviceRegistry.get(assetPortraitDeviceId);
     if (device && activeAssetPortraitTab === "alerts") renderAssetPortrait(device);
     if (!document.querySelector("[data-space-portrait-modal]").hidden && activeSpacePortraitTab === "alerts") renderSpacePortrait();
-    renderDetailAlerts(topology);
     const disposeButton = Array.from(document.querySelectorAll("[data-portrait-alert-dispose]")).find(function (button) {
       return button.dataset.portraitAlertDispose === alertId || (batch.length && button.dataset.portraitAlertDispose === batch[0].id);
     });
@@ -2945,7 +2895,7 @@
     else content.innerHTML = renderSpacePortraitOverview(snapshot);
     if (activeSpacePortraitTab !== 'assets') {
       content.querySelectorAll('.asset-portrait-pagination, .space-portrait-pagination').forEach(pager => pager.remove());
-      window.PlatformAlarmUI.initViews(content);
+      window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
     window.PlatformContentLayers.paginateTables(content);
     }
     content.scrollTop = 0;
@@ -3005,11 +2955,8 @@
   function openDetail(siteId, domainKey, trigger) {
     const site = sites.find(function (item) { return item.id === siteId; });
     if (!site) return;
-    closeTopologyAlerts(false);
     activeTopologyMode = "site";
     activeSite = site;
-    document.querySelector("[data-topology-alert-category]").value = "";
-    topologyAlertPage = 1;
     activeDomain = getDomainKeys(site).includes(domainKey) ? domainKey : getDomainKeys(site)[0];
 
     const assetView = document.querySelector("[data-asset-drilldown-view]");
@@ -3025,21 +2972,16 @@
     updateDetailInspectorLayout(site);
     updateDetailHeader(site);
     renderTopology(site);
-    renderDetailAlerts(site);
     updateDomainSelection(activeDomain, false);
     resetTopologyTransform();
     document.querySelector('[data-detail-context-title]').focus({ preventScroll: true });
   }
 
   function openBackboneDetail(trigger) {
-    closeTopologyAlerts(false);
     activeTopologyMode = "backbone";
     activeDomain = "backbone";
-    document.querySelector("[data-topology-alert-category]").value = "";
-    topologyAlertPage = 1;
 
     const assetView = document.querySelector("[data-asset-drilldown-view]");
-    const currentDomainLabel = document.querySelector("[data-current-domain-label]");
     enterTopology(trigger);
     if (assetView) assetView.hidden = true;
     closeTopologyFilter(false);
@@ -3048,19 +2990,16 @@
     closeAssetPortrait(false);
     closeSpacePortrait(false);
     assetViewReturnTarget = null;
-    if (currentDomainLabel) currentDomainLabel.textContent = "传输网管网";
 
     updateDetailInspectorLayout(backboneTopology);
     updateDetailHeader(backboneTopology);
     renderTopology(backboneTopology);
     backboneOperations.updateMarkers();
-    renderDetailAlerts(backboneTopology);
     resetTopologyTransform();
     document.querySelector('[data-detail-context-title]').focus({ preventScroll: true });
   }
 
   function closeDetail() {
-    closeTopologyAlerts(false);
     window.NetworkTopology.clear();
     backboneOperations.close(false);
     document.querySelector(".overview-main-layout").classList.remove("is-detail");
@@ -3151,14 +3090,9 @@
 
   function bindPageEvents() {
     document.addEventListener("click", function (event) {
-      const topologyAlertsOpen = event.target.closest('[data-topology-alert-open]');
-      if (topologyAlertsOpen) { openTopologyAlerts(topologyAlertsOpen); return; }
-      if (event.target.closest('[data-topology-alert-close]')) { closeTopologyAlerts(); return; }
       const overviewIssuesOpen = event.target.closest("[data-overview-issues-open]");
       if (overviewIssuesOpen) { openOverviewIssues(overviewIssuesOpen); return; }
       if (event.target.closest("[data-overview-issues-close]")) { closeOverviewIssues(); return; }
-      const alertPager = event.target.closest('[data-topology-alert-page]');
-      if (alertPager && !alertPager.disabled) { topologyAlertPage += alertPager.dataset.topologyAlertPage === 'next' ? 1 : -1; renderDetailAlerts(getActiveTopology()); return; }
       const spaceClose = event.target.closest("[data-space-portrait-close]");
       if (spaceClose) {
         closeSpacePortrait();
@@ -3415,14 +3349,6 @@
         return;
       }
 
-      const alertOpen = event.target.closest("[data-open-alert-id]");
-      if (alertOpen) {
-        const alert = getPortraitAlertById(alertOpen.dataset.openAlertId);
-        if (alert) openAlertDetail(alert, alertOpen);
-        else showToast("该告警暂未关联可查看的资产。");
-        return;
-      }
-
       const assetViewLink = event.target.closest("[data-open-asset-view]");
       if (assetViewLink) {
         event.preventDefault();
@@ -3540,9 +3466,6 @@
     });
 
     document.addEventListener("change", function (event) {
-      if (event.target.matches("[data-topology-alert-category]")) { topologyAlertPage = 1; renderDetailAlerts(getActiveTopology()); return; }
-      if (event.target.matches("[data-topology-alert-size]")) { topologyAlertPageSize = Number(event.target.value); topologyAlertPage = 1; renderDetailAlerts(getActiveTopology()); return; }
-      if (event.target.matches("[data-topology-alert-jump]")) { topologyAlertPage = Math.trunc(Number(event.target.value)) || 1; renderDetailAlerts(getActiveTopology()); return; }
       if (event.target.matches('[data-topology-site-select]')) {
         if (event.target.value === 'backbone') openBackboneDetail(event.target);
         else openDetail(event.target.value, 'operations', event.target);
@@ -3639,7 +3562,6 @@
           return;
         }
       }
-      if (event.key === 'Enter' && event.target.matches('[data-topology-alert-jump]')) { event.preventDefault(); topologyAlertPage = Math.trunc(Number(event.target.value)) || 1; renderDetailAlerts(getActiveTopology()); return; }
       const modal = document.querySelector("[data-config-modal]");
       const assetView = document.querySelector("[data-asset-drilldown-view]");
       const filterDrawer = document.querySelector("[data-topology-filter-drawer]");
@@ -3815,7 +3737,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     window.addEventListener('platform-alarms-changed', () => {
-      if (!document.querySelector('[data-topology-detail-view]').hidden) renderDetailAlerts(getActiveTopology());
+      const topology = getActiveTopology();
+      topology.alerts = window.PlatformProvinceAlarms.list({ siteId: topology.id }).filter(alert => isSiteAlertVisible(topology, alert));
     });
     backboneOperations.configure({
       isBackbone: function () { return activeTopologyMode === "backbone" && !document.querySelector("[data-topology-detail-view]").hidden; },

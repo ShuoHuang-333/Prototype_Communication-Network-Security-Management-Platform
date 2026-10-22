@@ -77,17 +77,17 @@ function verifyGraph(site, graph, stage) {
   const prefix = `${site.id} ${stage}`;
   equal([graph.width, graph.height], [1672, 941], prefix + ': stable topology canvas');
   equal(graph.engine, 'elkjs-0.12.0', prefix + ': declared engine matches bundled ELK');
-  equal(Array.from(graph.domains, domain => domain.key), site.siteType === 'city' ? ['operations', 'service', 'gateway'] : ['operations', 'service', 'platform', 'gateway'], prefix + ': city has three domains; dispatch retains four');
-  if (site.siteType === 'control') equal(graph.domains.find(domain => domain.key === 'platform').label, '网络建设平台域', prefix + ': dispatch platform is renamed');
+  equal(Array.from(graph.domains, domain => domain.key), site.siteType === 'city' ? ['operations', 'gateway'] : ['operations', 'service', 'platform', 'gateway'], prefix + ': city has two domains; dispatch retains four');
+  if (site.siteType === 'control') equal(graph.domains.find(domain => domain.key === 'platform').label, '网络安全监测平台域', prefix + ': dispatch platform is renamed');
   else check(graph.nodes.every(node => node.domain !== 'platform' && node.id !== 'platform-firewall'), prefix + ': city platform assets and its boundary firewall are absent');
   check(graph.domains.every(domain => Array.isArray(domain.rect) && domain.rect.length === 4), prefix + ': domains have geometry');
   const templates = inventory.getTemplates(site).filter(template => visibleTemplate(template, site));
   const byId = new Map(graph.nodes.map(node => [node.id, node]));
   equal(byId.size, graph.nodes.length, prefix + ': no duplicate actual nodes');
   equal(Array.from(byId.keys()).sort(), Array.from(templates, item => item.id).sort(), prefix + ': visible nodes exactly match filtered shared inventory');
-  equal(graph.nodes.length, site.siteType === 'city' ? (site.id === 'quanzhou' ? 27 : 28) : (site.id === 'ningde' ? 33 : 34), prefix + ': router display removed and missing assets stay missing');
+  equal(graph.nodes.length, site.siteType === 'city' ? (site.id === 'quanzhou' ? 15 : 16) : (site.id === 'ningde' ? 33 : 34), prefix + ': router display removed and missing assets stay missing');
   check(graph.nodes.every(node => !/^wan-router-/.test(node.id) && node.type !== '路由器' && !/传输网$/.test(node.name)), prefix + ': no WAN/router/transport node');
-  const types = ['网管服务器', '服务器', '网管终端', '网关网元', '交换机', '防火墙', 'IDS', '堡垒机', '纵向加密装置'];
+  const types = site.siteType === 'city' ? ['网管终端', '网关网元', '交换机', '纵向加密装置'] : ['网管服务器', '服务器', '网管终端', '网关网元', '交换机', '防火墙', 'IDS', '堡垒机', '纵向加密装置'];
   check(types.every(type => graph.nodes.some(node => node.type === type)), prefix + ': all nine retained asset types exist');
   for (const node of graph.nodes) {
     const name = `${prefix} ${node.id}`;
@@ -188,7 +188,7 @@ function verifyGraph(site, graph, stage) {
     }));
     check(!overlap, prefix + ': unrelated links never merge on one line: ' + a.id + ' / ' + b.id);
   }
-  for (const [start, firewall] of (site.siteType === 'city' ? [['terminal-01', 'operations-firewall']] : [['terminal-01', 'operations-firewall'], ['platform-server', 'platform-firewall']])) {
+  for (const [start, firewall] of (site.siteType === 'city' ? [] : [['terminal-01', 'operations-firewall'], ['platform-server', 'platform-firewall']])) {
     check(reachable(graph.edges, start, 'server-01'), prefix + ': declared server connectivity exists');
     check(!reachable(graph.edges, start, 'server-01', firewall), prefix + ': no route bypasses ' + firewall);
     for (const suffix of ['01', '02']) check(!reachable(graph.edges, start, 'backbone-switch-' + suffix, firewall), prefix + ': no shared boundary bypass around ' + firewall);
@@ -203,12 +203,12 @@ function verifyGraph(site, graph, stage) {
     check(connected.every(edge => edge.source === 'backbone-switch-' + suffix || edge.target === 'backbone-switch-' + suffix), prefix + ': encryption uplink pairing retained');
   }
   const monitor = graph.edges.filter(edge => edge.kind === 'monitor');
-  equal(monitor.length, 1, prefix + ': one IDS passive monitor link');
-  equal([monitor[0].source, monitor[0].target], ['service-access-02', 'service-inspection'], prefix + ': mirrored traffic points from switch to IDS');
+  equal(monitor.length, site.siteType === 'city' ? 0 : 1, prefix + ': monitor links match the deployed IDS');
+  if (monitor.length) equal([monitor[0].source, monitor[0].target], ['service-access-02', 'service-inspection'], prefix + ': mirrored traffic points from switch to IDS');
   check(!graph.edges.some(edge => edge.kind === 'physical' && [edge.source, edge.target].includes('service-inspection')), prefix + ': IDS is never inline');
 }
 
-equal(inventory.sites.length, 11, 'All eleven positions are covered');
+equal(inventory.sites.length, 10, 'All ten company positions are covered');
 equal(JSON.parse(fs.readFileSync(path.join(root, topologyRoot + 'assets/topology-icons/geometry.json'), 'utf8')), iconGeometry, 'JSON and classic-script geometry manifests agree');
 for (const site of inventory.sites) {
   equal(inventory.getSiteAssets(site).filter(asset => asset.type === '路由器').length, 2, site.id + ': shared inventory keeps routers for other functions');

@@ -10,13 +10,13 @@
   const domains = [
     { key: "operations", label: "网管终端域", rect: [24, 52, 248, 584] },
     { key: "service", label: "网管服务器域", rect: [384, 52, 480, 584] },
-    { key: "platform", label: "网络建设平台域", rect: [976, 52, 288, 584] },
+    { key: "platform", label: "网络安全监测平台域", rect: [976, 52, 288, 584] },
     { key: "gateway", label: "网关网元域", rect: [1336, 52, 312, 584] }
   ];
   function getDomains(site) {
     if (site.siteType !== "city") return clone(domains);
-    const cityRects = { operations: [24, 52, 328, 584], service: [464, 52, 640, 584], gateway: [1216, 52, 432, 584] };
-    return domains.filter(domain => domain.key !== "platform").map(domain => ({ ...domain, rect: cityRects[domain.key].slice() }));
+    const cityRects = { operations: [24, 52, 640, 584], gateway: [832, 52, 816, 584] };
+    return domains.filter(domain => ["operations", "gateway"].includes(domain.key)).map(domain => ({ ...domain, rect: cityRects[domain.key].slice() }));
   }
   const rows = {
     operations: [["terminal-01", "terminal-02"], ["terminal-03", "terminal-04"], [], ["operations-switch"]],

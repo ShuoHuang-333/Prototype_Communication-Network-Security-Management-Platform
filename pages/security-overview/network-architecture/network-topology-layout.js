@@ -46,20 +46,17 @@
     if (line) result.push(line.trim());
     return result.join("\n");
   }
+
   function textWidth(text, font) {
     return Array.from(text).reduce((sum, char) => sum + (/[\u2e80-\uffff]/.test(char) ? font : / /.test(char) ? font * .5 : font * .55), 0);
   }
-  function hasBottomLabel(node) {
-    return !!node.labelRect && node.labelRect[1] >= node.rect[1] + node.rect[3] - .01;
-  }
-
   function makeModel(site, assets, links) {
     const backbone = site.siteType === "backbone";
     const groups = backbone ? [
       { id: "core", name: "省级核心层", tier: 0, kind: "backbone", columns: 2, sequence: 1 },
       ...[...new Set(assets.filter(asset => asset.routerRole !== "核心").map(asset => asset.city))].map((city, index) => ({ id: "city-" + city, name: city, tier: 1, kind: "backbone", columns: 1, sequence: index + 1 }))
     ] : [
-      ...DOMAIN_ORDER.filter(id => site.siteType !== "city" || id !== "platform").map((id, index) => ({ id, name: labels[id], tier: 0, kind: "domain", sequence: index + 1 })),
+      ...DOMAIN_ORDER.filter(id => site.siteType !== "city" || ["operations", "gateway"].includes(id)).map((id, index) => ({ id, name: labels[id], tier: 0, kind: "domain", sequence: index + 1 })),
       { id: "interconnect", name: labels.interconnect, tier: 1, kind: "connection" },
       { id: "encryption", name: labels.encryption, tier: 2, kind: "equipment" }
     ];
@@ -71,6 +68,7 @@
     const nodes = assets.map(asset => ({
       id: asset.id, templateId: asset.templateId || asset.id.replace("backbone-router-", ""),
       name: asset.shortName || (asset.routerRole === "核心" ? asset.name : asset.city + " " + asset.plane),
+      fullName: asset.name || asset.shortName, managementIp: asset.networkInfo?.managementIp || "",
       type: asset.type, symbol: asset.symbol || "city-icon-router", domain: asset.domain, routerRole: asset.routerRole, plane: asset.plane,
       group: groupOf(asset), alarmCount: asset.alarmCount || 0, missing: false
     }));
@@ -172,28 +170,11 @@
     node.x = x; node.y = y;
     node.rect = [x - NODE_W / 2, y - NODE_H / 2, NODE_W, NODE_H];
     node.ports = { N: [x, y - NODE_H / 2], S: [x, y + NODE_H / 2], E: [x + NODE_W / 2, y], W: [x - NODE_W / 2, y] };
-    const hub = backbone || HUB_TEMPLATES.has(node.templateId), pair = !backbone && PAIR_HUB_SET.has(node.templateId), missing = node.missing;
-    const font = missing ? 12 : hub ? 13 : 14;
-    let text = node.name;
-    if (backbone) text = node.group === "core" ? "核心 " + (/core-b$/.test(node.templateId) ? "B" : "A") : /-pe-b$/.test(node.templateId) ? "PE-B" : "PE-A";
-    else if (missing) text = "缺失 · " + node.name;
-    const maxUnits = backbone ? 12 : missing ? 12.5 : hub ? 9.5 : 9.5;
-    const lines = wrap(text, maxUnits).split("\n");
-    const width = Math.min(backbone ? 92 : missing ? 150 : hub ? 140 : 150, Math.max(...lines.map(line => textWidth(line, font))) + 4);
-    node.label = lines.join("\n");
-    node.labelFontSize = font;
-    node.labelLines = lines.length;
-    node.labelWidth = width;
-    node.labelPlacement = backbone || hub || missing ? "bottom" : "top";
-    if (node.labelPlacement === "bottom") {
-      node.labelOffsetX = pair ? 0 : NODE_W / 2 + 6 + width / 2;
-      node.labelOffsetY = 6;
-      node.labelRect = [x + (pair ? -width / 2 : NODE_W / 2 + 6), y + NODE_H / 2 + 6, width, lines.length * (font + 4)];
-    } else {
-      node.labelOffsetX = 0;
-      node.labelOffsetY = -6;
-      node.labelRect = [x - width / 2, y - NODE_H / 2 - 6 - lines.length * (font + 4), width, lines.length * (font + 4)];
-    }
+    // Missing-device warnings stay visible; ordinary asset names use hover only.
+    node.warningLabel = node.missing ? wrap("缺少" + node.name, 10) : "";
+    const lines = node.warningLabel.split("\n");
+    const width = Math.max(...lines.map(line => textWidth(line, 14))) + 4;
+    node.labelRect = node.missing ? [x - width / 2, y + NODE_H / 2 + 6, width, lines.length * 18] : null;
   }
 
   function placeSite(graph, order) {
@@ -212,7 +193,7 @@
     const domainBottom = Math.max(...domains.map(group => group.rect[1] + group.rect[3]));
     const interconnect = graph.groups.find(group => group.id === "interconnect");
     interconnect.rect = [SITE.left, domainBottom + SITE.interGap, right - SITE.left, SITE.interH];
-    const service = domains.find(group => group.id === "service"), gateway = domains.find(group => group.id === "gateway");
+    const service = domains.find(group => group.id === "service") || domains.find(group => group.id === "operations"), gateway = domains.find(group => group.id === "gateway");
     const first = domains[0], firewallX = first.rect[0] + first.width + SITE.gap / 2;
     const centerY = interconnect.rect[1] + 62;
     graph.nodes.filter(node => node.group === "interconnect").forEach(node => {
@@ -266,10 +247,7 @@
 
   function detailWidth(group) {
     const framed = group.kind === "domain";
-    const text = framed
-      ? String(group.sequence || 1).padStart(2, "0") + "  " + group.name + "   ·   " + group.nodeIds.length + " 台"
-      : group.id === "core" ? group.name + "   ·   " + group.nodeIds.length + " 台" : group.name;
-    return Math.min(group.rect[2] - 24, textWidth(text, framed || group.id === "core" ? 16 : 14) + 28);
+    return Math.min(group.rect[2] - 24, textWidth(group.name, framed || group.id === "core" ? 16 : 14) + 28);
   }
   function headerBox(group) {
     return { id: group.id, rect: [group.rect[0] + 12, group.rect[1] + 8, detailWidth(group), 26] };
@@ -296,7 +274,7 @@
   function boxesFor(graph) {
     const nodes = graph.nodes.flatMap(node => [
       { id: node.id, edge: node, glyph: true, rect: [node.rect[0] - 3, node.rect[1] - 3, node.rect[2] + 6, node.rect[3] + 6] },
-      { id: node.id, edge: node, glyph: false, rect: [node.labelRect[0] - 2, node.labelRect[1] - 2, node.labelRect[2] + 4, node.labelRect[3] + 4] }
+      ...(node.labelRect ? [{ id: node.id, edge: node, glyph: false, rect: [node.labelRect[0] - 2, node.labelRect[1] - 2, node.labelRect[2] + 4, node.labelRect[3] + 4] }] : [])
     ]);
     const headers = graph.groups.filter(group => group.kind === "domain" || group.kind === "backbone").map(headerBox);
     return nodes.concat(headers);
@@ -331,10 +309,7 @@
     return true;
   }
 
-  function busY(node) {
-    const below = node.rect[1] + node.rect[3] + 14;
-    return hasBottomLabel(node) ? Math.max(below, node.labelRect[1] + node.labelRect[3] + 8) : below;
-  }
+  function busY(node) { return node.rect[1] + node.rect[3] + 14; }
 
   function routeSite(graph, merged) {
     const byId = new Map(graph.nodes.map(node => [node.id, node])), tracks = [];
@@ -389,6 +364,7 @@
     }
     const firewall = graph.nodes.find(node => node.templateId === "operations-firewall");
     const serviceSwitch = graph.nodes.find(node => node.templateId === "service-switch");
+    const terminalSwitch = graph.nodes.find(node => node.templateId === "operations-switch");
     const gatewayCore = graph.nodes.find(node => node.templateId === "gateway-switch-core");
     const bs1 = graph.nodes.find(node => node.templateId === "backbone-switch-01"), bs2 = graph.nodes.find(node => node.templateId === "backbone-switch-02");
     const service = domainGroups.get("service");
@@ -403,10 +379,10 @@
       } else if (source === firewall && target === serviceSwitch) {
         const channel = service.rect[0] + 24;
         route(edge, [firewall.ports.E, [channel, firewall.ports.E[1]], [channel, serviceSwitch.ports.W[1]], serviceSwitch.ports.W], "E", "W", "trunk:" + serviceSwitch.id);
-      } else if ((source === serviceSwitch || source === gatewayCore) && (target === bs1 || target === bs2)) {
+      } else if ((source === serviceSwitch || source === gatewayCore || source === terminalSwitch) && (target === bs1 || target === bs2)) {
         if (Math.abs(source.x - target.x) < .01) route(edge, [source.ports.S, target.ports.N], "S", "N", "trunk:" + target.id);
         else {
-          const lane = source === serviceSwitch ? laneService : laneGateway;
+          const lane = source === gatewayCore ? laneGateway : laneService;
           if (source.x > target.x) {
             const stepY = domainBottom + 12, approachX = source.x - 52;
             route(edge, [source.ports.S, [source.x, stepY], [approachX, stepY], [approachX, lane], [target.x, lane], target.ports.N], "S", "N", "trunk:" + target.id);
@@ -570,10 +546,11 @@
   }
   function overlap(a, b, gap = 8) { return a[0] < b[0] + b[2] + gap && a[0] + a[2] + gap > b[0] && a[1] < b[1] + b[3] + gap && a[1] + a[3] + gap > b[1]; }
   function occupied(node) {
+    if (!node.labelRect) return node.rect.slice();
     const left = Math.min(node.rect[0], node.labelRect[0]), top = Math.min(node.rect[1], node.labelRect[1]);
     return [left, top, Math.max(node.rect[0] + node.rect[2], node.labelRect[0] + node.labelRect[2]) - left, Math.max(node.rect[1] + node.rect[3], node.labelRect[1] + node.labelRect[3]) - top];
   }
-  function boxesOf(node) { return [node.rect, node.labelRect]; }
+  function boxesOf(node) { return node.labelRect ? [node.rect, node.labelRect] : [node.rect]; }
   function clashes(a, b, gap = 4) { return boxesOf(a).some(left => boxesOf(b).some(right => overlap(left, right, gap))); }
   function validPosition(graph, id, x, y) {
     const original = graph.nodes.find(node => node.id === id), group = graph.groups.find(item => item.id === original?.group);
