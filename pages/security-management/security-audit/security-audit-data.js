@@ -1,5 +1,5 @@
 /* Static interaction fixtures, not collected telemetry. Field/dictionary provenance and
- * prototype-only assessment rules are documented in docs/安全审计/安全审计功能说明.md. */
+ * prototype-only assessment rules are documented in docs/安全管理/安全审计/安全审计功能说明.md. */
 (function () {
   'use strict';
   const inventory = window.PlatformSiteInventory;

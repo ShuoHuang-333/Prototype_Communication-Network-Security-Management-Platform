@@ -28,12 +28,13 @@ function refresh(){win.dispatchEvent(new win.Event('operation-runtime-updated'))
 const snapshot=win.OperationRuntimeSnapshot;
 const original=JSON.stringify(snapshot);
 const inventory=win.SecurityMonitoringDemo.inventory;
+const initialAssetCount=inventory.getSiteAssets(inventory.sites.find(s=>s.id==='ningde')).length;
 const assetOf=t=>inventory.getSiteAssets(inventory.sites.find(s=>s.id==='ningde')).find(a=>a.type===t);
 try {
   eq($$('[data-operation-asset]').length,20,'asset page defaults to 20');
   check(text('[data-operation-head]').includes('运行摘要'),'mixed list uses compact summary');
   $('[data-operation-pagination="list"] [data-page-step="1"]').click();
-  eq($$('[data-operation-asset]').length,15,'second asset page has remaining 15');
+  eq($$('[data-operation-asset]').length,initialAssetCount-20,'second asset page has remaining inventory');
   change('[data-operation-pagination="list"] [data-page-jump]','999');
   eq(text('[data-operation-pagination="list"] .operation-current-page'),'2','jump clamps to last page');
   change('[data-operation-search]','不存在的资产','input');
@@ -42,7 +43,7 @@ try {
   $('[data-operation-reset]').click();
   eq($$('[data-operation-asset]').length,20,'reset returns full first page');
   change('[data-operation-pagination="list"] [data-page-size]','50');
-  eq($$('[data-operation-asset]').length,35,'size selection applies');
+  eq($$('[data-operation-asset]').length,initialAssetCount,'size selection applies');
   change('[data-operation-pagination="list"] [data-page-size]','20');
   type('网管服务器');
   const hostHead=text('[data-operation-head]').replace('网管服务器','');

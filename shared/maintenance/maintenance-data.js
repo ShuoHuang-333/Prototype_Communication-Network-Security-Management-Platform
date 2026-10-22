@@ -1,4 +1,4 @@
-/* UI fixture only, not a collector. Provenance and integration boundaries: docs/运维管理安全/设计与采集依据.md. */
+/* UI fixture only, not a collector. Provenance and integration boundaries: docs/项目通用/运维管理安全设计与采集依据.md. */
 (function () {
   'use strict';
   const people = [{id:'P01',name:'陈明',account:'chenming'},{id:'P02',name:'林涛',account:'lintao'},{id:'P03',name:'王宁',account:'wangning'},{id:'P04',name:'李强',account:'liqiang'}];

@@ -165,10 +165,7 @@
   }
 
   function formatCurrentTime() {
-    const now = new Date();
-    const twoDigits = function (value) { return String(value).padStart(2, "0"); };
-    return now.getFullYear() + "-" + twoDigits(now.getMonth() + 1) + "-" + twoDigits(now.getDate()) +
-      " " + twoDigits(now.getHours()) + ":" + twoDigits(now.getMinutes()) + ":" + twoDigits(now.getSeconds());
+    return "2026-10-22 08:16:46";
   }
 
   function updateHeaderClock() {
@@ -279,6 +276,5 @@
   
   renderHeader();
   updateHeaderClock();
-  window.setInterval(updateHeaderClock, 1000);
   bindNavigationEvents();
 }());

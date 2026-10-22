@@ -1,6 +1,6 @@
 /* Generated from the supplied Part 2 DOCX and verified runtime-field index.
  * All names, raw types and constraints retain source spelling. UI titles are business labels.
- * See docs/运行安全监测/运行态数据字段清单.md and docs/运行安全监测/运行安全监测展示优先级与实现边界.md.
+ * See docs/安全全景监测/运行安全监测/运行态数据字段清单.md and docs/安全全景监测/运行安全监测/运行安全监测展示优先级与实现边界.md.
  */
 (function () {
   "use strict";

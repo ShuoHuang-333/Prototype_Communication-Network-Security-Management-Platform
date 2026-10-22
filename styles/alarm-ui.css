@@ -47,3 +47,12 @@
 .unified-related-issues > button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 12px 8px 0; padding: 12px 16px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-left: 3px solid var(--color-error); border-radius: var(--radius-sm); font-size: 14px; text-align: left; }
 .unified-related-issues > button span { color: var(--color-text-secondary); font-size: 12px; }
 .content-dialog button:focus-visible, .unified-alarm-filters :is(input, select):focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+
+/* Asset and space portraits share the complete alarm field set and order. */
+.unified-alarm-table--detailed { min-width: 2394px; }
+.unified-alarm-table--detailed th:nth-child(n), .unified-alarm-table--detailed td:nth-child(n) { width: auto; }
+.unified-alarm-table--detailed td { overflow-wrap: anywhere; }
+.unified-alarm-table--detailed th { white-space: nowrap; }
+.unified-alarm-table--detailed th:nth-child(1), .unified-alarm-table--detailed td:nth-child(1),
+.unified-alarm-table--detailed th:nth-child(2), .unified-alarm-table--detailed td:nth-child(2) { text-align: center; }
+.unified-alarm-table--detailed td:nth-child(3), .unified-alarm-table--detailed td:nth-child(4) { font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 /* Candidate fields, not device capability claims or collected readings.
  * M1: 网络空间基础模型 第2部分（征求意见稿）.
  * Legacy NCE definitions are optional; preview gateways use M1 ASSET_STATUS.
- * Exact evidence and mapping conditions: docs/运行安全监测/运行态数据字段清单.md.
+ * Exact evidence and mapping conditions: docs/安全全景监测/运行安全监测/运行态数据字段清单.md.
  */
 (function () {
   "use strict";

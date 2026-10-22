@@ -5,6 +5,30 @@
   const layers = window.PlatformContentLayers;
   const esc = value => String(value ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const initialized = new WeakSet();
+  const alarmColumns = [
+    ['', 44], ['序号', 60], ['开始时间', 160], ['最新时间', 160],
+    ['告警名称', 200], ['告警类型', 140], ['描述', 300], ['告警级别', 100],
+    ['发起资产', 170], ['受影响资产', 170], ['上报设备', 170], ['采集设备', 170],
+    ['区域', 160], ['安全区', 120], ['处置状态', 120], ['操作', 150]
+  ];
+  function assetValue(value, resolveAsset) {
+    if (!value) return '未取得';
+    if (typeof value === 'string') return value;
+    const asset = resolveAsset?.(value.id) || value;
+    return asset.networkInfo?.managementIp || asset.managementIp || asset.ip || asset.name || '未取得';
+  }
+  function alarmCells(alert, resolveAsset) {
+    // Asset roles are independent. A related boundary is not evidence of which
+    // device reported or collected an alarm; a security domain is not a zone.
+    const values = [alert.occurredAt, alert.lastOccurredAt, alert.title, alert.categoryLabel,
+      alert.description, null,
+      assetValue(alert.initiatingAsset || alert.sourceAsset, resolveAsset),
+      assetValue(alert.affectedAsset || alert.asset, resolveAsset),
+      assetValue(alert.reportingDevice, resolveAsset), assetValue(alert.collectingDevice, resolveAsset),
+      alert.siteLabel, alert.securityZone];
+    return values.map((value, index) => '<td>' + (index === 5 ? tag(alert.severity, 'severity') : esc(value == null || value === '' ? '未取得' : value)) + '</td>').join('') +
+      '<td>' + tag(alert.status) + '</td><td>' + rowActions(alert) + '</td>';
+  }
   function detailLayer(title, html, trigger) {
     const dialog = trigger?.closest('[role="dialog"]');
     const parent = dialog?.closest('.content-layer, [data-asset-portrait-modal], [data-space-portrait-modal], [data-operation-modal]');
@@ -97,29 +121,60 @@
     return modal;
   }
   function viewMarkup(query) {
-    return '<section class="unified-alarm-view" data-unified-alarm-view data-site-id="' + esc(query.siteId || '') + '" data-asset-id="' + esc(query.assetId || '') + '" data-related-domain="' + esc(query.relatedDomain || '') + '" data-selected-id="' + esc(query.selectedId || '') + '"><div class="unified-alarm-summary" data-unified-summary></div><div class="unified-alarm-filters"><label>告警类别 <select data-unified-category>' + categoryOptions('') + '</select></label><label>告警名称 <input type="search" data-unified-search placeholder="搜索名称或编号"></label><button type="button" class="button-secondary" data-unified-reset>重置</button><button type="button" class="button-secondary" data-unified-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-unified-dispose disabled>批量处置</button></div><div class="monitor-table-scroll unified-alarm-table-wrap"><table class="monitor-table unified-alarm-table" data-business-table="router-alerts"><thead><tr><th>选择</th><th>序号</th><th>告警类别</th><th>告警名称</th><th>关联对象</th><th>最近发现</th><th>处置状态</th><th>操作</th></tr></thead><tbody data-unified-rows></tbody></table></div><div class="unified-related-issues" data-unified-related></div></section>';
+    const columns = alarmColumns.map(column => column[0]);
+    const colgroup = '<colgroup>' + alarmColumns.map(column => '<col style="width:' + column[1] + 'px">').join('') + '</colgroup>';
+    const headers = columns.map((label, index) => '<th scope="col">' + (index === 0 ? '<input type="checkbox" data-unified-select-page aria-label="选择当前页告警">' : label) + '</th>').join('');
+    return '<section class="unified-alarm-view" data-unified-alarm-view data-site-id="' + esc(query.siteId || '') + '" data-asset-id="' + esc(query.assetId || '') + '" data-related-domain="' + esc(query.relatedDomain || '') + '" data-selected-id="' + esc(query.selectedId || '') + '"><div class="unified-alarm-summary" data-unified-summary></div><div class="unified-alarm-filters"><label>告警类型 <select data-unified-category>' + categoryOptions('') + '</select></label><label>告警名称 <input type="search" data-unified-search placeholder="搜索名称或编号"></label><button type="button" class="button-secondary" data-unified-reset>重置</button><button type="button" class="button-secondary" data-unified-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-unified-dispose disabled>批量处置</button></div><div class="monitor-table-scroll unified-alarm-table-wrap"><table class="monitor-table unified-alarm-table unified-alarm-table--detailed" data-business-table="router-alerts">' + colgroup + '<thead><tr>' + headers + '</tr></thead><tbody data-unified-rows></tbody></table></div><div class="unified-related-issues" data-unified-related></div></section>';
   }
-  function initViews(container) {
+  function initViews(container, options = {}) {
     container.querySelectorAll('[data-unified-alarm-view]').forEach(root => {
       if (initialized.has(root)) return; initialized.add(root);
       const selected = new Set();
       const query = { siteId: root.dataset.siteId, assetId: root.dataset.assetId };
       const table = root.querySelector('table');
+      const pageSelection = root.querySelector('[data-unified-select-page]');
       const category = root.querySelector('[data-unified-category]'), search = root.querySelector('[data-unified-search]');
       const pager = layers.paginate(table);
+      function syncPageSelection() {
+        if (!pageSelection) return;
+        const rows = Array.from(table.querySelectorAll('tbody tr')).filter(row => !row.hidden);
+        const checkboxes = rows.map(row => row.querySelector('[data-unified-select]')).filter(Boolean);
+        const count = checkboxes.filter(checkbox => checkbox.checked).length;
+        pageSelection.checked = !!checkboxes.length && count === checkboxes.length;
+        pageSelection.indeterminate = count > 0 && count < checkboxes.length;
+        pageSelection.disabled = !checkboxes.length;
+      }
       function update(reset) {
         const all = model.list(query), keyword = search.value.trim().toLowerCase();
         const visible = all.filter(alert => (!category.value || alert.categoryCode === category.value) && (!keyword || [alert.id, alert.title, alert.targetName].join(' ').toLowerCase().includes(keyword)));
         root.querySelector('[data-unified-summary]').innerHTML = ['告警总数', '未确认', '处理中', '处置完成'].map((label, index) => '<div><span>' + label + '</span><strong>' + (index ? all.filter(alert => alert.status === label).length : all.length) + '</strong></div>').join('');
-        root.querySelector('[data-unified-rows]').innerHTML = visible.map((alert, index) => '<tr data-portrait-alert-row="' + esc(alert.id) + '" class="' + (alert.id === root.dataset.selectedId ? 'is-selected-alert' : '') + '"><td><input type="checkbox" data-unified-select="' + esc(alert.id) + '" aria-label="选择告警 ' + esc(alert.id) + '"' + (selected.has(alert.id) ? ' checked' : '') + '></td><td>' + (index + 1) + '</td><td>' + esc(alert.categoryLabel) + '</td><td><strong>' + esc(alert.title) + '</strong><br>' + tag(alert.severity, 'severity') + '</td><td>' + esc(alert.targetName) + '</td><td>' + esc(alert.lastOccurredAt) + '</td><td>' + tag(alert.status) + '</td><td>' + rowActions(alert) + '</td></tr>').join('') || '<tr><td colspan="8" class="monitor-empty">当前筛选条件下没有关联告警。</td></tr>';
+        root.querySelector('[data-unified-rows]').innerHTML = visible.map((alert, index) => {
+          const selection = '<td><input type="checkbox" data-unified-select="' + esc(alert.id) + '" aria-label="选择告警 ' + esc(alert.id) + '"' + (selected.has(alert.id) ? ' checked' : '') + '></td><td>' + (index + 1) + '</td>';
+          const cells = alarmCells(alert, options.resolveAsset);
+          return '<tr data-portrait-alert-row="' + esc(alert.id) + '" class="' + (alert.id === root.dataset.selectedId ? 'is-selected-alert' : '') + '">' + selection + cells + '</tr>';
+        }).join('') || '<tr><td colspan="' + alarmColumns.length + '" class="monitor-empty">当前筛选条件下没有关联告警。</td></tr>';
         pager.update(reset);
+        syncPageSelection();
         const picked = all.filter(alert => selected.has(alert.id));
         root.querySelector('[data-unified-confirm]').disabled = !picked.some(alert => alert.status === '未确认');
         root.querySelector('[data-unified-dispose]').disabled = !picked.length || picked.some(alert => alert.status !== '处理中');
         const related = query.assetId && root.dataset.relatedDomain ? model.relatedDomainIssues(query.siteId, root.dataset.relatedDomain).filter(alert => !alert.assetIds.includes(query.assetId)) : [];
         root.querySelector('[data-unified-related]').innerHTML = related.length ? '<h4>所属域架构问题 <small>按所属域关联，未计入资产直接关联告警数量</small></h4>' + related.map(alert => '<button type="button" data-unified-alert-action="detail" data-alert-id="' + esc(alert.id) + '"><strong>' + esc(alert.title) + '</strong><span>' + esc(alert.targetName) + '</span></button>').join('') : '';
       }
+      root.addEventListener('click', event => {
+        if (event.target.closest('[data-content-prev], [data-content-next]')) syncPageSelection();
+      });
+      root.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && event.target.matches('[data-content-jump]')) syncPageSelection();
+      });
       root.addEventListener('change', event => {
+        if (event.target.matches('[data-unified-select-page]')) {
+          table.querySelectorAll('tbody tr:not([hidden]) [data-unified-select]').forEach(checkbox => {
+            event.target.checked ? selected.add(checkbox.dataset.unifiedSelect) : selected.delete(checkbox.dataset.unifiedSelect);
+          });
+          update(false);
+        }
+        if (event.target.matches('[data-content-size], [data-content-jump]')) syncPageSelection();
         if (event.target.matches('[data-unified-category]')) update(true);
         if (event.target.matches('[data-unified-select]')) { event.target.checked ? selected.add(event.target.dataset.unifiedSelect) : selected.delete(event.target.dataset.unifiedSelect); update(false); }
       });

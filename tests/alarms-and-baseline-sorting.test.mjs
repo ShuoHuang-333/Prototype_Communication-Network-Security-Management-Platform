@@ -133,11 +133,15 @@ const arch = await setup(files.architecture, { 'communication-security-alarm-act
 try {
   const { win, $, $$, click, change, esc, errors } = arch;
   click('[data-open-site-id="ningde"][data-open-domain="service"]');
-  equal($$('[data-context-alert-id]').length, 20, 'regional alarm cards default to 20');
-  click('[data-topology-alert-page="next"]'); check(Number($('[data-topology-alert-pagination] [aria-current="page"]').textContent) > 1, 'regional paging reaches remaining alarms');
-  change('[data-topology-alert-category]', 'architecture'); equal($$('[data-context-alert-id]').length, 1, 'regional category filter isolates the location architecture issue');
-  click('[data-open-alert-id]'); check($('.content-dialog__body').textContent.includes('安全域'), 'topology opens shared details for a domain-scoped issue');
-  esc(); check(!$('[data-topology-detail-view]').hidden, 'shared alarm detail returns to the regional topology');
+  check(!$('[data-topology-alert-open]') && !$('[data-topology-alert-drawer]'), 'regional alert drawer is removed');
+  $('[data-topology-canvas]').dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 300 }));
+  click('[data-topology-menu-action="spatial-profile"]'); click('[data-space-portrait-tab="alerts"]');
+  const space = $('[data-space-portrait-content]');
+  equal(Array.from(space.querySelectorAll('[data-portrait-alert-row]')).filter(row => !row.hidden).length, 20, 'space alarms default to 20');
+  click(space.querySelector('[data-content-next]')); check(Number(space.querySelector('[data-content-page]').textContent) > 1, 'space paging reaches remaining alarms');
+  change('[data-space-portrait-content] [data-unified-category]', 'architecture'); equal(space.querySelectorAll('[data-portrait-alert-row]').length, 1, 'space category filter isolates the location architecture issue');
+  click(space.querySelector('[data-unified-alert-action="detail"]')); check($('.unified-alarm-detail').textContent.includes('安全域'), 'space opens shared details for a domain-scoped issue');
+  esc(); click('[data-space-portrait-close="button"]');
   const asset = $('[data-device-id="ningde-asset-server-01"]');
   asset.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 300 }));
   click('[data-asset-menu-action="portrait"]'); click('[data-asset-portrait-tab="alerts"]');
