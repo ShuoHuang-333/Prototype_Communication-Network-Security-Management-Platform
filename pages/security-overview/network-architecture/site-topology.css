@@ -74,16 +74,5 @@
 .page-network-architecture .is-editable-site .topology-issue-path-label { top: 0; left: 37%; padding: 3px 8px; font-size: 12px; }
 .page-network-architecture .is-editable-site .topology-missing-object { padding: 3px; gap: 3px; font-size: 12px; }
 .page-network-architecture .is-editable-site.is-manual-links-highlighted .site-topology-edge { stroke-width: 3; }
-.page-network-architecture .site-domain-button--platform { --domain-color: var(--color-chart-orange); }
-/* Four rows fit the existing overview cards without changing the architecture canvas grid. */
-.page-network-architecture .site-card--city .site-card__domains { gap: 3px; }
-.page-network-architecture .site-card--city .site-domain-button { min-height: 29px; padding-top: 2px; padding-bottom: 2px; }
 
 .page-network-architecture .site-topology-edge .site-topology-edge__casing { stroke: var(--color-surface); stroke-width: 6; stroke-dasharray: none; }
-.page-network-architecture .site-card--control .site-card__domains { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.page-network-architecture .site-card--control .site-domain-button { grid-template-columns: 28px minmax(0, 1fr) 12px; gap: 8px; padding: 8px; }
-.page-network-architecture .site-card--control .site-domain-button__icon { width: 28px; height: 28px; }
-.page-network-architecture .site-card--control .site-domain-button__copy { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.page-network-architecture .site-card--control .site-domain-button__copy strong { overflow: visible; text-overflow: clip; }
-.page-network-architecture .site-domain-button--platform { background: color-mix(in srgb, var(--color-chart-orange) 4%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-chart-orange) 25%, var(--color-border)); }
-.page-network-architecture .site-domain-button--platform .site-domain-button__icon { color: var(--color-chart-orange); background: color-mix(in srgb, var(--color-chart-orange) 12%, var(--color-surface)); }

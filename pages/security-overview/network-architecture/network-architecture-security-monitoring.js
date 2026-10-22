@@ -8,10 +8,10 @@
   const DESIGN_WIDTH = 1920;
   const DESIGN_HEIGHT = 1080;
   const MIN_PAGE_SCALE = 0.68;
-  const ARCHITECTURE_BASE_WIDTH = 1660;
+  const ARCHITECTURE_BASE_WIDTH = 1840;
   const ARCHITECTURE_BASE_HEIGHT = 880;
-  const ARCHITECTURE_CITY_CARDS_PER_ROW = 6;
-  const ARCHITECTURE_CITY_ADDITIONAL_ROW_HEIGHT = 212;
+  const ARCHITECTURE_CITY_CARDS_PER_ROW = 5;
+  const ARCHITECTURE_CITY_ADDITIONAL_ROW_HEIGHT = 200;
   const MIN_ARCHITECTURE_SCALE = 0.7;
   const MAX_ARCHITECTURE_SCALE = 1.6;
   const ARCHITECTURE_SCALE_STEP = 0.1;
@@ -135,18 +135,18 @@
   const CITY_ASSET_TEMPLATES = window.PlatformSiteInventory.cityAssets;
 
   /*
-   * 总览画布采用固定 12 列微网格：每张地市卡片跨 2 列。
+   * 总览画布采用固定 10 列微网格：每张地市卡片跨 2 列。
    * 显式定义位置，避免为了视觉排序而改变 sites 的数据顺序，进而影响不合规项排序。
    */
   const CITY_CARD_LAYOUT_ORDER = [
-    { id: "sanming", row: 1, column: 2 },
-    { id: "nanping", row: 1, column: 4 },
-    { id: "putian", row: 1, column: 6 },
-    { id: "fuzhou-city", row: 1, column: 8 },
-    { id: "quanzhou", row: 1, column: 10 },
-    { id: "longyan", row: 2, column: 4 },
-    { id: "zhangzhou", row: 2, column: 6 },
-    { id: "xiamen", row: 2, column: 8 }
+    { id: "sanming", row: 1, column: 1 },
+    { id: "nanping", row: 1, column: 3 },
+    { id: "putian", row: 1, column: 5 },
+    { id: "fuzhou-city", row: 1, column: 7 },
+    { id: "quanzhou", row: 1, column: 9 },
+    { id: "longyan", row: 2, column: 3 },
+    { id: "zhangzhou", row: 2, column: 5 },
+    { id: "xiamen", row: 2, column: 7 }
   ];
 
   const sites = window.PlatformSiteInventory.sites;
@@ -848,10 +848,10 @@
     button.dataset.openSiteId = site.id;
     button.dataset.openDomain = domainKey;
     button.setAttribute("aria-label", getSiteLabel(site) + "，" + domain.label + "，点击查看实际网络拓扑");
+    const icon = { operations: "terminal", service: "server", platform: "platform", gateway: "gateway" }[domainKey];
     button.innerHTML =
-      '<span class="site-domain-button__icon" aria-hidden="true">' + domain.icon + '</span>' +
-      '<span class="site-domain-button__copy"><strong>' + domain.label + '</strong><small>' + count + ' 台设备</small></span>' +
-      '<span class="site-domain-button__arrow" aria-hidden="true">›</span>';
+      '<span class="site-domain-button__icon" aria-hidden="true"><svg viewBox="0 0 80 64"><use href="assets/overview-icons.svg#' + icon + '"></use></svg></span>' +
+      '<span class="site-domain-button__copy"><small><b>' + count + '</b> 台设备</small><strong>' + domain.label + '</strong></span>';
     return button;
   }
 
@@ -866,7 +866,7 @@
 
     const statusVisual = hasMissingEncryption
       ? '<span class="encryption-placeholder" aria-label="纵向加密认证装置缺失">!</span>'
-      : '<img src="' + ENCRYPTION_ICON + '" alt="纵向加密认证装置">';
+      : '<svg viewBox="0 0 36 20" role="img" aria-label="纵向加密认证装置"><rect x="0" y="2" width="36" height="16" rx="2" fill="currentColor"/><path d="m7 5 11 5L7 15Zm22 0-11 5 11 5Z" fill="white"/></svg>';
 
     boundary.innerHTML =
       '<span class="encryption-boundary__label">纵向加密认证装置</span>' +
@@ -895,13 +895,8 @@
     getDomainKeys(site).forEach(key => domains.appendChild(createDomainButton(site, key)));
 
     article.appendChild(header);
-    if (site.siteType === "city") {
-      article.appendChild(createEncryptionBoundary(site));
-      article.appendChild(domains);
-    } else {
-      article.appendChild(domains);
-      article.appendChild(createEncryptionBoundary(site));
-    }
+    article.appendChild(domains);
+    article.appendChild(createEncryptionBoundary(site));
     if (site.siteType === "city") {
       const openOverlay = document.createElement("button");
       openOverlay.type = "button";
@@ -965,23 +960,28 @@
     applyArchitectureScale();
   }
 
-  function renderCityCardConnections(cityCardGrid) {
-    const connectionLayer = document.createElement("div");
-    connectionLayer.className = "city-card-grid__connections";
-    connectionLayer.setAttribute("aria-hidden", "true");
+  function updateBackboneScrollControls() {
+    const track = document.querySelector("[data-backbone-overview-track]");
+    if (!track) return;
+    const previous = document.querySelector('[data-backbone-scroll="-1"]');
+    const next = document.querySelector('[data-backbone-scroll="1"]');
+    if (previous) previous.disabled = track.scrollLeft <= 1;
+    if (next) next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+  }
 
-    const directOffsets = [-532, -266, 0, 266, 532];
-    const dropOffsets = [-266, 0, 266];
-    connectionLayer.innerHTML =
-      directOffsets.map(function (offset) {
-        return '<span class="city-card-grid__connector city-card-grid__connector--direct" style="--city-connection-x:' + offset + 'px"></span>';
-      }).join("") +
-      '<span class="city-card-grid__connector city-card-grid__connector--trunk"></span>' +
-      '<span class="city-card-grid__connector city-card-grid__connector--rail"></span>' +
-      dropOffsets.map(function (offset) {
-        return '<span class="city-card-grid__connector city-card-grid__connector--drop" style="--city-connection-x:' + offset + 'px"></span>';
-      }).join("");
-    cityCardGrid.appendChild(connectionLayer);
+  function renderBackboneOverview() {
+    const track = document.querySelector("[data-backbone-overview-track]");
+    if (!track) return;
+    // The overview reuses the same 20 declared routers as the backbone detail.
+    track.innerHTML = BACKBONE_ROUTER_TEMPLATES.map(function (router) {
+      return '<button type="button" class="backbone-router" data-open-backbone-topology aria-label="查看' + escapeHtml(router.name) + '所在骨干网拓扑">' +
+        '<span class="backbone-router__visual" aria-hidden="true"><svg viewBox="0 0 80 64"><use href="assets/overview-icons.svg#router"></use></svg></span>' +
+        '<span class="backbone-router__name">' + escapeHtml(router.name) + '</span></button>';
+    }).join("");
+    const count = document.querySelector("[data-backbone-overview-count]");
+    if (count) count.textContent = BACKBONE_ROUTER_TEMPLATES.length + " 台";
+    track.addEventListener("scroll", updateBackboneScrollControls, { passive: true });
+    window.requestAnimationFrame(updateBackboneScrollControls);
   }
 
   function renderArchitecture() {
@@ -999,7 +999,7 @@
       controlCenterRow.appendChild(createSiteCard(site));
     });
 
-    renderCityCardConnections(cityCardGrid);
+    renderBackboneOverview();
     CITY_CARD_LAYOUT_ORDER.forEach(function (placement) {
       const site = citySitesById.get(placement.id);
       if (!site) return;
@@ -3375,6 +3375,14 @@
       const configOpen = event.target.closest("[data-open-asset-config]");
       if (configOpen) {
         openAssetConfig(configOpen);
+        return;
+      }
+
+      const backboneScroll = event.target.closest("[data-backbone-scroll]");
+      if (backboneScroll) {
+        const track = document.querySelector("[data-backbone-overview-track]");
+        if (track) track.scrollBy({ left: Number(backboneScroll.dataset.backboneScroll) * track.clientWidth, behavior: "auto" });
+        updateBackboneScrollControls();
         return;
       }
 

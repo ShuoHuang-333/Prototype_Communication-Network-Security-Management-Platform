@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261022-3">
-  <link rel="stylesheet" href="site-topology.css?v=20261022-1">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261022-4">
+  <link rel="stylesheet" href="site-topology.css?v=20261022-2">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261019-3">
@@ -44,17 +44,12 @@
                     <div class="architecture-canvas" data-architecture-canvas>
                       <div class="control-center-row" data-control-center-row aria-label="省信通公司与宁德市公司"></div>
 
-                      <button class="management-backbone" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑">
-                        <span class="management-backbone__line" aria-hidden="true"></span>
-                        <span class="management-backbone__node management-backbone__node--left" aria-hidden="true"></span>
-                        <span class="management-backbone__label">
-                          <span class="management-backbone__icon" aria-hidden="true">
-                            <img src="assets/management-backbone-routers.svg" alt="">
-                          </span>
-                          <span class="management-backbone__chevron" aria-hidden="true"></span>
-                        </span>
-                        <span class="management-backbone__node management-backbone__node--right" aria-hidden="true"></span>
-                      </button>
+                      <section class="management-backbone" aria-label="传输网管网路由器">
+                        <button class="management-backbone__title" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑">传输网管网路由器 <span data-backbone-overview-count></span><span aria-hidden="true">›</span></button>
+                        <button class="management-backbone__scroll management-backbone__scroll--previous" type="button" data-backbone-scroll="-1" aria-label="查看上一组路由器" title="上一组路由器" disabled>‹</button>
+                        <div class="management-backbone__track" data-backbone-overview-track tabindex="0" aria-label="路由器列表，可左右滚动"></div>
+                        <button class="management-backbone__scroll management-backbone__scroll--next" type="button" data-backbone-scroll="1" aria-label="查看下一组路由器" title="下一组路由器">›</button>
+                      </section>
 
                       <div class="city-card-grid" data-city-card-grid aria-label="福建省其余地市公司区域"></div>
 
@@ -339,6 +334,6 @@
   <script defer src="network-topology-layout.js?v=20261019-6"></script>
   <script defer src="network-topology.js?v=20261019-5"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261022-2"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261022-4"></script>
 </body>
 </html>
