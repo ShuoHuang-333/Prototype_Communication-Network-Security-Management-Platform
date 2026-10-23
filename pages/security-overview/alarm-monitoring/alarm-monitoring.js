@@ -20,6 +20,7 @@
     operation: 'var(--color-chart-green)', maintenance: 'var(--color-chart-orange)', network_attack: 'var(--color-chart-red)'
   };
   let alarms = [], pageSize = 20, page = 1, lastSignature = null, unavailable = false;
+  const selected = new Set();
   const control = key => document.querySelector('[data-alarm-' + key + ']');
   const percentage = count => (alarms.length ? count / alarms.length * 100 : 0).toFixed(1) + '%';
   function filterButton(key, value, count, content, className, style) {
@@ -87,6 +88,28 @@
       (replacement || control(focusedKey)).focus({ preventScroll: true });
     }
   }
+  function syncSelection() {
+    const checks = Array.from(document.querySelectorAll('[data-alarm-select]'));
+    const selectedOnPage = checks.filter(checkbox => selected.has(checkbox.dataset.alarmSelect)).length;
+    const selectPage = document.querySelector('[data-alarm-select-page]');
+    selectPage.checked = !!checks.length && selectedOnPage === checks.length;
+    selectPage.indeterminate = selectedOnPage > 0 && selectedOnPage < checks.length;
+    selectPage.disabled = !checks.length;
+    checks.forEach(checkbox => {
+      checkbox.checked = selected.has(checkbox.dataset.alarmSelect);
+      checkbox.closest('tr').classList.toggle('is-selected-alarm', checkbox.checked);
+    });
+    const picked = alarms.filter(alert => selected.has(alert.id));
+    document.querySelector('[data-alarm-selected-count]').textContent = '已选择 ' + picked.length + ' 条告警';
+    document.querySelector('[data-alarm-batch-confirm]').disabled = !picked.some(alert => alert.status === '未确认');
+    document.querySelector('[data-alarm-batch-dispose]').disabled = !picked.length || picked.some(alert => alert.status !== '处理中');
+  }
+  function renderPagination(total, disabled = false) {
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const pagination = document.querySelector('[data-alarm-pagination]');
+    pagination.hidden = false;
+    pagination.innerHTML = '<span>总共 ' + total + ' 条数据</span><button type="button" data-alarm-page="prev" aria-label="上一页"' + (disabled || page <= 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + page + '</span><button type="button" data-alarm-page="next" aria-label="下一页"' + (disabled || page >= totalPages ? ' disabled' : '') + '>›</button><select data-alarm-page-size aria-label="每页条数"' + (disabled ? ' disabled' : '') + '>' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-alarm-jump aria-label="跳至页码" min="1" max="' + totalPages + '" value="' + page + '"' + (!total || disabled ? ' disabled' : '') + '> 页</label>';
+  }
   function renderRows() {
     if (unavailable) { refresh(); return; }
     const search = document.querySelector('[data-alarm-search]').value.trim().toLowerCase();
@@ -98,17 +121,20 @@
     const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
     page = Math.max(1, Math.min(page, totalPages));
     const start = (page - 1) * pageSize, rows = visible.slice(start, start + pageSize);
-    document.querySelector('[data-alarm-rows]').innerHTML = rows.map((alert, index) => '<tr data-alarm-id="' + escapeHtml(alert.id) + '"><td>' + (start + index + 1) + '</td><td>' + escapeHtml(alert.siteLabel) + '</td><td>' + escapeHtml(alert.categoryLabel) + '</td><td class="monitor-asset-name">' + escapeHtml(alert.title) + '</td><td>' + escapeHtml(alert.targetName) + '</td><td>' + ui.tag(alert.severity, 'severity') + '</td><td>' + escapeHtml(alert.lastOccurredAt) + '</td><td>' + ui.tag(alert.status) + '</td><td>' + ui.rowActions(alert) + '</td></tr>').join('') || '<tr><td colspan="9" class="monitor-empty">当前筛选条件下没有告警。</td></tr>';
-    document.querySelector('[data-alarm-pagination]').innerHTML = '<span>总共 ' + visible.length + ' 条数据</span><button type="button" data-alarm-page="prev" aria-label="上一页"' + (page <= 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + page + '</span><button type="button" data-alarm-page="next" aria-label="下一页"' + (page >= totalPages ? ' disabled' : '') + '>›</button><select data-alarm-page-size aria-label="每页条数">' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-alarm-jump aria-label="跳至页码" min="1" max="' + totalPages + '" value="' + page + '"> 页</label>';
+    document.querySelector('[data-alarm-rows]').innerHTML = rows.map((alert, index) => '<tr data-alarm-id="' + escapeHtml(alert.id) + '"><td><input type="checkbox" data-alarm-select="' + escapeHtml(alert.id) + '" aria-label="选择告警 ' + escapeHtml(alert.id) + '"></td><td>' + (start + index + 1) + '</td>' + ui.alarmCells(alert) + '</tr>').join('') || '<tr data-content-empty><td colspan="' + ui.columnCount + '" class="monitor-empty">当前筛选条件下没有告警。</td></tr>';
+    renderPagination(visible.length);
+    syncSelection();
     syncChartFilters();
   }
   function resetPageAndRender() { page = 1; renderRows(); document.querySelector('[data-alarm-scroll]').scrollTop = 0; }
   function refresh() {
     try {
       const current = model.list();
-      const signature = JSON.stringify(current.map(alert => [alert.id, alert.status, alert.severity, alert.categoryCode, alert.siteId, alert.siteLabel, alert.title, alert.targetName, alert.lastOccurredAt, alert.occurrenceCount]));
+      const signature = JSON.stringify(current.map(alert => [alert.id, ui.alarmCells(alert), alert.categoryCode, alert.siteId, alert.targetName, alert.occurrenceCount]));
       if (signature === lastSignature) return;
       alarms = current; unavailable = false;
+      const available = new Set(alarms.map(alert => alert.id));
+      selected.forEach(id => { if (!available.has(id)) selected.delete(id); });
       renderOverview(); renderRows();
       document.querySelector('[data-alarm-pagination]').hidden = false;
       lastSignature = signature;
@@ -120,16 +146,31 @@
       const overview = document.querySelector('[data-alarm-overview]');
       overview.setAttribute('aria-busy', 'false');
       overview.innerHTML = '<div class="alarm-overview-state" role="status"><span>告警汇总暂不可用</span><button type="button" class="button-secondary" data-alarm-retry>重试</button></div>';
-      document.querySelector('[data-alarm-rows]').innerHTML = '<tr><td colspan="9" class="monitor-empty">告警数据暂不可用，请重试。</td></tr>';
-      document.querySelector('[data-alarm-pagination]').hidden = true;
+      document.querySelector('[data-alarm-rows]').innerHTML = '<tr data-content-empty><td colspan="' + ui.columnCount + '" class="monitor-empty">告警数据暂不可用，请重试。</td></tr>';
+      selected.clear(); page = 1;
+      renderPagination(0, true); syncSelection();
       document.querySelector('[data-alarm-latest]').textContent = '最近发现 未取得';
     }
   }
   document.addEventListener('DOMContentLoaded', () => {
+    const table = document.querySelector('[data-alarm-table]');
+    table.innerHTML = ui.colgroupMarkup() + ui.headerMarkup('<input type="checkbox" data-alarm-select-page aria-label="选择当前页告警">') + '<tbody id="alarm-results" data-alarm-rows></tbody>';
     document.querySelector('[data-alarm-category]').innerHTML = ui.categoryOptions('');
     refresh();
     filterKeys.forEach(key => control(key).addEventListener(key === 'search' ? 'input' : 'change', resetPageAndRender));
-    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { filterKeys.forEach(key => { control(key).value = ''; }); resetPageAndRender(); });
+    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { filterKeys.forEach(key => { control(key).value = ''; }); selected.clear(); resetPageAndRender(); });
+    table.addEventListener('change', event => {
+      if (event.target.matches('[data-alarm-select-page]')) {
+        document.querySelectorAll('[data-alarm-select]').forEach(checkbox => {
+          event.target.checked ? selected.add(checkbox.dataset.alarmSelect) : selected.delete(checkbox.dataset.alarmSelect);
+        });
+      } else if (event.target.matches('[data-alarm-select]')) {
+        event.target.checked ? selected.add(event.target.dataset.alarmSelect) : selected.delete(event.target.dataset.alarmSelect);
+      } else return;
+      syncSelection();
+    });
+    document.querySelector('[data-alarm-batch-confirm]').addEventListener('click', event => ui.openConfirm(Array.from(selected), event.currentTarget));
+    document.querySelector('[data-alarm-batch-dispose]').addEventListener('click', event => ui.openDisposition(Array.from(selected), event.currentTarget));
     document.querySelector('[data-alarm-overview]').addEventListener('click', event => {
       if (event.target.closest('[data-alarm-retry]')) { refresh(); return; }
       const button = event.target.closest('[data-alarm-chart-filter]'); if (!button || button.disabled) return;

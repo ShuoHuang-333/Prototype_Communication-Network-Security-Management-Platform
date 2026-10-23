@@ -50,6 +50,7 @@
     { key: "alerts", label: "安全告警" },
     { key: "vulnerability", label: "脆弱性评估" }
   ];
+  window.PortraitBehaviors.bind(document);
   const SPACE_ICON_ROOT = "../../../assets/images/illustrations/";
 
   /*
@@ -2154,14 +2155,14 @@
     context.textContent = device.site + " / " + getDomainLabel(device.domain) + " / " + device.name;
     status.textContent = "在线";
     summary.innerHTML =
-      '<div class="asset-drilldown-identity"><span class="device-summary__icon" aria-hidden="true">' + escapeHtml(device.icon) + '</span><div><strong>' + escapeHtml(device.name) + '</strong><span>' + escapeHtml(model.sourceModel) + '</span></div></div>' +
+      '<div class="asset-drilldown-identity"><span class="device-summary__icon" aria-hidden="true">' + escapeHtml(device.icon) + '</span><div><strong>' + escapeHtml(device.shortName || device.name) + '</strong><span>' + escapeHtml(model.standardType || device.type) + '</span></div></div>' +
       '<dl class="asset-drilldown-facts">' +
         '<div><dt>资产标识</dt><dd>' + escapeHtml(device.deviceInfo.assetId) + '</dd></div>' +
         '<div><dt>标准类型</dt><dd>' + escapeHtml(model.typeCode + " · " + model.standardType) + '</dd></div>' +
         '<div><dt>厂商 / 型号</dt><dd>' + escapeHtml(device.deviceInfo.vendor + " / " + device.deviceInfo.model) + '</dd></div>' +
         '<div><dt>管理 IP</dt><dd>' + escapeHtml(device.networkInfo.managementIp) + '</dd></div>' +
         '<div><dt>所属位置</dt><dd>' + escapeHtml(device.site + " · " + getDomainLabel(device.domain)) + '</dd></div>' +
-        '<div><dt>数据更新时间</dt><dd>' + escapeHtml(model.sample.updated) + '</dd></div>' +
+        '<div><dt>数据更新时间</dt><dd>' + escapeHtml(model.sample?.updated || "未取得") + '</dd></div>' +
       '</dl>';
     navigation.innerHTML = model.views.map(function (item) {
       return '<a href="#asset-' + escapeHtml(item.key) + '" class="asset-drilldown-nav__link' + (item.key === view.key ? " is-active" : "") + '" data-open-asset-view="' + escapeHtml(item.key) + '"' + (item.key === view.key ? ' aria-current="page"' : "") + '>' + escapeHtml(item.label) + '<span aria-hidden="true">→</span></a>';
@@ -2231,6 +2232,9 @@
   }
 
   function renderPortraitAssetGlyph(device) {
+    const symbol = String(device.symbol || "").replace("city-icon-", "");
+    const icon = window.SiteTopologyIconGeometry.icons[symbol];
+    if (icon) return '<img src="assets/topology-icons/' + escapeHtml(icon.file.split("/").pop()) + '" alt="">';
     const type = String(device.type || "");
     let shape = '<path d="M13 18h38v27H13z"></path><path d="M20 25h24M20 32h24M20 39h14"></path><circle cx="45" cy="39" r="2"></circle>';
     if (type.indexOf("交换机") >= 0) {
@@ -2250,7 +2254,7 @@
   function renderAssetPortraitIdentity(device, model) {
     return '<div class="asset-portrait-identity">' +
       '<span class="asset-portrait-identity__icon" aria-hidden="true">' + renderPortraitAssetGlyph(device) + '</span>' +
-      '<div><strong>' + escapeHtml(device.name) + '</strong><span>' + escapeHtml(model.sourceModel) + '</span></div>' +
+      '<div><strong>' + escapeHtml(device.shortName || device.name) + '</strong><span>' + escapeHtml(model.standardType || device.type) + '</span></div>' +
       '<span class="asset-portrait-status' + (device.status === "在线" ? " is-online" : " is-attention") + '">' + escapeHtml(device.status) + '</span>' +
     '</div>' +
     '<dl class="asset-portrait-sidebar-facts">' +
@@ -2259,7 +2263,7 @@
       '<div><dt>资产编号</dt><dd>' + escapeHtml(device.deviceInfo.assetId) + '</dd></div>' +
       '<div><dt>所属位置</dt><dd>' + escapeHtml(device.site + " · " + getDomainLabel(device.domain)) + '</dd></div>' +
       '<div><dt>厂商 / 型号</dt><dd>' + escapeHtml(device.deviceInfo.vendor + " / " + device.deviceInfo.model) + '</dd></div>' +
-      '<div><dt>最近采集</dt><dd>' + escapeHtml(model.sample.updated) + '</dd></div>' +
+      '<div><dt>最近采集</dt><dd>' + escapeHtml(model.sample?.updated || "未取得") + '</dd></div>' +
     '</dl>';
   }
 
@@ -2280,6 +2284,10 @@
         '<div class="asset-portrait-tree-children">' + model.detailSections.map(function (section, index) {
           return '<button type="button" data-portrait-model-section="portrait-model-section-' + index + '"><span aria-hidden="true">└</span>' + escapeHtml(section.title) + '</button>';
         }).join("") + '</div></nav>';
+    }
+    if (activeAssetPortraitTab === "overview") {
+      const records = getAssetBehaviorRecords(device), summary = window.PortraitBehaviors.summarize(records);
+      supplemental += portraitPanel("资产行为", '<div class="portrait-sidebar-behaviors">' + renderPortraitMetric("资产行为", summary.total, "当前资产") + renderPortraitMetric("可疑行为", summary.suspicious, "标签匹配") + renderPortraitMetric("越线行为", summary.crossline, "规则识别") + '</div>' + window.PortraitBehaviors.renderTrend(records, { compact: true }), "portrait-sidebar-behavior");
     }
     sidebar.innerHTML = renderAssetPortraitIdentity(device, model) + supplemental;
   }
@@ -2326,6 +2334,15 @@
     '</svg></div>';
   }
 
+  function getPortraitBehaviorRecords() {
+    const topology = activeTopologyMode === "backbone" ? backboneTopology : activeSite;
+    return window.PortraitBehaviors.getRecords(getTopologyAssets(topology), window.NetworkTopology.getScene()?.edges || [], topology);
+  }
+
+  function getAssetBehaviorRecords(device) {
+    return window.PortraitBehaviors.fromAsset(getPortraitBehaviorRecords(), device.id);
+  }
+
   function renderAssetPortraitOverview(device, model) {
     const alerts = getPortraitDeviceAlerts(device);
     const score = Math.max(68, 92 - alerts.length * 8);
@@ -2333,31 +2350,27 @@
       const severity = getPortraitSeverity(alert);
       return '<li><span class="asset-portrait-level is-' + severity.key + '">' + severity.label + '</span><strong>' + escapeHtml(alert.title) + '</strong><time>' + escapeHtml(alert.occurredAt.slice(5)) + '</time></li>';
     }).join("") : '<li class="asset-portrait-empty-row">当前资产无关联告警</li>';
-    const space = portraitPanel("网络空间图", '<div class="asset-portrait-space-map">' +
-      '<div class="asset-space-node is-upstream"><span>上联</span><strong>' + escapeHtml(device.networkInfo.upstreamDevice) + '</strong></div>' +
-      '<span class="asset-space-link" aria-hidden="true"></span>' +
-      '<div class="asset-space-node is-current"><span>' + escapeHtml(device.icon) + '</span><strong>' + escapeHtml(device.name) + '</strong><small>' + escapeHtml(device.networkInfo.managementIp) + '</small></div>' +
-      '<span class="asset-space-link" aria-hidden="true"></span>' +
-      '<div class="asset-space-node"><span>域</span><strong>' + escapeHtml(getDomainLabel(device.domain)) + '</strong></div>' +
-      '</div>', "asset-portrait-panel--space");
+    const space = portraitPanel("网络空间图", window.PortraitTopologyPreview.render(window.NetworkTopology.getScene(), device.id, { hops: 1, maxNodes: 9 }), "asset-portrait-panel--space");
     const vulnerabilityDimensions = [
       ["系统配置", 92], ["运行情况", device.status === "告警" ? 76 : 90], ["安全防护", 86],
       ["口令强度", 88], ["自主可控", 84], ["漏洞风险", alerts.length ? 72 : 91]
     ];
-    const vulnerability = portraitPanel("脆弱性评估", '<div class="asset-portrait-overview-vulnerability">' +
+    let vulnerability = portraitPanel("脆弱性评估", '<div class="asset-portrait-overview-vulnerability">' +
       renderPortraitRadar(vulnerabilityDimensions, true) +
       '<div class="asset-portrait-overview-score"><strong>' + score + '</strong><span>综合评分</span><small>' + (score >= 85 ? "安全性较高" : "存在待核验项") + '</small></div>' +
       '</div>', "asset-portrait-panel--overview-vulnerability");
-    const behavior = portraitPanel("资产行为", '<div class="asset-portrait-behavior-summary">' +
-      renderPortraitMetric("空间行为", "3", "今日") + renderPortraitMetric("可疑行为", alerts.length ? "1" : "0", "今日") + renderPortraitMetric("越线行为", "0", "今日") +
-      '</div><div class="asset-portrait-mini-trend" aria-label="近十二个时段行为趋势">' + [28, 36, 31, 44, 39, 52, 47, 62, 54, 68, 59, 72].map(function (height) { return '<span style="--trend-height:' + height + '%"></span>'; }).join("") + '</div>', "asset-portrait-panel--overview-behavior");
     const alertPanel = portraitPanel("安全告警", '<div class="asset-portrait-alert-metrics">' +
       renderPortraitMetric("告警总数", String(alerts.length), "当前资产") + renderPortraitMetric("未确认", String(alerts.filter(function (item) { return item.status === "未确认"; }).length), "待处理") + renderPortraitMetric("处理中", String(alerts.filter(function (item) { return item.status === "处理中"; }).length), "处置中") +
-      '</div><ul class="asset-portrait-alert-list">' + alertSummary + '</ul>', "asset-portrait-panel--overview-alert");
-    const exposure = portraitPanel("暴露面", '<div class="asset-portrait-exposure-grid">' +
+      '</div><div class="portrait-overview-alert-heading"><span>最新告警</span><button type="button" data-asset-portrait-tab="alerts">查看全部 ›</button></div><ul class="asset-portrait-alert-list">' + alertSummary + '</ul>', "asset-portrait-panel--overview-alert");
+    let exposure = portraitPanel("暴露面", '<div class="asset-portrait-exposure-grid">' +
       renderPortraitMetric("开放端口", model.key === "switch" ? "3" : "2", "管理面") + renderPortraitMetric("高危端口", "0", "未发现") + renderPortraitMetric("外设接入", "0", "未发现") + renderPortraitMetric("网络可达", "2", "受控网段") +
       '</div>', "asset-portrait-panel--overview-exposure");
-    return '<div class="asset-portrait-dashboard">' + space + vulnerability + behavior + alertPanel + exposure + '</div>';
+    if (device.domain === "backbone") {
+      const summary = backboneOperations.baselineSummary(device);
+      vulnerability = portraitPanel("安全评估", '<dl class="portrait-router-assessment"><div><dt>已核查项目</dt><dd>' + summary.checked + '</dd></div><div><dt>待核查项目</dt><dd>' + summary.pending + '</dd></div><div><dt>需人工确认</dt><dd>' + summary.review + '</dd></div><div><dt>合规率</dt><dd>' + escapeHtml(summary.rate) + '</dd></div><div><dt>漏洞扫描结果</dt><dd>未取得</dd></div></dl>', "asset-portrait-panel--overview-vulnerability");
+      exposure = portraitPanel("暴露面", '<div class="asset-portrait-exposure-grid">' + ["开放端口", "外设接入", "远程登录用户", "网络可达"].map(label => renderPortraitMetric(label, "—", "未取得")).join("") + '</div>', "asset-portrait-panel--overview-exposure");
+    }
+    return '<div class="asset-portrait-dashboard">' + space + vulnerability + alertPanel + exposure + '</div>';
   }
 
   function renderPortraitModelFields(fields) {
@@ -2376,24 +2389,8 @@
     return '<div class="asset-portrait-pagination"><span>共 ' + total + ' 条数据</span><button type="button" disabled aria-label="上一页">‹</button><button class="is-current" type="button" aria-current="page">1</button><button type="button" disabled aria-label="下一页">›</button><label>20 条 / 页</label><span>跳至</span><input type="number" min="1" value="1" aria-label="跳转页码"><span>页</span></div>';
   }
 
-  function renderAssetPortraitBehavior(device, model) {
-    const events = [
-      { category: "配置采集", description: "平台按计划采集设备运行配置", risk: "基线内", subject: "安全监测平台", object: device.networkInfo.managementIp, reporter: device.name },
-      { category: "管理登录", description: "运维终端通过受控管理通道登录", risk: "已授权", subject: device.networkInfo.subnet, object: device.networkInfo.managementIp, reporter: device.name },
-      { category: "状态心跳", description: "设备向平台上送在线状态心跳", risk: "正常", subject: device.networkInfo.managementIp, object: "安全监测平台", reporter: device.name },
-      { category: "日志上送", description: "安全日志发送至集中日志平台", risk: "正常", subject: device.networkInfo.managementIp, object: "集中日志平台", reporter: device.name },
-      { category: "拓扑发现", description: "识别上联设备与当前资产连接关系", risk: "已识别", subject: device.networkInfo.upstreamDevice, object: device.name, reporter: "拓扑采集服务" }
-    ];
-    const behaviorType = portraitPanel("行为类型", '<div class="asset-portrait-behavior-type"><div class="asset-portrait-donut" aria-label="今日行为 3 条"><strong>3</strong><span>今日行为</span></div><dl><div><dt>配置行为</dt><dd>1</dd></div><div><dt>访问行为</dt><dd>1</dd></div><div><dt>网络行为</dt><dd>1</dd></div></dl></div>');
-    const suspicious = portraitPanel("可疑行为", '<div class="asset-portrait-defense"><div class="asset-portrait-defense__shield" aria-hidden="true">盾</div><strong>' + (device.alarmCount ? "1" : "0") + '<small> 安防设施运行异常</small></strong><div class="asset-portrait-defense__steps">' + ["初始访问", "执行", "持久化", "提升权限", "横向移动", "发现"].map(function (label) { return '<span><i aria-hidden="true">◇</i>' + label + '</span>'; }).join("") + '</div></div>');
-    const trend = portraitPanel("行为趋势", '<div class="asset-portrait-behavior-trend-summary">' + renderPortraitMetric("空间行为", "3", "日环比 0%") + renderPortraitMetric("可疑行为", device.alarmCount ? "1" : "0", "日环比 0%") + renderPortraitMetric("越线行为", "0", "日环比 0%") + '</div><div class="asset-portrait-large-trend" aria-label="近二十四小时行为趋势">' + [22, 30, 26, 39, 35, 52, 41, 58, 47, 66, 60, 74, 68, 56, 62, 49, 45, 54, 42, 36, 40, 32, 28, 24].map(function (height, index) { return '<span style="--trend-height:' + height + '%" title="' + String(index).padStart(2, "0") + ':00"></span>'; }).join("") + '</div>');
-    const table = '<div class="asset-portrait-table-wrap"><table class="asset-portrait-table asset-portrait-behavior-table"><thead><tr><th>序号</th><th>发生时间</th><th>行为类别</th><th>描述</th><th>风险标签</th><th>主体</th><th>客体</th><th>上报设备</th></tr></thead><tbody>' + events.map(function (row, index) {
-      return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(model.sample.updated.slice(0, 11) + String(14 - index).padStart(2, "0") + ":" + String(12 + index * 7).padStart(2, "0") + ':00') + '</td><td>' + escapeHtml(row.category) + '</td><td>' + escapeHtml(row.description) + '</td><td><span class="asset-portrait-result is-pass">' + escapeHtml(row.risk) + '</span></td><td>' + escapeHtml(row.subject) + '</td><td>' + escapeHtml(row.object) + '</td><td>' + escapeHtml(row.reporter) + '</td></tr>';
-    }).join("") + '</tbody></table></div>' + renderPortraitPagination(events.length);
-    return '<div class="asset-portrait-behavior-view">' +
-      '<div class="asset-portrait-behavior-top">' + behaviorType + suspicious + trend + '</div>' +
-      portraitPanel("最新行为", table, "asset-portrait-panel--table") +
-    '</div>';
+  function renderAssetPortraitBehavior(device) {
+    return window.PortraitBehaviors.render(getAssetBehaviorRecords(device), { scope: "asset", scopeId: device.id, period: "week" });
   }
 
   function getPortraitAlertType(alert) {
@@ -2405,7 +2402,7 @@
   }
 
   function renderAssetPortraitAlerts(device) {
-    return window.PlatformAlarmUI.viewMarkup({ assetId: device.id, siteId: device.siteId, relatedDomain: device.domain, selectedId: assetPortraitSelectedAlertId });
+    return '<div class="portrait-alert-view">' + window.PortraitCharts.alarmSummary(getPortraitDeviceAlerts(device)) + window.PlatformAlarmUI.viewMarkup({ assetId: device.id, siteId: device.siteId, relatedDomain: device.domain, selectedId: assetPortraitSelectedAlertId }) + '</div>';
   }
 
   function getVulnerabilityRows(device, alertCount) {
@@ -2471,7 +2468,7 @@
     return '<div class="asset-portrait-vulnerability-view">' +
       '<section class="asset-portrait-baseline-task" data-asset-baseline-task role="group" aria-label="当前资产基线核查进度" hidden></section>' +
       portraitPanel("评估维度", renderPortraitRadar(dimensions, false), "asset-portrait-panel--dimension") +
-      portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><button type="button" data-portrait-baseline-check>基线核查当前资产</button><small data-asset-portrait-evaluated-at>评估时间：' + escapeHtml(model.sample.updated) + '</small></div>') +
+      portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><button type="button" data-portrait-baseline-check>基线核查当前资产</button><small data-asset-portrait-evaluated-at>评估时间：' + escapeHtml(model.sample?.updated || "未取得") + '</small></div>') +
       portraitPanel("历史评估", '<div class="asset-portrait-history-content" data-asset-baseline-history></div>', "asset-portrait-panel--history") +
       portraitPanel("评估明细", '<div class="asset-portrait-table-wrap"><table class="asset-portrait-table"><thead><tr><th>序号</th><th>评估维度</th><th>风险项</th><th>评估要求</th><th>安全风险分析</th><th>评估结果</th></tr></thead><tbody>' + rows.map(function (row, index) { return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(row[0]) + '</td><td>' + escapeHtml(row[1]) + '</td><td>' + escapeHtml(row[2]) + '</td><td>' + escapeHtml(row[3]) + '</td><td><span class="asset-portrait-result ' + (row[4] === "合格" ? "is-pass" : "is-review") + '">' + escapeHtml(row[4]) + '</span></td></tr>'; }).join("") + '</tbody></table></div>', "asset-portrait-panel--wide asset-portrait-panel--table") +
     '</div>';
@@ -2510,7 +2507,13 @@
     renderAssetPortraitTabs();
     if (device.domain === "backbone") {
       backboneOperations.renderPortrait(device, activeAssetPortraitTab);
+      if (["overview", "behavior", "alerts"].includes(activeAssetPortraitTab)) renderAssetPortraitSidebar(device, model);
+      if (activeAssetPortraitTab === "overview") content.innerHTML = renderAssetPortraitOverview(device, model);
+      else if (activeAssetPortraitTab === "behavior") content.innerHTML = renderAssetPortraitBehavior(device, model);
+      else if (activeAssetPortraitTab === "alerts") content.innerHTML = renderAssetPortraitAlerts(device);
       window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
+      window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device));
+      content.querySelectorAll('table:not(.pb-table)').forEach(table => window.PlatformContentLayers.paginate(table));
       backboneOperations.restoreBookmark(portraitFocus);
       return;
     }
@@ -2524,7 +2527,8 @@
     else content.innerHTML = renderAssetPortraitOverview(device, model);
     content.querySelectorAll('.asset-portrait-pagination').forEach(pager => pager.remove());
     window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
-    window.PlatformContentLayers.paginateTables(content);
+    window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device));
+    content.querySelectorAll('table:not(.pb-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     if (activeAssetPortraitTab === "vulnerability") {
       renderAssetBaselineHistory(device);
       renderAssetBaselineTask(device);
@@ -2635,7 +2639,7 @@
     if (device.domain === "backbone") backboneOperations.beginPortrait(device);
     const requestedTab = ASSET_PORTRAIT_TABS.some(function (tab) { return tab.key === tabKey; }) ? tabKey : "overview";
     assetPortraitReturnTarget = trigger || document.activeElement;
-    modal.dataset.presentation = presentation || 'drawer';
+    modal.dataset.presentation = 'modal';
     assetBaselineHistoryPage = 1;
     assetBaselineHistoryRenderedTaskId = "";
     assetPortraitDeviceId = device.id;
@@ -2647,12 +2651,9 @@
     closeAssetConfig();
     renderAssetPortrait(device);
     modal.hidden = false;
-    if (device.domain === "backbone") {
-      backboneOperations.setBackgroundInert(true);
-    }
     const closeButton = modal.querySelector('[data-asset-portrait-close="button"]');
-    if (closeButton) closeButton.setAttribute('aria-label', presentation === 'modal' ? '关闭资产详情' : '关闭资产画像抽屉');
-    if (presentation === 'modal') window.PlatformContentLayers.open(modal, { trigger: assetPortraitReturnTarget, onClose: closeAssetPortrait, focus: closeButton });
+    if (closeButton) closeButton.setAttribute('aria-label', '关闭资产画像');
+    window.PlatformContentLayers.open(modal, { trigger: assetPortraitReturnTarget, onClose: closeAssetPortrait, focus: closeButton });
     if (closeButton) closeButton.focus({ preventScroll: true });
     if (assetPortraitSelectedAlertId) {
       const selectedRow = Array.from(modal.querySelectorAll("[data-portrait-alert-row]")).find(function (row) {
@@ -2671,7 +2672,7 @@
     modal.hidden = true;
     if (modal.classList.contains("is-router-portrait")) {
       modal.classList.remove("is-router-portrait");
-      backboneOperations.setBackgroundInert(false);
+
     }
     assetPortraitDeviceId = "";
     assetPortraitSelectedAlertId = "";
@@ -2714,6 +2715,7 @@
     return {
       assets: assets,
       alerts: alerts,
+      behaviors: getPortraitBehaviorRecords(),
       security: security,
       unknown: getSpaceUnknownAssets(),
       metrics: [
@@ -2732,6 +2734,7 @@
     if (!sidebar) return;
     const assets = snapshot.assets;
     const count = function (predicate) { return assets.filter(predicate).length; };
+    const behaviorSummary = window.PortraitBehaviors.summarize(snapshot.behaviors);
     const urgent = snapshot.alerts.filter(function (alert) { return getPortraitSeverity(alert).key === "urgent"; }).length;
     const major = snapshot.alerts.filter(function (alert) { return getPortraitSeverity(alert).key === "major"; }).length;
     sidebar.innerHTML = '<div class="space-portrait-sidebar__hero">' + spacePortraitIcon("building", "") +
@@ -2746,8 +2749,8 @@
         '<div><dt>监测装置</dt><dd>' + count(function (item) { return /检测|采集|审计/.test(item.type); }) + '</dd></div>' +
       '</dl>' +
       '<dl class="space-portrait-sidebar__facts is-secondary">' +
-        '<div><dt>空间行为</dt><dd>5</dd></div><div><dt>可疑行为</dt><dd>' + snapshot.alerts.filter(function (alert) { return alert.domain === "operations"; }).length + '</dd></div>' +
-        '<div><dt>越线行为</dt><dd>0</dd></div><div><dt>安全告警</dt><dd>' + snapshot.alerts.length + '</dd></div>' +
+        '<div><dt>空间行为</dt><dd>' + behaviorSummary.total + '</dd></div><div><dt>可疑行为</dt><dd>' + behaviorSummary.suspicious + '</dd></div>' +
+        '<div><dt>越线行为</dt><dd>' + behaviorSummary.crossline + '</dd></div><div><dt>安全告警</dt><dd>' + snapshot.alerts.length + '</dd></div>' +
         '<div><dt>紧急告警</dt><dd>' + urgent + '</dd></div><div><dt>重要告警</dt><dd>' + major + '</dd></div>' +
       '</dl>';
   }
@@ -2773,10 +2776,7 @@
 
   function renderSpacePortraitOverview(snapshot) {
     const domainKeys = getDomainKeys(activeSite);
-    const nodes = domainKeys.map(function (key) {
-      const count = snapshot.assets.filter(function (device) { return device.domain === key; }).length;
-      return '<div class="space-portrait-map-node"><span>' + domainMeta[key].icon + '</span><strong>' + domainMeta[key].label + '</strong><small>' + count + ' 台已知资产</small></div>';
-    }).join('<span class="space-portrait-map-link" aria-hidden="true"></span>');
+    const behaviorSummary = window.PortraitBehaviors.summarize(snapshot.behaviors);
     const riskItems = [
       ["系统配置", snapshot.alerts.filter(function (item) { return item.domain === "service"; }).length],
       ["运行情况", snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length],
@@ -2784,9 +2784,9 @@
     ];
     const critical = snapshot.alerts.filter(function (item) { return getPortraitSeverity(item).key === "urgent"; }).length;
     return '<div class="space-portrait-overview">' +
-      portraitPanel("网络空间图", '<div class="space-portrait-map"><div class="space-portrait-map__path">' + nodes + '</div><div class="space-portrait-map__footer"><span>当前位置：' + escapeHtml(getSiteLabel(activeSite)) + '</span><span>安全域 ' + domainKeys.length + ' 个 · 纵向加密装置 ' + activeSite.encryption + ' 台</span></div></div>', "space-portrait-overview__map") +
+      portraitPanel("网络空间图", window.PortraitTopologyPreview.renderSpace(window.NetworkTopology.getScene()), "space-portrait-overview__map") +
       portraitPanel("脆弱性评估", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + Math.max(55, 92 - snapshot.alerts.length * 2 - activeSite.issues.length * 5) + ' 分</strong><span>空间安全评分</span></div></div><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + row[0] + '</span><strong>' + row[1] + ' 项待核验</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk") +
-      portraitPanel("空间行为", '<div class="space-portrait-stat-grid"><div><strong>5</strong><span>空间行为</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length + '</strong><span>可疑行为</span></div><div><strong>0</strong><span>越线行为</span></div></div>' + renderSpaceBars([14, 24, 20, 36, 25, 46, 31, 52, 45, 58, 42, 33], "近 24 小时空间行为趋势"), "space-portrait-overview__behavior") +
+      portraitPanel("空间行为", '<div class="space-portrait-stat-grid"><div><strong>' + behaviorSummary.total + '</strong><span>空间行为</span></div><div><strong>' + behaviorSummary.suspicious + '</strong><span>可疑行为</span></div><div><strong>' + behaviorSummary.crossline + '</strong><span>越线行为</span></div></div>' + window.PortraitBehaviors.renderTrend(snapshot.behaviors, { compact: true }), "space-portrait-overview__behavior") +
       portraitPanel("安全告警", '<div class="space-portrait-alert-summary"><div><strong>' + snapshot.alerts.length + '</strong><span>告警总数</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.status === "未确认"; }).length + '</strong><span>未确认</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.status === "处理中"; }).length + '</strong><span>处理中</span></div><div><strong>' + critical + '</strong><span>紧急</span></div></div><ul class="space-portrait-recent-alerts">' + snapshot.alerts.slice(0, 3).map(function (alert) { return '<li><span class="asset-portrait-level is-' + getPortraitSeverity(alert).key + '">' + getPortraitSeverity(alert).label + '</span><span>' + escapeHtml(alert.title) + '</span></li>'; }).join("") + '</ul>', "space-portrait-overview__alerts") +
       portraitPanel("暴露面", '<div class="space-portrait-exposure"><div><strong>' + (snapshot.assets.length * 2) + '</strong><span>开放端口</span></div><div><strong>' + domainKeys.length + '</strong><span>网络访问可达域</span></div><div><strong>0</strong><span>异常外设接入</span></div><div><strong>3</strong><span>应用协议类型</span></div></div>', "space-portrait-overview__exposure") +
       portraitPanel("资产管控", '<div class="space-portrait-control"><div><strong>' + snapshot.assets.length + '</strong><span>已登记资产</span></div><div><strong>' + snapshot.unknown.length + '</strong><span>待识别资产</span></div><div><strong>' + snapshot.security.length + '</strong><span>安防设备</span></div></div>', "space-portrait-overview__control") +
@@ -2829,31 +2829,11 @@
   }
 
   function renderSpacePortraitBehavior(snapshot) {
-    const assets = snapshot.assets;
-    const sample = assets.slice(0, 5);
-    const events = ["配置采集", "管理登录", "状态心跳", "拓扑发现", "日志上送"].map(function (category, index) {
-      const device = sample[index] || assets[0];
-      return { category: category, device: device, time: "2026-09-16 " + String(14 - index).padStart(2, "0") + ":" + String(12 + index * 7).padStart(2, "0") + ":00" };
-    });
-    const rangeLabel = spaceBehaviorRange === "month" ? "近一月" : spaceBehaviorRange === "custom" ? "自定义" : "近一周";
-    const rangeDates = spaceBehaviorRange === "month" ? "2026/08/23—2026/09/21" : spaceBehaviorRange === "custom" ? "2026/09/18—2026/09/21" : "2026/09/15—2026/09/21";
-    const rangeValues = spaceBehaviorRange === "month" ? [20, 32, 22, 36, 31, 51, 44, 56, 38, 62, 48, 41] : spaceBehaviorRange === "custom" ? [10, 18, 16, 29, 20, 33, 27, 42, 36, 51, 39, 30] : [15, 20, 18, 24, 30, 28, 22, 36, 32, 45, 38, 28];
-    const rangeTools = '<div class="space-portrait-range"><span>' + rangeDates + '</span><button type="button" data-space-behavior-range="week" class="' + (spaceBehaviorRange === "week" ? 'is-active' : '') + '">近一周</button><button type="button" data-space-behavior-range="month" class="' + (spaceBehaviorRange === "month" ? 'is-active' : '') + '">近一月</button><button type="button" data-space-behavior-range="custom" class="' + (spaceBehaviorRange === "custom" ? 'is-active' : '') + '">自定义</button></div>';
-    const visibleEvents = spaceBehaviorCategory === "all" ? events : events.filter(function (item) { return item.category === spaceBehaviorCategory; });
-    const body = '<div class="space-portrait-behavior-top">' +
-      portraitPanel("行为类型", rangeTools + '<div class="space-portrait-behavior-types"><div><strong>' + events.length + '</strong><span>空间行为</span></div><div><strong>0</strong><span>越线行为</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length + '</strong><span>可疑行为</span></div></div>' + renderSpaceBars(rangeValues, rangeLabel + "行为类型趋势")) +
-      portraitPanel("可疑行为", rangeTools + '<div class="space-portrait-defense">' + spacePortraitIcon("shield", "") + '<strong>' + snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length + '</strong><span>安防设施运行异常</span></div><div class="space-portrait-defense-steps">' + ["初始访问", "执行", "持久化", "提升权限", "横向移动", "发现"].map(function (label) { return '<span>' + label + '</span>'; }).join("") + '</div>') +
-      portraitPanel("行为趋势", '<div class="space-portrait-behavior-types"><div><strong>' + events.length + '</strong><span>空间行为</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length + '</strong><span>可疑行为</span></div><div><strong>0</strong><span>越线行为</span></div></div>' + renderSpaceBars([23, 27, 34, 25, 42, 30, 38, 45, 50, 44, 32, 28], "近 24 小时行为趋势")) + '</div>';
-    const rows = visibleEvents.map(function (item, index) {
-      return '<tr><td>' + (index + 1) + '</td><td>' + item.time + '</td><td>' + item.category + '</td><td>' + (item.category === "拓扑发现" ? "识别上联设备与拓扑连接关系" : item.category) + '</td><td>正常</td><td>' + escapeHtml(item.device ? item.device.networkInfo.managementIp : "—") + '</td><td>' + escapeHtml(item.device ? item.device.name : "—") + '</td><td>安全监测平台</td></tr>';
-    }).join("");
-    return body + '<div class="space-portrait-toolbar"><strong>最新行为</strong><div class="space-portrait-toolbar__actions"><button type="button" data-space-refresh>刷新</button><button type="button" data-space-reset>重置</button><button type="button" data-space-filter-toggle aria-expanded="' + spaceBehaviorFilterOpen + '">筛选</button></div></div>' +
-      (spaceBehaviorFilterOpen ? '<div class="space-portrait-filters"><label>行为类别 <select data-space-behavior-category><option value="all">全部类别</option>' + ["配置采集", "管理登录", "状态心跳", "拓扑发现", "日志上送"].map(function (category) { return '<option value="' + category + '"' + (spaceBehaviorCategory === category ? ' selected' : '') + '>' + category + '</option>'; }).join("") + '</select></label></div>' : '') +
-      portraitPanel("最近采集记录", '<div class="space-portrait-table-wrap"><table class="space-portrait-table"><thead><tr><th>序号</th><th>发生时间</th><th>行为类别</th><th>描述</th><th>风险标签</th><th>主体</th><th>客体</th><th>上报设备</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="space-portrait-pagination">共 ' + visibleEvents.length + ' 条数据</div>', "space-portrait-behavior-list");
+    return window.PortraitBehaviors.render(snapshot.behaviors, { scope: "space", scopeId: activeSite.id, period: spaceBehaviorRange });
   }
 
   function renderSpacePortraitAlerts(snapshot) {
-    return window.PlatformAlarmUI.viewMarkup({ siteId: activeSite.id });
+    return '<div class="portrait-alert-view">' + window.PortraitCharts.alarmSummary(snapshot.alerts) + window.PlatformAlarmUI.viewMarkup({ siteId: activeSite.id }) + '</div>';
   }
 
   function renderSpacePortraitVulnerability(snapshot) {
@@ -2899,7 +2879,8 @@
     if (activeSpacePortraitTab !== 'assets') {
       content.querySelectorAll('.asset-portrait-pagination, .space-portrait-pagination').forEach(pager => pager.remove());
       window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
-    window.PlatformContentLayers.paginateTables(content);
+      window.PortraitCharts.bindAlarmSummary(content, snapshot.alerts);
+      content.querySelectorAll('table:not(.pb-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     }
     content.scrollTop = 0;
   }
@@ -2924,9 +2905,9 @@
     closeAssetPortrait(false);
     closeAssetConfig();
     modal.hidden = false;
-    const detail = document.querySelector("[data-topology-detail-view]");
-    if (detail) detail.inert = true;
+    modal.dataset.presentation = "modal";
     renderSpacePortrait();
+    window.PlatformContentLayers.open(modal, { trigger: spacePortraitReturnTarget, onClose: closeSpacePortrait, focus: modal.querySelector('[data-space-portrait-close="button"]') });
     const closeButton = modal.querySelector('[data-space-portrait-close="button"]');
     if (closeButton) closeButton.focus({ preventScroll: true });
   }
@@ -2934,9 +2915,8 @@
   function closeSpacePortrait(restoreFocus) {
     const modal = document.querySelector("[data-space-portrait-modal]");
     if (!modal || modal.hidden) return;
+    window.PlatformContentLayers.close(modal, restoreFocus);
     modal.hidden = true;
-    const detail = document.querySelector("[data-topology-detail-view]");
-    if (detail) detail.inert = false;
     if (restoreFocus !== false && spacePortraitReturnTarget && spacePortraitReturnTarget.isConnected) {
       spacePortraitReturnTarget.focus({ preventScroll: true });
     }
@@ -3750,6 +3730,12 @@
     window.addEventListener('platform-alarms-changed', () => {
       const topology = getActiveTopology();
       topology.alerts = window.PlatformProvinceAlarms.list({ siteId: topology.id }).filter(alert => isSiteAlertVisible(topology, alert));
+      const assetPortrait = document.querySelector("[data-asset-portrait-modal]");
+      if (!assetPortrait.hidden && activeAssetPortraitTab === "overview") {
+        const device = deviceRegistry.get(assetPortraitDeviceId);
+        if (device) renderAssetPortrait(device);
+      }
+      if (!document.querySelector("[data-space-portrait-modal]").hidden && activeSpacePortraitTab === "overview") renderSpacePortrait();
     });
     backboneOperations.configure({
       isBackbone: function () { return activeTopologyMode === "backbone" && !document.querySelector("[data-topology-detail-view]").hidden; },

@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261022-5">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261023-1">
   <link rel="stylesheet" href="site-topology.css?v=20261022-2">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
-  <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261019-3">
+  <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261023-1">
   <link rel="stylesheet" href="network-topology.css?v=20261019-6">
+  <link rel="stylesheet" href="portrait-behaviors.css?v=20261023-1">
+  <link rel="stylesheet" href="portrait-layout.css?v=20261023-1">
 </head>
 
 <body data-page-id="security-overview.network-architecture">
@@ -233,7 +235,7 @@
                   <h2 id="asset-portrait-title">资产画像</h2>
                   <span data-asset-portrait-context>当前资产</span>
                 </div>
-                <button class="context-drawer__close" type="button" data-asset-portrait-close="button" aria-label="关闭资产画像抽屉">×</button>
+                <button class="context-drawer__close" type="button" data-asset-portrait-close="button" aria-label="关闭资产画像">×</button>
               </header>
               <nav class="asset-portrait-tabs" data-asset-portrait-tabs role="tablist" aria-label="资产画像功能"></nav>
               <div class="asset-portrait-layout">
@@ -256,7 +258,7 @@
                   <h2 id="space-portrait-title">空间画像</h2>
                   <span data-space-portrait-context>当前位置</span>
                 </div>
-                <button class="context-drawer__close" type="button" data-space-portrait-close="button" aria-label="关闭空间画像抽屉">×</button>
+                <button class="context-drawer__close" type="button" data-space-portrait-close="button" aria-label="关闭空间画像">×</button>
               </header>
               <nav class="space-portrait-tabs" data-space-portrait-tabs role="tablist" aria-label="空间画像功能"></nav>
               <div class="space-portrait-kpis" data-space-portrait-kpis></div>
@@ -325,7 +327,7 @@
   <script defer src="../../../shared/baseline-checks.js"></script>
   <script defer src="../../../shared/attack-events.js?v=20261019-1"></script>
   <script defer src="../../../shared/province-alerts-demo.js?v=20261019-1"></script>
-  <script defer src="../../../shared/alarm-ui.js?v=20261019-2"></script>
+  <script defer src="../../../shared/alarm-ui.js?v=20261023-1"></script>
   <script defer src="../../../shared/vendor/elkjs-0.12.0/elk.bundled.js?v=0.12.0"></script>
   <script defer src="../../../shared/vendor/antv-g6-5.0.49/g6.min.js?v=5.0.49"></script>
   <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
@@ -334,6 +336,9 @@
   <script defer src="network-topology-layout.js?v=20261019-6"></script>
   <script defer src="network-topology.js?v=20261019-5"></script>
   <script defer src="backbone-topology-operations.js?v=20261008-1"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261022-5"></script>
+  <script defer src="portrait-topology-preview.js?v=20261023-1"></script>
+  <script defer src="portrait-behaviors.js?v=20261023-1"></script>
+  <script defer src="portrait-charts.js?v=20261023-1"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261023-1"></script>
 </body>
 </html>

@@ -56,3 +56,7 @@
 .unified-alarm-table--detailed th:nth-child(1), .unified-alarm-table--detailed td:nth-child(1),
 .unified-alarm-table--detailed th:nth-child(2), .unified-alarm-table--detailed td:nth-child(2) { text-align: center; }
 .unified-alarm-table--detailed td:nth-child(3), .unified-alarm-table--detailed td:nth-child(4) { font-variant-numeric: tabular-nums; }
+.unified-alarm-table--detailed :is(th, td):last-child { right: auto; left: auto; }
+.unified-alarm-table--detailed td:last-child { position: static; }
+.unified-alarm-table--detailed input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--color-primary); cursor: pointer; }
+.unified-alarm-table--detailed input[type="checkbox"]:disabled { cursor: default; }

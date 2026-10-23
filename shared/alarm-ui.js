@@ -7,7 +7,7 @@
   const initialized = new WeakSet();
   const alarmColumns = [
     ['', 44], ['序号', 60], ['开始时间', 160], ['最新时间', 160],
-    ['告警名称', 200], ['告警类型', 140], ['描述', 300], ['告警级别', 100],
+    ['告警名称', 200], ['告警类型', 140], ['描述', 300], ['告警等级', 100],
     ['发起资产', 170], ['受影响资产', 170], ['上报设备', 170], ['采集设备', 170],
     ['区域', 160], ['安全区', 120], ['处置状态', 120], ['操作', 150]
   ];
@@ -120,11 +120,14 @@
     });
     return modal;
   }
+  function colgroupMarkup() {
+    return '<colgroup>' + alarmColumns.map(column => '<col style="width:' + column[1] + 'px">').join('') + '</colgroup>';
+  }
+  function headerMarkup(selectionMarkup = '<input type="checkbox" data-unified-select-page aria-label="选择当前页告警">') {
+    return '<thead><tr>' + alarmColumns.map((column, index) => '<th scope="col">' + (index === 0 ? selectionMarkup : esc(column[0])) + '</th>').join('') + '</tr></thead>';
+  }
   function viewMarkup(query) {
-    const columns = alarmColumns.map(column => column[0]);
-    const colgroup = '<colgroup>' + alarmColumns.map(column => '<col style="width:' + column[1] + 'px">').join('') + '</colgroup>';
-    const headers = columns.map((label, index) => '<th scope="col">' + (index === 0 ? '<input type="checkbox" data-unified-select-page aria-label="选择当前页告警">' : label) + '</th>').join('');
-    return '<section class="unified-alarm-view" data-unified-alarm-view data-site-id="' + esc(query.siteId || '') + '" data-asset-id="' + esc(query.assetId || '') + '" data-related-domain="' + esc(query.relatedDomain || '') + '" data-selected-id="' + esc(query.selectedId || '') + '"><div class="unified-alarm-summary" data-unified-summary></div><div class="unified-alarm-filters"><label>告警类型 <select data-unified-category>' + categoryOptions('') + '</select></label><label>告警名称 <input type="search" data-unified-search placeholder="搜索名称或编号"></label><button type="button" class="button-secondary" data-unified-reset>重置</button><button type="button" class="button-secondary" data-unified-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-unified-dispose disabled>批量处置</button></div><div class="monitor-table-scroll unified-alarm-table-wrap"><table class="monitor-table unified-alarm-table unified-alarm-table--detailed" data-business-table="router-alerts">' + colgroup + '<thead><tr>' + headers + '</tr></thead><tbody data-unified-rows></tbody></table></div><div class="unified-related-issues" data-unified-related></div></section>';
+    return '<section class="unified-alarm-view" data-unified-alarm-view data-site-id="' + esc(query.siteId || '') + '" data-asset-id="' + esc(query.assetId || '') + '" data-related-domain="' + esc(query.relatedDomain || '') + '" data-selected-id="' + esc(query.selectedId || '') + '"><div class="unified-alarm-summary" data-unified-summary></div><div class="unified-alarm-filters"><label>告警类型 <select data-unified-category>' + categoryOptions('') + '</select></label><label>告警名称 <input type="search" data-unified-search placeholder="搜索名称或编号"></label><button type="button" class="button-secondary" data-unified-reset>重置</button><button type="button" class="button-secondary" data-unified-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-unified-dispose disabled>批量处置</button></div><div class="monitor-table-scroll unified-alarm-table-wrap"><table class="monitor-table unified-alarm-table unified-alarm-table--detailed" data-business-table="router-alerts">' + colgroupMarkup() + headerMarkup() + '<tbody data-unified-rows></tbody></table></div><div class="unified-related-issues" data-unified-related></div></section>';
   }
   function initViews(container, options = {}) {
     container.querySelectorAll('[data-unified-alarm-view]').forEach(root => {
@@ -196,5 +199,5 @@
     else if (button.dataset.unifiedAlertAction === 'dispose') openDisposition(id, button);
     else openDetail(id, button, document.body.dataset.pageId === 'security-overview.alarm-monitoring' && !button.closest('.content-layer') ? { layer: document.querySelector('[data-alarm-drawer]') } : undefined);
   });
-  window.PlatformAlarmUI = Object.freeze({ categoryOptions, tag, rowActions, detailMarkup, openDetail, openConfirm, openDisposition, viewMarkup, initViews, openList });
+  window.PlatformAlarmUI = Object.freeze({ columnCount: alarmColumns.length, colgroupMarkup, headerMarkup, alarmCells, categoryOptions, tag, rowActions, detailMarkup, openDetail, openConfirm, openDisposition, viewMarkup, initViews, openList });
 }());
