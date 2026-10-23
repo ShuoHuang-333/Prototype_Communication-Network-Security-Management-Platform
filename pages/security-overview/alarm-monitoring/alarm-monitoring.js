@@ -152,6 +152,27 @@
       document.querySelector('[data-alarm-latest]').textContent = '最近发现 未取得';
     }
   }
+  function openRequestedAlarm(id, trigger) {
+    if (!id) return;
+    refresh();
+    const alert = model.get(id);
+    if (!alert) {
+      window.PlatformContentLayers.showDetail('告警提示', '<p>该告警暂不可用，请在告警列表中查询。</p>', trigger);
+      return;
+    }
+    // Locate the exact record, including records beyond the first page.
+    filterKeys.forEach(key => { control(key).value = ''; });
+    const index = alarms.findIndex(item => item.id === id);
+    page = Math.max(1, Math.floor(index / pageSize) + 1);
+    renderRows();
+    const row = Array.from(document.querySelectorAll('[data-alarm-rows] [data-alarm-id]')).find(item => item.dataset.alarmId === id);
+    const detailButton = row?.querySelector('[data-unified-alert-action="detail"]');
+    if (row) document.querySelector('[data-alarm-scroll]').scrollTop = row.offsetTop - row.parentElement.offsetTop;
+    ui.openDetail(alert, detailButton || trigger, { layer: document.querySelector('[data-alarm-drawer]') });
+    const url = new URL(window.location.href);
+    url.searchParams.delete('alarmId');
+    window.history.replaceState(null, '', url.href);
+  }
   document.addEventListener('DOMContentLoaded', () => {
     const table = document.querySelector('[data-alarm-table]');
     table.innerHTML = ui.colgroupMarkup() + ui.headerMarkup('<input type="checkbox" data-alarm-select-page aria-label="选择当前页告警">') + '<tbody id="alarm-results" data-alarm-rows></tbody>';
@@ -196,6 +217,8 @@
     pagination.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-alarm-jump]')) { event.preventDefault(); changePagination(event); } });
     document.querySelectorAll('[data-alarm-close]').forEach(button => button.addEventListener('click', () => window.PlatformContentLayers.close(document.querySelector('[data-alarm-drawer]'))));
     window.addEventListener('platform-alarms-changed', refresh); window.addEventListener('focus', refresh);
+    window.addEventListener('platform-open-alarm', event => openRequestedAlarm(event.detail?.id, event.detail?.trigger));
+    openRequestedAlarm(new URLSearchParams(window.location.search).get('alarmId'));
     window.setInterval(refresh, 1000);
   });
 }());

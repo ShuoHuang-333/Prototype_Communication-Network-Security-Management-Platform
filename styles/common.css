@@ -167,290 +167,88 @@ a:focus-visible {
  * 4. 公共顶部菜单栏
  * 由 shared/navigation-shell.js 统一生成，首页和任何二级页面都不复制此结构。
  * ------------------------------------------------------------ */
+/* Primary navigation and open-function tabs occupy separate 50px / 34px rows. */
 .app-header {
+  --header-accent: #58d6cc;
+  --header-title-surface: #005d55;
+  --header-highlight: rgba(255, 255, 255, 0.12);
   position: relative;
   z-index: 100;
+  display: grid;
+  grid-template-rows: 50px 34px;
   height: var(--header-height);
   color: var(--color-on-primary);
   background: var(--color-primary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
 }
-
-.app-header__brand {
-  position: absolute;
-  top: 14px;
-  left: var(--space-page-padding);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 164px;
-}
-
-/*
- * 当前项目还没有正式 Logo 图片。
- * 这里用 CSS 画出简洁的“电网”圆形标记作为原型占位。
- * 将来拿到可用 Logo 后，只需替换此区域的内部内容或背景图片。
- */
-.brand-mark {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  border: 2px solid rgba(255, 255, 255, 0.95);
-  border-radius: 50%;
-}
-
-.brand-mark::before,
-.brand-mark::after {
-  position: absolute;
-  inset: 7px;
-  content: "";
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-radius: 50%;
-}
-
-.brand-mark::after {
-  inset: 4px 17px;
-  border-top: 0;
-  border-bottom: 0;
-  border-radius: 0;
-}
-
-.brand-copy {
-  display: flex;
-  flex-direction: column;
-  line-height: 1;
-}
-
-.brand-copy strong {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-}
-
-.brand-copy small {
-  margin-top: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-
-.platform-title {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  margin: 0;
-  font-size: var(--font-page-title-size);
-  font-weight: 600;
-  line-height: var(--font-page-title-line-height);
-  letter-spacing: 1px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.platform-title a {
-  display: block;
-  color: inherit;
-  cursor: pointer;
-}
-
-.platform-title a:hover {
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.primary-menu {
-  position: absolute;
-  bottom: 4px;
-  left: 220px;
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 37px;
-}
-
-.primary-menu-item {
-  position: relative;
-}
-
-.primary-menu-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 130px;
-  height: 34px;
-  padding: 0 12px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.94);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-body-size);
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  transition: background-color 160ms ease, border-color 160ms ease;
-}
-
-.primary-menu-button:hover,
-.primary-menu-item.is-open .primary-menu-button {
-  background: rgba(255, 255, 255, 0.13);
-}
-
-.primary-menu-button.is-active {
-  background: rgba(0, 77, 64, 0.36);
-}
-
-.primary-menu-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: currentColor;
-  font-size: 18px;
-  line-height: 1;
-}
-
-/*
- * 一级菜单点击后出现的二级功能下拉框。
- * 该区域使用白底、浅边框、轻量阴影，符合 DESIGN.md 对临时浮层的约束。
- */
-.primary-dropdown {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  display: none;
-  width: 248px;
-  padding: 8px;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16);
-}
-
-.primary-menu-item.is-open .primary-dropdown {
-  display: block;
-}
-
-.primary-dropdown__title {
-  display: block;
-  padding: 5px 8px;
-  color: var(--color-text-secondary);
-  font-size: var(--font-caption-size);
-  line-height: var(--font-caption-line-height);
-}
-
-.primary-dropdown__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 38px;
-  padding: 8px;
-  cursor: pointer;
-  color: var(--color-text);
-  background: transparent;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-body-size);
-  line-height: 20px;
-  text-align: left;
-}
-
-.primary-dropdown__item:hover,
-.primary-dropdown__item.is-current {
-  color: var(--color-primary);
-  background: #edf7f5;
-}
-
-.primary-dropdown__item--future {
-  color: var(--color-text-secondary);
-}
-
-.primary-dropdown__item--future:hover {
-  color: var(--color-primary);
-}
-
-.dropdown-item__status {
-  flex: 0 0 auto;
-  margin-left: 8px;
-  color: var(--color-text-disabled);
-  font-size: 11px;
-}
-
-.app-header__utilities {
-  position: absolute;
-  right: var(--space-page-padding);
-  bottom: 4px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 37px;
-}
-
-.header-utility-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 11px;
-  cursor: pointer;
-  color: var(--color-on-primary);
-  background: rgba(0, 77, 64, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.44);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-body-size);
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.header-utility-button:hover {
-  background: rgba(255, 255, 255, 0.13);
-}
-
-.header-utility-button--compact {
-  width: 36px;
-  padding: 0;
-  font-size: 19px;
-}
-
-.header-utility-button--time {
-  min-width: 172px;
-}
-
-.header-utility-button--user {
-  min-width: 92px;
-}
-
-.notification-control {
-  position: relative;
-}
-
-.notification-badge {
-  position: absolute;
-  top: -8px;
-  right: -6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 4px;
-  color: var(--color-on-primary);
-  background: var(--color-error);
-  border: 2px solid var(--color-primary);
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.header-caret,
-.utility-caret {
-  font-size: 11px;
-  transform: translateY(-1px);
-}
+.app-header__primary { position: relative; height: 50px; }
+.app-header__brand { position: absolute; top: 8px; left: 24px; display: flex; align-items: center; gap: 8px; height: 34px; }
+/* CSS brand mark; no official logo artwork is supplied in this repository. */
+.brand-mark { position: relative; width: 32px; height: 32px; border: 1.5px solid currentColor; border-radius: 50%; }
+.brand-mark::before, .brand-mark::after { position: absolute; inset: 5px; content: ""; border: 1px solid currentColor; border-radius: 50%; }
+.brand-mark::after { inset: 3px 14px; border-top: 0; border-bottom: 0; border-radius: 0; }
+.brand-copy { display: flex; flex-direction: column; line-height: 1; }
+.brand-copy strong { font-size: 14px; font-weight: 600; letter-spacing: 0.5px; }
+.brand-copy small { margin-top: 5px; font-size: 9px; font-weight: 600; letter-spacing: 0.3px; }
+.platform-title { position: absolute; z-index: 2; top: 0; left: 50%; display: grid; place-items: center; width: 560px; height: 78px; margin: 0; transform: translateX(-50%); font-size: 27px; font-weight: 600; line-height: 38px; letter-spacing: 1.5px; white-space: nowrap; }
+.platform-title__frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.title-frame__outer { fill: var(--header-title-surface); stroke: var(--header-accent); stroke-width: 1.8; }
+.title-frame__inner { fill: none; stroke: var(--header-accent); stroke-opacity: 0.65; stroke-width: 1; }
+.title-frame__accent { fill: none; stroke: var(--color-on-primary); stroke-opacity: 0.8; stroke-width: 2; }
+.platform-title a { position: relative; display: block; color: inherit; }
+.platform-title a:hover { color: var(--header-accent); }
+.primary-menu { position: absolute; top: 0; display: flex; align-items: center; gap: 4px; height: 50px; }
+.primary-menu--left { left: 166px; }
+.primary-menu--right { left: 1256px; gap: 16px; }
+.primary-menu-item { position: relative; }
+.primary-menu-button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 8px; cursor: pointer; color: var(--color-on-primary); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color 160ms ease; }
+.primary-menu-button:hover, .primary-menu-item.is-open .primary-menu-button { background: var(--header-highlight); }
+.primary-menu-button.is-active { background: var(--color-primary-hover); border-color: rgba(255, 255, 255, 0.16); }
+.primary-menu-button.is-active::after { position: absolute; right: 20px; bottom: 0; left: 20px; height: 2px; content: ""; background: var(--header-accent); }
+.primary-menu-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 24px; height: 24px; }
+.primary-menu-icon svg { display: block; width: 24px; height: 24px; }
+.primary-dropdown { position: absolute; z-index: 4; top: calc(100% + 9px); left: 0; display: none; width: 248px; padding: 8px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-top: 2px solid var(--color-primary-hover); border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16); }
+.primary-menu-item.is-open .primary-dropdown { display: block; }
+.primary-dropdown__title { display: block; padding: 5px 8px; color: var(--color-text-secondary); font-size: var(--font-caption-size); line-height: var(--font-caption-line-height); }
+.primary-dropdown__item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 38px; padding: 8px; cursor: pointer; color: var(--color-text); background: transparent; border-radius: var(--radius-sm); font-size: var(--font-body-size); line-height: 20px; text-align: left; }
+.primary-dropdown__item:hover, .primary-dropdown__item.is-current { color: var(--color-primary); background: var(--color-surface-subtle); }
+.primary-dropdown__item--future { color: var(--color-text-secondary); }
+.dropdown-item__status { flex: 0 0 auto; margin-left: 8px; color: var(--color-text-disabled); font-size: var(--font-caption-size); }
+.app-header__utilities { position: absolute; top: 0; right: 24px; display: flex; align-items: center; gap: 12px; height: 50px; }
+.header-utility-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 8px; cursor: pointer; color: var(--color-on-primary); background: transparent; border-radius: var(--radius-sm); font-size: var(--font-body-size); line-height: 1; white-space: nowrap; }
+.header-utility-button svg { width: 20px; height: 20px; }
+.header-utility-button:hover { background: var(--header-highlight); }
+.header-utility-button--compact { width: 32px; padding: 0; }
+.header-utility-button--user { border-left: 1px solid rgba(255, 255, 255, 0.28); border-radius: 0; padding-left: 16px; }
+.utility-caret { font-size: 11px; }
+.header-workspace-bar { position: relative; display: grid; grid-template-columns: 640px 544px 456px 184px; grid-template-areas: "tabs title alarm clock"; align-items: center; gap: 16px; height: 34px; padding: 0 24px; color: var(--color-text); background: var(--color-surface); border-top: 2px solid var(--header-accent); border-bottom: 1px solid var(--color-border); }
+.header-alarm { grid-area: alarm; display: flex; align-items: center; gap: 8px; min-width: 0; height: 30px; }
+.header-alarm__link { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--color-error); font-size: var(--font-caption-size); line-height: 24px; }
+.header-alarm__link svg { flex: 0 0 auto; width: 16px; height: 16px; }
+.header-alarm__viewport { display: block; min-width: 0; overflow: hidden; }
+.header-alarm__link [data-header-alarm-text] { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.header-alarm__link.is-entering [data-header-alarm-text] { animation: header-alarm-enter 650ms cubic-bezier(0.22, 0.68, 0.3, 1) both; }
+@keyframes header-alarm-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .header-alarm__link.is-entering [data-header-alarm-text] { animation: none; } }
+.header-alarm__link:hover [data-header-alarm-text] { text-decoration: underline; text-underline-offset: 3px; }
+.header-alarm__link.is-empty { color: var(--color-text-secondary); }
+.header-alarm__position { flex: 0 0 auto; margin-left: auto; color: var(--color-text-secondary); font-size: var(--font-caption-size); font-variant-numeric: tabular-nums; }
+.function-tabs { grid-area: tabs; display: flex; align-items: center; gap: 4px; min-width: 0; height: 30px; }
+.function-tabs__list { position: relative; display: flex; align-items: center; flex: 1; gap: 6px; min-width: 0; height: 30px; overflow-x: auto; scrollbar-width: none; }
+.function-tabs__list::-webkit-scrollbar { display: none; }
+.function-tab { display: inline-flex; flex: 0 0 auto; align-items: center; height: 28px; color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); white-space: nowrap; }
+.function-tab a { display: flex; align-items: center; height: 100%; padding: 0 8px; font-size: var(--font-body-size); }
+.function-tab > button { display: grid; place-items: center; flex: 0 0 auto; width: 22px; height: 22px; margin-right: 2px; padding: 0; color: inherit; background: transparent; border-radius: 3px; cursor: pointer; }
+.function-tab > button svg { width: 12px; height: 12px; }
+.function-tab:hover { border-color: var(--color-primary); }
+.function-tab.is-active { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.function-tab > button:hover { background: rgba(128, 160, 155, 0.25); }
+.function-tabs__empty { color: var(--color-text-disabled); font-size: var(--font-caption-size); white-space: nowrap; }
+.function-tabs__scroll { display: grid; place-items: center; flex: 0 0 auto; width: 22px; height: 24px; padding: 0; color: var(--color-primary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 3px; cursor: pointer; }
+.function-tabs__scroll--prev svg { transform: rotate(180deg); }
+.function-tabs__scroll svg { width: 14px; height: 14px; }
+.function-tabs__scroll:disabled { cursor: default; color: var(--color-text-disabled); }
+.function-tabs__scroll[hidden] { display: none; }
+.header-clock { grid-area: clock; justify-self: end; color: var(--color-text-secondary); font-size: var(--font-caption-size); line-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ------------------------------------------------------------
  * 5. 公共页面与组件样式
