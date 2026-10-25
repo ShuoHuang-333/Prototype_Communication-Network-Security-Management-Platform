@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../monitoring-pages.css">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css">
+  <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261023-5">
 </head>
 <body data-page-id="security-overview.network-attack">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
@@ -16,7 +17,7 @@
       <header class="monitor-heading"><div><h2>网络攻击监测</h2></div><label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label></header>
       <section data-attack-list aria-label="攻击事件列表">
         <div class="monitor-kpis" data-attack-kpis></div>
-        <section class="panel-card monitor-list-card attack-list-card" aria-labelledby="attack-list-title"><header class="monitor-card-head"><div><h3 id="attack-list-title">当前区域攻击事件</h3></div><span class="monitor-result-count" data-attack-count></span></header><div class="monitor-filters"><label>事件名称 <input type="search" data-attack-search placeholder="输入事件名称筛选"></label><label>告警级别 <select data-attack-severity><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="一般">一般</option><option value="告知">告知</option></select></label><label>处置状态 <select data-attack-status><option value="">全部状态</option><option value="未确认">未确认</option><option value="处理中">处理中</option><option value="处置完成">处置完成</option></select></label><button type="button" class="button-secondary" data-attack-reset>重置</button></div><div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">事件名称</th><th scope="col">关联资产</th><th scope="col">级别</th><th scope="col">最近发生时间</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody data-attack-rows></tbody></table></div></section>
+        <section class="panel-card monitor-list-card attack-list-card" aria-labelledby="attack-list-title"><header class="monitor-card-head"><div><h3 id="attack-list-title">当前区域攻击事件</h3></div><span class="monitor-result-count" data-attack-count></span></header><div class="monitor-filters"><label>事件名称 <input type="search" data-attack-search placeholder="输入事件名称筛选"></label><label>告警级别 <select data-attack-severity><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="一般">一般</option><option value="告知">告知</option></select></label><label>处置状态 <select data-attack-status><option value="">全部状态</option><option value="未确认">未确认</option><option value="处置中">处置中</option><option value="处置完成">处置完成</option></select></label><button type="button" class="button-secondary" data-attack-reset>重置</button></div><div class="monitor-table-scroll"><table class="monitor-table"><thead><tr><th scope="col">序号</th><th scope="col">事件名称</th><th scope="col">关联资产</th><th scope="col">级别</th><th scope="col">最近发生时间</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody data-attack-rows></tbody></table></div></section>
       </section>
       <div class="content-layer" data-attack-detail hidden><div class="content-layer__backdrop" data-attack-back></div><section class="content-dialog content-dialog--wide attack-detail" role="dialog" aria-modal="true" aria-labelledby="attack-detail-title"><header class="content-dialog__header"><div><h3 id="attack-detail-title">攻击事件详情</h3><p data-attack-position></p></div><button type="button" class="content-dialog__close" data-attack-back aria-label="关闭攻击事件详情">×</button></header><div class="content-dialog__body">
         <div class="attack-detail-top">
@@ -31,14 +32,15 @@
   </div></div></div>
   <script defer src="../../../shared/navigation.config.js"></script>
   <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
-  <script defer src="../../../shared/content-layers.js"></script>
-  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
+  <script defer src="../../../shared/site-inventory-demo.js?v=20261023-2"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
   <script defer src="../monitoring-demo.js"></script>
   <script defer src="../../../shared/baseline-checks.js"></script>
-  <script defer src="../../../shared/attack-events.js"></script>
-  <script defer src="../../../shared/province-alerts-demo.js"></script>
-  <script defer src="../../../shared/alarm-ui.js"></script>
-  <script defer src="network-attack-monitoring.js"></script>
+  <script defer src="../../../shared/attack-events.js?v=20261023-2"></script>
+  <script defer src="../../../shared/province-alerts-demo.js?v=20261023-2"></script>
+  <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
+  <script defer src="../../../shared/alarm-ui.js?v=20261023-5"></script>
+  <script defer src="network-attack-monitoring.js?v=20261023-2"></script>
 </body>
 </html>

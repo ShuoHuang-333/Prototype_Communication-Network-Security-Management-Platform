@@ -11,7 +11,7 @@
   const labels = { platform: "网络安全监测平台域", operations: "网管终端域", service: "网管服务器域", gateway: "网关网元域", interconnect: "域间安全防护与广域网连接", encryption: "纵向加密装置" };
   const DOMAIN_ORDER = ["platform", "operations", "service", "gateway"];
   const ROW_SPEC = {
-    platform: [["platform-server", "ai-server"], ["data-gateway-server", "threat-server"], ["platform-switch"]],
+    platform: [["platform-server", "ai-server"], ["data-gateway-server", "threat-server"], ["monitor-high-performance", "platform-switch"]],
     operations: [["terminal-01", "terminal-02"], ["terminal-03", "terminal-04"], ["operations-switch"]],
     service: [
       ["server-01", "server-02", "log-audit-server", "database-audit-server"],
@@ -107,7 +107,7 @@
         group.columns = Math.max(1, ...group.rows.map(row => row.length));
         group.width = group.columns * CELL_X + 40;
         group.height = group.rows.length * CELL_Y + 48;
-        group.rowSlots = ROW_SPEC[group.id].map(row => row.slice());
+        group.rowSlots = ROW_SPEC[group.id].map(row => row.filter(id => members.some(node => node.templateId === id)));
       } else {
         group.columns = Math.max(1, group.rows.length ? group.rows[0].length : 1);
       }
@@ -185,7 +185,7 @@
       for (const id of group.nodeIds) {
         const node = graph.nodes.find(item => item.id === id), row = group.rowSlots?.[node.row] || [];
         const slots = Math.max(1, row.length);
-        place(node, group.rect[0] + group.width / 2 + (node.col - (slots - 1) / 2) * CELL_X, SITE.row0 + node.row * CELL_Y);
+        place(node, group.rect[0] + group.width / 2 + (Math.max(0, row.indexOf(node.templateId)) - (slots - 1) / 2) * CELL_X, SITE.row0 + node.row * CELL_Y);
       }
       x += group.width + SITE.gap;
     });

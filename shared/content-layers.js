@@ -48,6 +48,9 @@
     if (restoreFocus !== false && entry.trigger && entry.trigger.isConnected && !entry.trigger.closest('[hidden], [inert]')) entry.trigger.focus({ preventScroll: true });
   }
   document.addEventListener('keydown', event => {
+    // Column filter editors handle Escape before closing their containing layer.
+    const headerView = event.target.closest('[data-pb-view], [data-unified-alarm-view], [data-pv-view], [data-pao-view], [data-pae-view]');
+    if (event.key === 'Escape' && headerView?.querySelector('[data-pb-filter-form], [data-pb-filter-menu], [data-unified-filter-panel]:not([hidden]), [data-pv-filter-panel]:not([hidden]), [data-pao-custom-form]:not([hidden]), [data-pae-filter-panel]:not([hidden])')) return;
     const inline = document.activeElement.closest('[data-content-inline-pane]');
     if (inline && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeInline(inline); return; }
     if (inline && event.key === 'Tab') {
@@ -139,7 +142,8 @@
     const children = Array.from(dialog.children).map(node => ({ node, inert: node.inert, visibility: node.style.visibility, aria: node.getAttribute('aria-hidden') }));
     const state = { dialog, trigger, children, label: dialog.getAttribute('aria-labelledby'), position: dialog.style.position };
     children.forEach(item => { item.node.inert = true; item.node.style.visibility = 'hidden'; item.node.setAttribute('aria-hidden', 'true'); });
-    dialog.style.position = 'relative'; dialog.setAttribute('aria-labelledby', pane.querySelector('h3').id);
+    if (window.getComputedStyle(dialog).position === 'static') dialog.style.position = 'relative';
+    dialog.setAttribute('aria-labelledby', pane.querySelector('h3').id);
     dialog.appendChild(pane); inlineStates.set(pane, state);
     pane.querySelector('[data-content-inline-back]').addEventListener('click', () => closeInline(pane));
     pane.querySelector('[data-content-inline-back]').focus({ preventScroll: true });

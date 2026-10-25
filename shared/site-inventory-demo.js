@@ -15,7 +15,7 @@
   ];
 
   function node(id, domain, name, type, symbol, x, y, width = 104, height = 100) {
-    const categories = { "网管服务器": "服务器", "服务器": "服务器", "网管终端": "终端", "网关网元": "网元", "交换机": "交换设备", "路由器": "路由器", "防火墙": "安全设备", "IDS": "安全设备", "堡垒机": "安全设备", "纵向加密装置": "纵密设备" };
+    const categories = { "网管服务器": "服务器", "服务器": "服务器", "网管终端": "终端", "网关网元": "网元", "交换机": "交换设备", "路由器": "路由器", "防火墙": "安全设备", "IDS": "安全设备", "堡垒机": "安全设备", "纵向加密装置": "纵密设备", "监测装置": "监测装置" };
     return { id, domain, name, type, category: categories[type], icon: name[0], symbol: "city-icon-" + symbol, rect: [x - width / 2, y, width, height] };
   }
 
@@ -54,7 +54,8 @@
     node("encryption-01", null, "纵向加密装置 A", "纵向加密装置", "encryption", 720, 718, 144, 74),
     node("encryption-02", null, "纵向加密装置 B", "纵向加密装置", "encryption", 1032, 718, 144, 74),
     node("wan-router-01", null, "广域网路由器 A", "路由器", "router", 720, 826, 144, 74),
-    node("wan-router-02", null, "广域网路由器 B", "路由器", "router", 1032, 826, 144, 74)
+    node("wan-router-02", null, "广域网路由器 B", "路由器", "router", 1032, 826, 144, 74),
+    { ...node("monitor-high-performance", "platform", "二代监测装置高性能版", "监测装置", "server", 1048, 350), siteIds: ["fuzhou"] }
   ];
   const CONTROL_ASSET_TEMPLATES = ASSET_TEMPLATES;
   const CITY_ASSET_TEMPLATES = ASSET_TEMPLATES.filter(template =>
@@ -70,6 +71,7 @@
   ["log-audit-server", "database-audit-server", "operations-bastion"].forEach(id => link(id, "service-access-02"));
   link("service-access-02", "service-inspection", "monitor", "N", "S");
   ["platform-server", "ai-server", "data-gateway-server", "threat-server"].forEach(id => link(id, "platform-switch"));
+  link("monitor-high-performance", "platform-switch");
   ["gateway-sdh-01", "gateway-sdh-02"].forEach(id => link(id, "gateway-switch-01"));
   ["gateway-otn-01", "gateway-otn-02"].forEach(id => link(id, "gateway-switch-02"));
   link("service-access-01", "service-switch");
@@ -223,6 +225,7 @@
 
   function getTemplates(site) {
     return (site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES).filter(template => {
+      if (template.siteIds && !template.siteIds.includes(site.id)) return false;
       if (template.type === "纵向加密装置" && Number(template.id.split("-").pop()) > site.encryption) return false;
       return !site.issues.some(issue => issue.focus?.kind === "missing-device" && issue.focus.templateId === template.id);
     });
@@ -275,6 +278,7 @@
     getDomainLabel: getDomainLabel,
     controlAssets: CONTROL_ASSET_TEMPLATES,
     cityAssets: CITY_ASSET_TEMPLATES,
+    reportingDevice: Object.freeze({ id: "fuzhou-asset-monitor-high-performance", name: "二代监测装置高性能版" }),
     getSiteLabel: getSiteLabel,
     getSiteAssets: getSiteAssets
   });

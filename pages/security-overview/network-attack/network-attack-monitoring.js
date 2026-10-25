@@ -15,7 +15,7 @@
   }
 
   function tag(value) {
-    const css = value === "紧急" ? "status-tag--danger" : value === "重要" ? "status-tag--warning" : value === "一般" ? "status-tag--info" : value === "告知" ? "status-tag--success" : value === "处置完成" ? "status-tag--success" : value === "处理中" ? "status-tag--info" : "status-tag--warning";
+    const css = value === "紧急" ? "status-tag--danger" : value === "重要" ? "status-tag--warning" : value === "一般" ? "status-tag--info" : value === "告知" ? "status-tag--success" : value === "处置完成" ? "status-tag--success" : value === "处置中" ? "status-tag--info" : "status-tag--warning";
     return '<span class="status-tag ' + css + '">' + escapeHtml(value) + '</span>';
   }
 
@@ -23,12 +23,12 @@
 
   function renderKpis() {
     const pending = events.filter(function (item) { return item.status === "未确认"; }).length;
-    const handling = events.filter(function (item) { return item.status === "处理中"; }).length;
+    const handling = events.filter(function (item) { return item.status === "处置中"; }).length;
     const done = events.filter(function (item) { return item.status === "处置完成"; }).length;
     document.querySelector("[data-attack-kpis]").innerHTML = [
       ["攻击事件", events.length + " 条", "当前区域", ""],
       ["未确认", pending + " 条", "待人工核对", "is-warning"],
-      ["处理中", handling + " 条", "处置状态", "is-primary"],
+      ["处置中", handling + " 条", "处置状态", "is-primary"],
       ["处置完成", done + " 条", "处置状态", ""]
     ].map(function (item) { return '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + item[0] + '</span><strong class="monitor-kpi__value ' + item[3] + '">' + item[1] + '</strong></div><span class="monitor-kpi__hint">' + item[2] + '</span></article>'; }).join("");
   }
@@ -54,8 +54,8 @@
   }
 
   function renderProcess(item) {
-    const stage = item.status === "未确认" ? 0 : item.status === "处理中" ? 1 : 2;
-    const labels = ["未确认", "处理中", "处置完成"];
+    const stage = item.status === "未确认" ? 0 : item.status === "处置中" ? 1 : 2;
+    const labels = ["未确认", "处置中", "处置完成"];
     const steps = labels.map(function (label, index) { return '<span class="attack-flow__step ' + (index < stage ? 'is-done' : (index === stage ? 'is-current' : '')) + '">' + label + '</span>'; }).join("");
     const action = stage === 2 ? '<span class="status-tag status-tag--success">流程已完成</span>' : '<button type="button" class="button-primary" data-attack-progress>' + (stage === 0 ? "确认告警" : "告警处置") + '</button>';
     document.querySelector("[data-attack-process]").innerHTML = '<div class="attack-flow">' + steps + '</div><div class="attack-process-action">' + action + '</div>';

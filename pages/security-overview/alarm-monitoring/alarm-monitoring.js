@@ -6,7 +6,7 @@
   const filterKeys = ['search', 'region', 'severity', 'status', 'category'];
   const statusSeries = [
     { label: '未确认', color: 'var(--color-chart-orange)' },
-    { label: '处理中', color: 'var(--color-chart-blue)' },
+    { label: '处置中', color: 'var(--color-chart-blue)' },
     { label: '处置完成', color: 'var(--color-chart-green)' }
   ];
   const severitySeries = [
@@ -76,7 +76,7 @@
     const regionBody = ranking.length ? '<div class="alarm-bars">' + ranking.map((item, index) => filterButton('region', item.id, item.count, '<span>' + (index + 1) + '</span><span class="alarm-region-label">' + escapeHtml(item.label) + '</span><span class="alarm-bar-track" aria-hidden="true"><span class="alarm-region-fill" style="--bar-width:' + (item.count / maxRegion * 100) + '%;--urgent-width:' + (item.urgent / item.count * 100) + '%"><i class="is-urgent"></i><i class="is-other"></i></span></span><strong>' + item.count + '</strong><small>紧急 ' + item.urgent + '</small>', 'alarm-region-row')).join('') + '</div>' : '<div class="alarm-chart-empty">暂无区域告警</div>';
     const largestCategory = categories.reduce((largest, item) => item.count > largest.count ? item : largest, categories[0]);
     overview.innerHTML = card('全省告警与处置', '按编号去重', statusBody, '<span>未完成 <b>' + (total - completed) + '</b> 条</span><span>完成率 <b>' + percentage(completed) + '</b></span>') +
-      card('告警级别分布', '单位：条', levelBody, '<span>紧急未确认 <b>' + alarms.filter(alert => alert.severity === '紧急' && alert.status === '未确认').length + '</b> 条</span><span>紧急处理中 <b>' + alarms.filter(alert => alert.severity === '紧急' && alert.status === '处理中').length + '</b> 条</span>') +
+      card('告警级别分布', '单位：条', levelBody, '<span>紧急未确认 <b>' + alarms.filter(alert => alert.severity === '紧急' && alert.status === '未确认').length + '</b> 条</span><span>紧急处置中 <b>' + alarms.filter(alert => alert.severity === '紧急' && alert.status === '处置中').length + '</b> 条</span>') +
       card('告警类别占比', '单位：条', categoryBody, total ? '<span>最多：' + escapeHtml(largestCategory.label) + '</span><span>占比 <b>' + percentage(largestCategory.count) + '</b></span>' : '<span>暂无类别告警</span>') +
       card('区域告警 TOP5', '<span class="alarm-region-key"><i aria-hidden="true"></i>紧急<i aria-hidden="true"></i>其他</span>', regionBody, '<span>有告警区域 <b>' + regions.size + '</b> 个</span><span>前五占比 <b>' + percentage(ranking.reduce((sum, item) => sum + item.count, 0)) + '</b></span>');
     overview.setAttribute('aria-busy', 'false');
@@ -102,7 +102,7 @@
     const picked = alarms.filter(alert => selected.has(alert.id));
     document.querySelector('[data-alarm-selected-count]').textContent = '已选择 ' + picked.length + ' 条告警';
     document.querySelector('[data-alarm-batch-confirm]').disabled = !picked.some(alert => alert.status === '未确认');
-    document.querySelector('[data-alarm-batch-dispose]').disabled = !picked.length || picked.some(alert => alert.status !== '处理中');
+    document.querySelector('[data-alarm-batch-dispose]').disabled = !picked.length || picked.some(alert => alert.status !== '处置中');
   }
   function renderPagination(total, disabled = false) {
     const totalPages = Math.max(1, Math.ceil(total / pageSize));

@@ -60,3 +60,35 @@
 .unified-alarm-table--detailed td:last-child { position: static; }
 .unified-alarm-table--detailed input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--color-primary); cursor: pointer; }
 .unified-alarm-table--detailed input[type="checkbox"]:disabled { cursor: default; }
+
+/* Complete-list tools use the same header controls in asset and space portraits. */
+.unified-alarm-toolbar { justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--color-divider); }
+.unified-alarm-toolbar__bulk,.unified-alarm-toolbar__actions { display:flex; align-items:center; gap:8px; min-width:0; }
+.unified-alarm-toolbar__bulk > button,.unified-alarm-toolbar__actions > button { min-height:32px; padding:4px 12px; font:inherit; font-size:14px; line-height:22px; border:1px solid var(--color-border); border-radius:5px; cursor:pointer; }
+.unified-alarm-toolbar__bulk > button { color:var(--color-primary); background:var(--color-surface); }
+.unified-alarm-toolbar__bulk > span { color:var(--color-text-secondary); font-size:12px; white-space:nowrap; }
+.unified-alarm-toolbar__actions { margin-left:auto; }
+.unified-alarm-tool { display:inline-flex; align-items:center; justify-content:center; gap:6px; color:var(--color-primary); background:var(--color-surface); }
+.unified-alarm-tool svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.unified-alarm-tool:is(:hover,.is-active) { border-color:var(--color-primary); background:color-mix(in srgb,var(--color-primary) 7%,var(--color-surface)); }
+.unified-alarm-toolbar button:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+.unified-alarm-view > .unified-alarm-active-conditions { margin-top:-10px; padding-top:0; padding-bottom:0; }
+.unified-alarm-result-count { white-space:nowrap; }
+.unified-alarm-result-count strong { color:var(--color-primary); font-variant-numeric:tabular-nums; }
+.unified-alarm-sort-note { padding-right:8px; border-right:1px solid var(--color-border); white-space:nowrap; }
+.unified-alarm-condition { display:inline-flex; align-items:center; gap:8px; text-align:left; }
+.unified-alarm-condition > span:first-child { min-width:0; overflow-wrap:anywhere; }
+.unified-alarm-header-panel { margin:0 12px; }
+.unified-alarm-header-panel[hidden],.unified-alarm-header-panel [hidden] { display:none !important; }
+.unified-alarm-header-panel > form { display:grid; gap:12px; min-width:0; }
+.unified-alarm-filter-field,.unified-alarm-keyword,.unified-alarm-option-search { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--color-text-secondary); font-size:14px; }
+.unified-alarm-filter-field > select { min-width:180px; }
+.unified-alarm-date-range { align-items:center; }
+.unified-alarm-date-range > label { min-width:180px; }
+.unified-alarm-option-actions { display:flex; gap:8px; margin:8px 0; }
+.unified-alarm-filter-options { min-width:0; margin:0; border:0; }
+.unified-alarm-filter-options > legend { grid-column:1 / -1; float:none; width:100%; margin-bottom:4px; color:var(--color-text-secondary); font-size:12px; }
+.unified-alarm-filter-error { flex:1; min-width:0; }
+.unified-alarm-header-panel input[type="date"] { min-width:180px; }
+.unified-alarm-table--detailed .table-header-cell { min-height:28px; }
+.unified-alarm-table--detailed th:has(.table-header-cell) { padding-left:10px; padding-right:8px; }

@@ -11,15 +11,16 @@
   function initialRange(records) {
     const dates = records.map(row => dateOf(row.lastOccurredAt || row.occurredAt)).filter(Boolean).sort();
     const now = new Date(), end = dates.at(-1) || [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-    return { period:'week', start:day(end,-6), end };
+    return { period:'week', start:day(end,-6), end, dimension:'severity' };
   }
-  function rangeControl(state) {
-    return '<div class="pc-period"><time>'+esc(state.start.replaceAll('-','/'))+'—'+esc(state.end.replaceAll('-','/'))+'</time><div>'+[['week','近一周'],['month','近一月'],['custom','自定义']].map(([value,label]) => '<button type="button" data-pc-period="'+value+'" aria-pressed="'+(state.period===value)+'" class="'+(state.period===value?'is-active':'')+'">'+label+'</button>').join('')+'</div></div>'+(state.period==='custom'?'<div class="pc-custom-range"><label>开始日期 <input type="date" data-pc-date="start" value="'+state.start+'"></label><label>结束日期 <input type="date" data-pc-date="end" value="'+state.end+'"></label><span data-pc-error role="status"></span></div>':'');
+  function rangeControl(state, grouping) {
+    const dimension = grouping ? '<select data-pc-dimension aria-label="告警趋势统计维度"><option value="severity"'+(state.dimension==='severity'?' selected':'')+'>按告警等级</option><option value="category"'+(state.dimension==='category'?' selected':'')+'>按告警类型</option></select>' : '';
+    return '<div class="pc-period"><time>'+esc(state.start.replaceAll('-','/'))+'—'+esc(state.end.replaceAll('-','/'))+'</time><div>'+[['week','近一周'],['month','近一月'],['custom','自定义']].map(([value,label]) => '<button type="button" data-pc-period="'+value+'" aria-pressed="'+(state.period===value)+'" class="'+(state.period===value?'is-active':'')+'">'+label+'</button>').join('')+dimension+'</div></div>'+(state.period==='custom'?'<div class="pc-custom-range"><label>开始日期 <input type="date" data-pc-date="start" value="'+state.start+'"></label><label>结束日期 <input type="date" data-pc-date="end" value="'+state.end+'"></label><span data-pc-error role="status"></span></div>':'');
   }
   function panel(title,content,cls) { return '<section class="pc-card '+(cls||'')+'"><header><h3>'+title+'</h3></header>'+content+'</section>'; }
   function lineChart(dates, series, compact) {
-    const width=600, height=compact?142:208, left=40, top=14, bottom=height-30, right=584;
-    const maximum=Math.max(1,...series.flatMap(item=>item.values));
+    const width=600, height=compact?142:166, left=40, top=14, bottom=height-30, right=584;
+    const rawMaximum=Math.max(1,...series.flatMap(item=>item.values)), step=Math.max(1,Math.ceil(rawMaximum/4)), maximum=step*4;
     const ticks=Array.from({length:5},(_,i)=>{const y=top+(bottom-top)*i/4;return '<line x1="'+left+'" x2="'+right+'" y1="'+y+'" y2="'+y+'" stroke="var(--color-divider)" stroke-dasharray="3 4"/><text x="32" y="'+(y+4)+'" text-anchor="end">'+Math.ceil(maximum*(4-i)/4)+'</text>';}).join('');
     const labels=dates.map((date,i)=>'<text x="'+(left+(right-left)*i/Math.max(1,dates.length-1))+'" y="'+(height-10)+'" text-anchor="middle">'+esc(date.slice(5))+'</text>').join('');
     const paths=series.map(item=>'<polyline points="'+item.values.map((value,i)=>(left+(right-left)*i/Math.max(1,dates.length-1))+','+(bottom-(bottom-top)*value/maximum)).join(' ')+'" fill="none" stroke="'+item.color+'" stroke-width="2.2"/>'+item.values.map((value,i)=>'<circle cx="'+(left+(right-left)*i/Math.max(1,dates.length-1))+'" cy="'+(bottom-(bottom-top)*value/maximum)+'" r="3" fill="var(--color-surface)" stroke="'+item.color+'"><title>'+esc(item.label+' '+dates[i]+'：'+value)+'</title></circle>').join('')).join('');
@@ -28,15 +29,16 @@
   function content(records,state) {
     const alerts=records.filter(row=>{const value=dateOf(row.occurredAt);return !value || value>=state.start&&value<=state.end;});
     const count=label=>alerts.filter(row=>row.severity===label).length;
-    const undated = alerts.filter(row=>!dateOf(row.occurredAt)).length;
-    const summary=rangeControl(state)+'<div class="pc-total"><div><span>告警总数</span><strong>'+alerts.length+'</strong></div><dl><div><dt>紧急</dt><dd>'+count('紧急')+'</dd></div><div><dt>重要</dt><dd>'+count('重要')+'</dd></div></dl></div><div class="pc-statuses">'+['未确认','处理中','处置完成'].map(label=>'<div><span>'+label+'</span><strong>'+alerts.filter(row=>row.status===label).length+'</strong></div>').join('')+'</div>'+(undated?'<p class="pc-undated">其中 '+undated+' 条发生时间未取得，未纳入时间趋势</p>':'');
+    const summary=rangeControl(state)+'<div class="pc-total"><div><span>告警总数</span><strong>'+alerts.length+'</strong></div><dl><div><dt>紧急</dt><dd>'+count('紧急')+'</dd></div><div><dt>重要</dt><dd>'+count('重要')+'</dd></div></dl></div><div class="pc-statuses">'+['未确认','处置中','处置完成'].map(label=>'<div><span>'+label+'</span><strong>'+alerts.filter(row=>row.status===label).length+'</strong></div>').join('')+'</div>';
     const groups=new Map(); alerts.forEach(row=>{const label=row.categoryLabel||'未取得';groups.set(label,(groups.get(label)||0)+1);});
     const categories=Array.from(groups,([label,count])=>({label,count}));
     let offset=0;const slices=categories.map((item,i)=>{const start=offset;offset+=item.count/Math.max(1,alerts.length)*100;return colors[i%colors.length]+' '+start+'% '+offset+'%';});
     const donut=alerts.length?'<div class="pc-distribution-body"><div class="pc-donut" style="background:conic-gradient('+slices.join(',')+')"><div><strong>'+alerts.length+'</strong><span>告警总数</span></div></div><ul>'+categories.map((item,i)=>'<li><i style="background:'+colors[i%colors.length]+'"></i><span>'+esc(item.label)+'</span><b>'+item.count+'</b><small>'+Math.round(item.count/alerts.length*100)+'%</small></li>').join('')+'</ul></div>':'<div class="pc-empty"><svg viewBox="0 0 80 56" aria-hidden="true"><path d="M10 44h60M20 39V27h9v12m7 0V12h9v27m7 0V20h9v19" fill="none" stroke="currentColor" stroke-width="3"/></svg><span>暂无统计数据</span></div>';
     const dates=Array.from(new Set(Array.from({length:7},(_,index)=>day(state.start,Math.round((new Date(state.end+'T12:00:00')-new Date(state.start+'T12:00:00'))/86400000*index/6)))));
-    const series=severities.map((label,index)=>({label,color:levelColors[index],values:dates.map((date,i)=>alerts.filter(row=>row.severity===label&&dateOf(row.occurredAt)>=date&&(i===dates.length-1?dateOf(row.occurredAt)<=state.end:dateOf(row.occurredAt)<dates[i+1])).length)}));
-    const trend=rangeControl(state)+'<div class="pc-chart-legend">'+severities.map((label,i)=>'<span><i style="background:'+levelColors[i]+'"></i>'+label+'</span>').join('')+'</div>'+(alerts.some(row=>dateOf(row.occurredAt))?lineChart(dates,series,false):'<div class="pc-empty"><svg viewBox="0 0 80 56" aria-hidden="true"><path d="M9 44h62M16 35l14-13 13 7 20-18" fill="none" stroke="currentColor" stroke-width="3"/></svg><span>暂无统计数据</span></div>');
+    const dimension=state.dimension==='category'?'categoryLabel':'severity';
+    const legend=dimension==='severity'?severities:categories.map(item=>item.label);
+    const series=legend.map((label,index)=>({label,color:dimension==='severity'?levelColors[index]:colors[index%colors.length],values:dates.map((date,i)=>alerts.filter(row=>row[dimension]===label&&dateOf(row.occurredAt)>=date&&(i===dates.length-1?dateOf(row.occurredAt)<=state.end:dateOf(row.occurredAt)<dates[i+1])).length)}));
+    const trend=rangeControl(state,true)+'<div class="pc-chart-legend">'+series.map(item=>'<span><i style="background:'+item.color+'"></i>'+esc(item.label)+'</span>').join('')+'</div>'+(alerts.some(row=>dateOf(row.occurredAt))?lineChart(dates,series,false):'<div class="pc-empty"><svg viewBox="0 0 80 56" aria-hidden="true"><path d="M9 44h62M16 35l14-13 13 7 20-18" fill="none" stroke="currentColor" stroke-width="3"/></svg><span>暂无统计数据</span></div>');
     return panel('告警统计',summary,'pc-summary')+panel('告警类型分布',rangeControl(state)+donut,'pc-distribution')+panel('告警趋势',trend,'pc-trend');
   }
   function alarmSummary(records) {const state=initialRange(records);return '<div class="portrait-alarm-summary">'+content(records,state)+'</div>';}
@@ -48,7 +50,7 @@
       const query = view ? { siteId:view.dataset.siteId, assetId:view.dataset.assetId } : null;
       const refresh = () => { if(!root.isConnected){window.removeEventListener('platform-alarms-changed',refresh);return;} if(query)records=window.PlatformProvinceAlarms.list(query);root.innerHTML=content(records,state); };
       window.addEventListener('platform-alarms-changed',refresh);
-      root.addEventListener('change',event=>{const input=event.target.closest('[data-pc-date]');if(!input)return;const next={...state,[input.dataset.pcDate]:input.value};if(!next.start||!next.end||next.start>next.end){root.querySelectorAll('[data-pc-error]').forEach(node=>node.textContent='开始日期不能晚于结束日期');return;}state=next;root.innerHTML=content(records,state);});
+      root.addEventListener('change',event=>{const grouping=event.target.closest('[data-pc-dimension]');if(grouping){state.dimension=grouping.value;root.innerHTML=content(records,state);return;}const input=event.target.closest('[data-pc-date]');if(!input)return;const next={...state,[input.dataset.pcDate]:input.value};if(!next.start||!next.end||next.start>next.end){root.querySelectorAll('[data-pc-error]').forEach(node=>node.textContent='开始日期不能晚于结束日期');return;}state=next;root.innerHTML=content(records,state);});
     });
   }
   window.PortraitCharts={alarmSummary,bindAlarmSummary,lineChart};

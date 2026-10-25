@@ -17,6 +17,20 @@
   const siteCache = new Map();
   let actionState = {}, memoryOnly = false;
   let observations = {};
+  // Fixed display values authorized by the user on 2026-10-23. Existing dated
+  // records keep their times; only missing times receive this repeatable fixture.
+  const hasTime = value => /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/.test(String(value || ''));
+  const canonicalStatus = status => status === '处理中' ? '处置中' : status;
+  function recordTimes(record) {
+    if (hasTime(record.occurredAt)) return { occurredAt: record.occurredAt, lastOccurredAt: hasTime(record.lastOccurredAt) ? record.lastOccurredAt : record.occurredAt };
+    if (hasTime(record.lastOccurredAt)) return { occurredAt: record.lastOccurredAt, lastOccurredAt: record.lastOccurredAt };
+    let seed = 0;
+    for (const character of record.id) seed = (Math.imul(seed, 31) + character.charCodeAt(0)) >>> 0;
+    const first = new Date(Date.UTC(2026, 8, 22 + seed % 6, 8 + seed % 9, Math.floor(seed / 9) % 60, Math.floor(seed / 541) % 60));
+    const latest = new Date(first.getTime() + (5 + seed % 85) * 60000);
+    const format = date => date.toISOString().slice(0, 19).replace('T', ' ');
+    return { occurredAt: format(first), lastOccurredAt: format(latest) };
+  }
   try {
     const saved = JSON.parse(window.localStorage.getItem(observationStorageKey) || '{}');
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) observations = saved;
@@ -24,12 +38,13 @@
   function observe(record) {
     const revision = record.sourceRevision || record.id;
     const previous = observations[record.id];
-    if (previous?.revision === revision) return previous;
+    if (previous?.revision === revision && hasTime(previous.first) && hasTime(previous.latest) && previous.first <= previous.latest) return previous;
     const current = {
-      revision, count: Number.isFinite(previous?.count) ? previous.count + 1 : 1,
-      first: typeof previous?.first === 'string' ? previous.first : record.occurredAt || '未取得',
+      revision, count: Number.isFinite(previous?.count) ? previous.count + (previous.revision === revision ? 0 : 1) : 1,
+      first: hasTime(previous?.first) ? previous.first : record.occurredAt || '未取得',
       latest: record.lastOccurredAt || record.occurredAt || '未取得'
     };
+    if (current.latest < current.first) current.latest = current.first;
     observations[record.id] = current;
     try { window.localStorage.setItem(observationStorageKey, JSON.stringify(observations)); } catch (_) { /* Current-page aggregation remains available. */ }
     return current;
@@ -44,7 +59,8 @@
   }
   function syncAction(alert) {
     const saved = savedActions()[alert.id];
-    if (saved && ['未确认', '处理中', '处置完成'].includes(saved.status)) Object.assign(alert, {
+    if (saved) saved.status = canonicalStatus(saved.status);
+    if (saved && ['未确认', '处置中', '处置完成'].includes(saved.status)) Object.assign(alert, {
       status: saved.status, disposition: typeof saved.disposition === 'string' ? saved.disposition : '',
       confirmedAt: saved.confirmedAt || '', disposedAt: saved.disposedAt || ''
     });
@@ -52,9 +68,10 @@
   }
   function notify(id) { window.dispatchEvent(new CustomEvent('platform-alarms-changed', { detail: { id } })); }
   function updateStatus(alert, status, note) {
+    status = canonicalStatus(status);
     syncAction(alert);
-    const confirming = alert.status === '未确认' && status === '处理中';
-    const disposing = alert.status === '处理中' && ['处理中', '处置完成'].includes(status) && String(note || '').trim();
+    const confirming = alert.status === '未确认' && status === '处置中';
+    const disposing = alert.status === '处置中' && ['处置中', '处置完成'].includes(status) && String(note || '').trim();
     if (!confirming && !disposing) return false;
     const now = new Date().toISOString();
     const patch = { status, disposition: confirming ? '' : String(note).trim(), confirmedAt: alert.confirmedAt || (confirming ? now : ''), disposedAt: status === '处置完成' ? now : '' };
@@ -69,7 +86,7 @@
     const category = categories.find(item => item.code === record.categoryCode);
     if (!category) throw new Error('告警未指定业务类别：' + record.id);
     const asset = record.asset || inventory.getSiteAssets(site).find(item => item.templateId === record.assetTemplateId) || null;
-    const observation = observe(record);
+    const observation = observe(Object.assign({}, record, recordTimes(record)));
     const normalized = Object.assign({ status: '未确认', severity: '重要', occurredAt: '未取得', source: category.functionLabel }, record, {
       siteId: record.siteId || site.id, siteLabel: record.siteLabel || inventory.getSiteLabel(site),
       categoryLabel: category.label, sourceFunction: category.functionLabel, asset,
@@ -79,6 +96,9 @@
       targetName: record.targetName || (asset ? asset.name : domains[record.domain] || '关联对象未取得'),
       severityCode: severityCodes[record.severity || '重要'],
       severityKey: { urgent: 'critical', important: 'major', general: 'minor', notice: 'notice' }[severityCodes[record.severity || '重要']],
+      status: canonicalStatus(record.status || '未确认'),
+      reportingDevice: record.reportingDevice || inventory.reportingDevice.name,
+      reportingDeviceId: record.reportingDeviceId || inventory.reportingDevice.id,
       occurredAt: observation.first, lastOccurredAt: observation.latest, occurrenceCount: observation.count
     });
     const existing = cache.get(record.id);
@@ -216,7 +236,7 @@
         id: "ALM-" + site.id.toUpperCase() + "-" + String(alertIndex + 1).padStart(3, "0"),
         siteId: site.id,
         siteLabel: siteLabel,
-        status: alertIndex % 2 === 0 ? "未确认" : "处理中",
+        status: alertIndex % 2 === 0 ? "未确认" : "处置中",
         occurredAt: "2026-09-16 09:" + String(Number(minute) + alertIndex).padStart(2, "0") + ":00",
         severityCode: severityCodes[alert.severity],
         source: "安全监测平台"
