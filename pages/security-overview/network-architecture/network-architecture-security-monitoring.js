@@ -177,6 +177,7 @@
   let assetContextReturnTarget = null;
   let topologyContextReturnTarget = null;
   let assetPortraitReturnTarget = null;
+  let assetPortraitSpaceOrigin = null;
   let assetPortraitDeviceId = "";
   let activeAssetPortraitTab = "overview";
   let assetPortraitSelectedAlertId = "";
@@ -2651,6 +2652,12 @@
   function openAssetPortrait(device, tabKey, trigger, alertId, presentation) {
     const modal = document.querySelector("[data-asset-portrait-modal]");
     if (!device || !modal || !["site", "backbone"].includes(activeTopologyMode)) return;
+    const spaceModal = document.querySelector("[data-space-portrait-modal]");
+    const fromSpace = presentation === "space" && spaceModal && !spaceModal.hidden;
+    if (fromSpace && device.siteId !== activeSite.id) { showToast("当前资产画像暂不可用。"); return; }
+    assetPortraitSpaceOrigin = fromSpace ? { modal: spaceModal, siteId: activeSite.id, trigger: trigger } : null;
+    // Replace the active layer while retaining the scoped list and its controls.
+    if (fromSpace) window.PlatformContentLayers.close(spaceModal, false);
     if (device.domain === "backbone") backboneOperations.beginPortrait(device);
     const requestedTab = ASSET_PORTRAIT_TABS.some(function (tab) { return tab.key === tabKey; }) ? tabKey : "overview";
     assetPortraitReturnTarget = trigger || document.activeElement;
@@ -2667,7 +2674,11 @@
     renderAssetPortrait(device);
     modal.hidden = false;
     const closeButton = modal.querySelector('[data-asset-portrait-close="button"]');
-    if (closeButton) closeButton.setAttribute('aria-label', '关闭资产画像');
+    if (closeButton) {
+      closeButton.textContent = fromSpace ? "←" : "×";
+      closeButton.setAttribute('aria-label', fromSpace ? '返回空间画像' : '关闭资产画像');
+      closeButton.title = fromSpace ? '返回空间画像' : '关闭资产画像';
+    }
     window.PlatformContentLayers.open(modal, { trigger: assetPortraitReturnTarget, onClose: closeAssetPortrait, focus: closeButton });
     if (closeButton) closeButton.focus({ preventScroll: true });
     if (assetPortraitSelectedAlertId) {
@@ -2681,9 +2692,11 @@
   function closeAssetPortrait(restoreFocus) {
     const modal = document.querySelector("[data-asset-portrait-modal]");
     if (!modal || modal.hidden) return;
+    const spaceOrigin = assetPortraitSpaceOrigin;
+    assetPortraitSpaceOrigin = null;
     closeAssetBaselineConfirm(false);
     closePortraitAlertConfirm(false);
-    if (modal.dataset.presentation === 'modal') window.PlatformContentLayers.close(modal, restoreFocus);
+    if (modal.dataset.presentation === 'modal') window.PlatformContentLayers.close(modal, spaceOrigin ? false : restoreFocus);
     modal.hidden = true;
     if (modal.classList.contains("is-router-portrait")) {
       modal.classList.remove("is-router-portrait");
@@ -2691,7 +2704,9 @@
     }
     assetPortraitDeviceId = "";
     assetPortraitSelectedAlertId = "";
-    if (restoreFocus !== false && assetPortraitReturnTarget && assetPortraitReturnTarget.isConnected) {
+    if (spaceOrigin && restoreFocus !== false && spaceOrigin.siteId === activeSite.id) {
+      window.PlatformContentLayers.open(spaceOrigin.modal, { trigger: spacePortraitReturnTarget, onClose: closeSpacePortrait, focus: spaceOrigin.trigger });
+    } else if (!spaceOrigin && restoreFocus !== false && assetPortraitReturnTarget && assetPortraitReturnTarget.isConnected) {
       assetPortraitReturnTarget.focus({ preventScroll: true });
     }
     assetPortraitReturnTarget = null;
@@ -2872,7 +2887,11 @@
     else if (activeSpacePortraitTab === "alerts") content.innerHTML = renderSpacePortraitAlerts(snapshot);
     else if (activeSpacePortraitTab === "vulnerability") content.innerHTML = renderSpacePortraitVulnerability(snapshot);
     else content.innerHTML = renderSpacePortraitOverview(snapshot);
-    if (activeSpacePortraitTab === 'vulnerability') window.PortraitVulnerability.bind(content);
+    if (activeSpacePortraitTab === 'vulnerability') window.PortraitVulnerability.bind(content, { onOpenAsset: function (assetId, trigger) {
+      const device = deviceRegistry.get(assetId);
+      if (!device || device.siteId !== activeSite.id) { showToast("当前资产画像暂不可用。"); return; }
+      openAssetPortrait(device, "vulnerability", trigger, null, "space");
+    } });
     if (activeSpacePortraitTab !== 'assets') {
       content.querySelectorAll('.asset-portrait-pagination, .space-portrait-pagination').forEach(pager => pager.remove());
       window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });

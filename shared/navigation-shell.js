@@ -223,7 +223,7 @@
       ['PlatformSiteInventory', 'shared/site-inventory-demo.js'],
       ['SecurityScanTasks', 'shared/security-scan-tasks.js'],
       ['SecurityMonitoringDemo', 'pages/security-overview/monitoring-demo.js'],
-      ['PlatformBaselineChecks', 'shared/baseline-checks.js'],
+      ['PlatformBaselineChecks', 'shared/baseline-checks.js?v=20261025-baseline-1'],
       ['PlatformAttackEvents', 'shared/attack-events.js'],
       ['PlatformProvinceAlarms', 'shared/province-alerts-demo.js']
     ];

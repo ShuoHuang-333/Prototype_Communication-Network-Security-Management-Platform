@@ -92,14 +92,13 @@
     const seed = seedFor(asset.id + ":baseline:" + round);
     const items = rulesFor(asset).map(function (rule, index) {
       const marker = (seed + index * 11) % 23;
-      const status = marker === 0 ? "pending" : (marker < 5 ? "fail" : "pass");
-      return Object.assign({}, rule, { status: status, observation: status === "pending" ? "暂无可判定的采集结果" : (status === "pass" ? rule.good : rule.bad) });
+      const status = marker < 5 ? "fail" : "pass";
+      return Object.assign({}, rule, { status: status, observation: status === "pass" ? rule.good : rule.bad });
     });
     const passed = items.filter(function (item) { return item.status === "pass"; }).length;
     const failed = items.filter(function (item) { return item.status === "fail"; }).length;
-    const pending = items.length - passed - failed;
     const rate = passed + failed ? Math.round(passed / (passed + failed) * 1000) / 10 : null;
-    return { asset: asset, items: items, passed: passed, failed: failed, pending: pending, rate: rate, state: failed ? "fail" : (pending || !items.length ? "pending" : "pass") };
+    return { asset: asset, items: items, passed: passed, failed: failed, pending: 0, rate: rate, state: !items.length ? "na" : (failed ? "fail" : "pass") };
   }
 
   function scanAsset(asset, round) {
@@ -113,7 +112,7 @@
 
 
   const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
-  const resultLabels = Object.freeze({ fail: '存在不合格', pending: '待核查', pass: '全部合格' });
+  const resultLabels = Object.freeze({ fail: '存在不合格', pass: '全部合格', na: '无适用项' });
   const sortModes = Object.freeze([
     { id: 'rate-asc', label: '合规率由低到高' },
     { id: 'rate-desc', label: '合规率由高到低' },
