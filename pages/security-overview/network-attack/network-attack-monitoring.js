@@ -49,7 +49,7 @@
     document.querySelector("[data-attack-position]").textContent = item.target.site + " / " + item.title;
     document.querySelector("[data-attack-summary-status]").innerHTML = tag(item.severity);
     document.querySelector("[data-attack-summary]").innerHTML = '<dl class="monitor-dl"><dt>事件名称</dt><dd>' + escapeHtml(item.title) + '</dd><dt>最近发生</dt><dd>' + escapeHtml(item.time) + '</dd><dt>关联资产</dt><dd>' + escapeHtml(item.target.name) + '</dd><dt>处置状态</dt><dd>' + tag(item.status) + '</dd></dl>';
-    document.querySelector("[data-attack-cause]").innerHTML = '<p><strong>原因待人工复核</strong></p><p>' + escapeHtml(item.reason) + '</p><small>告警内容：' + escapeHtml(item.evidence) + '</small>';
+    document.querySelector("[data-attack-cause]").innerHTML = window.PlatformAlarmUI.reasonMarkup(item);
     document.querySelector("[data-attack-related]").innerHTML = '<div class="attack-related-asset"><strong>' + escapeHtml(item.boundary.name) + '</strong><span>边界节点</span></div><div class="attack-related-asset"><strong>' + escapeHtml(item.target.name) + '</strong><span>目标资产</span></div><div class="attack-related-asset"><strong>' + escapeHtml(item.source) + '</strong><span>行为来源</span></div>';
   }
 
@@ -85,7 +85,7 @@
     } else if (activeTab === "assets") {
       host.innerHTML = '<div class="attack-analysis-list"><article><strong>目标资产：' + escapeHtml(item.target.name) + '</strong><p>设备类型：' + escapeHtml(item.target.type) + '；所属区域：' + escapeHtml(item.target.site) + '。</p></article><article><strong>边界观测点：' + escapeHtml(item.boundary.name) + '</strong><p>用于关联行为来源与目标资产；具体观测接口和证据请结合日志复核。</p></article></div>';
     } else {
-      host.innerHTML = '<div class="attack-analysis-list"><article><strong>行为证据</strong><p>' + escapeHtml(item.evidence) + '</p></article><article><strong>判定边界</strong><p>' + escapeHtml(item.reason) + '</p></article><article><strong>后续核验</strong><p>比对授权运维、边界访问日志、目标资产登录日志后，再给出真实攻击结论。</p></article></div>';
+      host.innerHTML = '<div class="attack-analysis-list"><article><strong>行为证据</strong><p>' + escapeHtml(item.evidence) + '</p></article><article><strong>判定边界</strong><p>' + escapeHtml(item.analysisNote) + '</p></article><article><strong>后续核验</strong><p>比对授权运维、边界访问日志、目标资产登录日志后，再给出真实攻击结论。</p></article></div>';
     }
   }
 
@@ -117,6 +117,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    window.PlatformAlarmUI.bindReasonEditor(document.querySelector('[data-attack-cause]'), activeEvent);
     const siteSelect = document.querySelector("[data-site-select]");
     window.addEventListener('platform-alarms-changed', () => {
       events = makeEvents(site); renderKpis(); renderRows();

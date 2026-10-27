@@ -10,6 +10,14 @@
     { code: 'network_attack', label: '网络攻击', functionLabel: '网络攻击监测' }
   ]);
   const severityCodes = Object.freeze({ '紧急': 'urgent', '重要': 'important', '一般': 'general', '告知': 'notice' });
+  // User-supplied Table B.27 (2026-10-27); its description cells are empty.
+  const reasonDictionary = Object.freeze([
+    ['1001', '渗透测试'], ['1002', '运维检修'], ['1003', '软硬件缺陷'],
+    ['1004', '运维操作不规范'], ['1005', '系统加固不到位或配置不当'],
+    ['1006', '安防策略配置不当'], ['1007', '设备异常'], ['1008', '网络攻击'], ['1999', '其他']
+  ].map(([code, name]) => Object.freeze({ code, name, description: '' })));
+  const reasonEntry = code => typeof code === 'string' || typeof code === 'number' ? reasonDictionary.find(item => item.code === String(code)) : undefined;
+  const normalizeReason = code => reasonEntry(code)?.code || '1999';
   const domains = { service: '网管服务器域', operations: '网管终端域', platform: '网络安全监测平台域', gateway: '网关网元域', backbone: '传输网管网' };
   const actionStorageKey = 'communication-security-alarm-actions-v1';
   const observationStorageKey = 'communication-security-alarm-observations-v1';
@@ -64,9 +72,35 @@
       status: saved.status, disposition: typeof saved.disposition === 'string' ? saved.disposition : '',
       confirmedAt: saved.confirmedAt || '', disposedAt: saved.disposedAt || ''
     });
+    // A cause-only edit is valid even before any workflow status was saved.
+    alert.reasonCode = normalizeReason(saved?.reasonCode ?? alert.reasonCode);
+    alert.reasonLabel = reasonEntry(alert.reasonCode).name;
+    alert.reasonNote = typeof saved?.reasonNote === 'string' ? saved.reasonNote : alert.reasonNote || '';
+    alert.reasonUpdatedAt = saved?.reasonUpdatedAt || alert.reasonUpdatedAt || '';
+    alert.actionHistory = Array.isArray(saved?.actionHistory) ? saved.actionHistory : alert.actionHistory || [];
     return alert;
   }
   function notify(id) { window.dispatchEvent(new CustomEvent('platform-alarms-changed', { detail: { id } })); }
+  function saveAction(alert, patch, entry) {
+    const history = (Array.isArray(alert.actionHistory) ? alert.actionHistory : []).concat(entry);
+    const next = Object.assign({}, actionState[alert.id], patch, { actionHistory: history });
+    actionState[alert.id] = next;
+    Object.assign(alert, patch, { actionHistory: history });
+    try { window.localStorage.setItem(actionStorageKey, JSON.stringify(actionState)); } catch (_) { memoryOnly = true; }
+    notify(alert.id);
+    return true;
+  }
+  function updateReason(value, code, note = '') {
+    const alert = value && get(typeof value === 'string' ? value : value.id);
+    const reason = !Array.isArray(code) && reasonEntry(code);
+    if (!alert || !reason || typeof note !== 'string') return false;
+    syncAction(alert);
+    const reasonNote = note.trim();
+    if (alert.reasonCode === reason.code && alert.reasonNote === reasonNote) return true;
+    const now = new Date().toISOString();
+    return saveAction(alert, { reasonCode: reason.code, reasonLabel: reason.name, reasonNote, reasonUpdatedAt: now },
+      { type: 'reason', at: now, reasonCode: reason.code, note: reasonNote });
+  }
   function updateStatus(alert, status, note) {
     status = canonicalStatus(status);
     syncAction(alert);
@@ -75,11 +109,7 @@
     if (!confirming && !disposing) return false;
     const now = new Date().toISOString();
     const patch = { status, disposition: confirming ? '' : String(note).trim(), confirmedAt: alert.confirmedAt || (confirming ? now : ''), disposedAt: status === '处置完成' ? now : '' };
-    actionState[alert.id] = patch;
-    Object.assign(alert, patch);
-    try { window.localStorage.setItem(actionStorageKey, JSON.stringify(actionState)); } catch (_) { memoryOnly = true; }
-    notify(alert.id);
-    return true;
+    return saveAction(alert, patch, { type: confirming ? 'confirm' : 'dispose', at: now, status, note: patch.disposition });
   }
   function categoryLabel(code) { return categories.find(item => item.code === code)?.label || '待分类'; }
   function normalize(record, site) {
@@ -277,10 +307,10 @@
   }
   function attackAlerts(site) {
     return (window.PlatformAttackEvents?.createForSite(site) || []).map(event => ({
-      id: event.id, categoryCode: event.categoryCode, ruleId: event.ruleId, title: event.title, description: event.reason,
+      id: event.id, categoryCode: event.categoryCode, ruleId: event.ruleId, title: event.title, description: event.analysisNote,
       severity: event.severity, status: event.status, occurredAt: event.time, asset: event.target,
       assetIds: [event.target.id, event.boundary.id], domain: event.target.domain,
-      metric: '异常行为记录', threshold: event.reason, observed: event.evidence, suggestion: event.advice,
+      metric: '异常行为记录', threshold: event.analysisNote, observed: event.evidence, suggestion: event.advice,
       source: event.categoryCode === 'network_attack' ? '攻击检测记录' : '运维行为审计记录', attackEvent: event
     }));
   }
@@ -336,5 +366,5 @@
     if (['communication-security-alarm-actions-v1', 'security-monitoring-demo-scan-tasks-v1', 'network-backbone-topology-business-v1'].includes(event.key) || !event.key) { siteCache.clear(); notify(''); }
   });
   window.addEventListener('platform-alarms-source-changed', () => { siteCache.clear(); notify(''); });
-  window.PlatformProvinceAlarms = Object.freeze({ categories, categoryLabel, severityCodes, createForSite, list, get, relatedDomainIssues, updateStatus, syncAction });
+  window.PlatformProvinceAlarms = Object.freeze({ categories, categoryLabel, severityCodes, reasonDictionary, normalizeReason, createForSite, list, get, relatedDomainIssues, updateStatus, updateReason, syncAction });
 }());

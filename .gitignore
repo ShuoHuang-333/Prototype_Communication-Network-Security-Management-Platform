@@ -11,5 +11,15 @@
 # 生成文档时遗留的本地临时路径标记
 .codex-docx-tmp-path
 
-# 本地文档资料不纳入版本控制
-/docs/
+# 本地工作副本、依赖和运行日志
+/.worktrees/
+node_modules/
+*.log
+
+# 本地凭据和环境配置不上传
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx

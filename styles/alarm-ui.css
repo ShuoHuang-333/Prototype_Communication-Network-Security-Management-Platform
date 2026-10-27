@@ -4,14 +4,132 @@
 .unified-alert-actions button:disabled { color: var(--color-text-disabled); background: var(--color-surface-subtle); border-color: var(--color-border); cursor: default; }
 .unified-alert-actions button:not(:disabled):hover { color: var(--color-primary-hover); background: var(--color-surface-subtle); }
 .unified-alert-actions svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.unified-alarm-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.unified-alarm-detail .alarm-detail-section { min-width: 0; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-.unified-alarm-detail .alarm-detail-section h4 { margin: 0 0 12px; font-size: 16px; }
-.unified-alarm-detail .alarm-detail-section p { margin: 0 0 16px; font-size: 14px; line-height: 22px; }
-.unified-alarm-detail dl { display: grid; gap: 10px; margin: 0; }
-.unified-alarm-detail dl > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; font-size: 14px; line-height: 22px; }
-.unified-alarm-detail dt { color: var(--color-text-secondary); }
-.unified-alarm-detail dd { margin: 0; overflow-wrap: anywhere; }
+/* Alarm details follow the supplied analysis layout within one centered dialog. */
+.unified-alarm-detail [hidden] { display:none !important; }
+.alarm-detail-icon { flex:0 0 auto; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+.alarm-detail-layer .content-dialog { width:1800px; max-width:calc(100% - 80px); height:calc(100% - 48px); max-height:calc(100% - 48px); }
+.monitor-page .alarm-detail-layer .alarm-drawer__panel { width:1800px; height:calc(100% - 48px); max-height:calc(100% - 48px); grid-template-rows:64px minmax(0,1fr); }
+.alarm-detail-inline > .content-dialog__header,.alarm-detail-layer .content-dialog__header,.monitor-page .alarm-detail-layer .alarm-drawer__panel > header { position:relative; isolation:isolate; min-height:64px; padding:12px 24px; color:var(--color-on-primary); background:linear-gradient(112deg,var(--portrait-ink,color-mix(in srgb,var(--color-primary) 72%,var(--color-text))),var(--color-primary) 62%,var(--color-primary-hover,var(--color-primary))); border-bottom:0; }
+.alarm-detail-inline > .content-dialog__header::after,.alarm-detail-layer .content-dialog__header::after,.monitor-page .alarm-detail-layer .alarm-drawer__panel > header::after { position:absolute; z-index:-1; inset:0; content:""; pointer-events:none; background:repeating-linear-gradient(120deg,transparent 0 24px,color-mix(in srgb,var(--color-on-primary) 5%,transparent) 25px 26px,transparent 27px 52px); mask-image:linear-gradient(90deg,transparent,transparent 45%,var(--color-surface)); }
+.alarm-detail-inline > .content-dialog__header h3,.alarm-detail-layer .content-dialog__header h3,.monitor-page .alarm-detail-layer .alarm-drawer__panel > header h3 { position:absolute; top:50%; left:50%; margin:0; transform:translate(-50%,-50%); color:var(--color-on-primary); font-size:20px; line-height:28px; font-weight:700; letter-spacing:2px; }
+.alarm-detail-layer .content-dialog__header p,.monitor-page .alarm-detail-layer .alarm-drawer__panel > header span { color:color-mix(in srgb,var(--color-on-primary) 85%,transparent); }
+.alarm-detail-inline > .content-dialog__header [data-content-inline-back],.alarm-detail-layer .content-dialog__header [data-content-dismiss],.monitor-page .alarm-detail-layer .alarm-drawer__panel > header [data-alarm-close="button"] { margin-left:auto; color:var(--color-on-primary); background:color-mix(in srgb,var(--color-on-primary) 10%,transparent); border:1px solid color-mix(in srgb,var(--color-on-primary) 22%,transparent); border-radius:var(--radius-lg); }
+.alarm-detail-inline > .content-dialog__header [data-content-inline-back]:hover,.alarm-detail-layer .content-dialog__header [data-content-dismiss]:hover,.monitor-page .alarm-detail-layer .alarm-drawer__panel > header [data-alarm-close="button"]:hover { background:color-mix(in srgb,var(--color-on-primary) 22%,transparent); }
+.alarm-detail-inline > .content-dialog__header button:focus-visible,.alarm-detail-layer .content-dialog__header button:focus-visible,.monitor-page .alarm-detail-layer .alarm-drawer__panel > header button:focus-visible { outline:2px solid var(--color-on-primary); outline-offset:2px; }
+.alarm-detail-layer .content-dialog__body,.alarm-detail-layer .alarm-drawer__body,.alarm-detail-inline > .content-dialog__body { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; padding:16px 24px 24px; overflow:auto; background:var(--color-page-background); }
+.monitor-page .alarm-detail-layer .alarm-drawer__panel > header { flex:0 0 auto; }
+.unified-alarm-detail { display:flex; flex:1; flex-direction:column; gap:16px; min-width:0; min-height:720px; color:var(--color-text); font-size:14px; line-height:22px; }
+.alarm-detail-topline { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:24px; color:var(--color-text-secondary); font-size:12px; }
+.alarm-detail-location { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.alarm-detail-location > .alarm-detail-icon { width:17px; height:17px; color:var(--color-primary); }
+.alarm-detail-location > span:first-of-type { color:var(--color-text); font-size:14px; font-weight:500; }
+.alarm-detail-source { margin-left:4px; padding-left:12px; border-left:1px solid var(--color-border); }
+.alarm-detail-reference { flex:1; min-width:0; overflow-wrap:anywhere; }
+.alarm-detail-reference strong { margin-left:8px; color:var(--color-text-secondary); font-weight:400; font-variant-numeric:tabular-nums; }
+.alarm-push-control { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.alarm-push-control button { width:36px; height:20px; padding:2px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface-subtle); }
+.alarm-push-control i { display:block; width:14px; height:14px; border:1px solid var(--color-border); border-radius:50%; background:var(--color-surface); }
+.alarm-push-control small { font-size:12px; color:var(--color-text-secondary); }
+.alarm-detail-overview { display:grid; grid-template-columns:1.14fr 1.02fr 1.15fr 1.12fr; align-items:start; gap:16px; min-width:0; }
+.unified-alarm-detail .alarm-detail-section { min-width:0; min-height:228px; padding:20px; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); }
+.unified-alarm-detail .alarm-detail-section h4 { display:flex; align-items:center; gap:8px; margin:0 0 20px; font-size:16px; line-height:24px; font-weight:600; overflow-wrap:anywhere; }
+.alarm-detail-section h4 > .alarm-detail-icon { color:var(--color-primary); }
+.alarm-detail-section h4 small { display:grid; place-items:center; min-width:24px; height:24px; margin-left:auto; padding:0 6px; color:var(--color-primary); background:var(--color-surface-subtle); border-radius:12px; font-size:12px; font-weight:500; }
+.unified-alarm-detail .alarm-summary-section { position:relative; display:flex; flex-direction:column; background:color-mix(in srgb,var(--color-primary) 3%,var(--color-surface)); border-color:color-mix(in srgb,var(--color-primary) 20%,var(--color-border)); }
+.alarm-summary-section::before { content:""; position:absolute; top:0; left:20px; right:20px; height:3px; background:var(--color-primary); border-radius:0 0 3px 3px; }
+.alarm-summary-section .alarm-drawer__badges { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.alarm-detail-overview .status-tag { padding:2px 8px; font-size:12px; line-height:20px; border-radius:var(--radius-sm); }
+.unified-alarm-detail .alarm-summary-section h4 { margin:0 0 8px; font-size:18px; line-height:26px; }
+.unified-alarm-detail .alarm-summary-section p { margin:0 0 16px; color:var(--color-text-secondary); font-size:14px; line-height:22px; overflow-wrap:anywhere; }
+.unified-alarm-detail dl { display:grid; gap:6px; margin:0; }
+.unified-alarm-detail dl > div { display:grid; grid-template-columns:64px minmax(0,1fr); gap:12px; font-size:14px; line-height:22px; }
+.unified-alarm-detail dt { color:var(--color-text-secondary); font-size:12px; }
+.unified-alarm-detail dd { margin:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.unified-alarm-detail .alarm-summary-section dl { margin-top:auto; padding-top:12px; border-top:1px solid color-mix(in srgb,var(--color-primary) 12%,var(--color-divider)); }
+.alarm-reason-form,.alarm-reason-form label { display:grid; gap:12px; min-width:0; font-size:14px; }
+.alarm-field-label { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.alarm-reason-form select,.alarm-reason-form textarea { width:100%; min-width:0; min-height:38px; padding:8px 10px; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); font:inherit; }
+.alarm-reason-form select:hover,.alarm-reason-form textarea:hover { border-color:color-mix(in srgb,var(--color-primary) 45%,var(--color-border)); }
+.alarm-reason-form textarea { resize:vertical; }
+.alarm-reason-note summary { display:flex; align-items:center; gap:6px; width:max-content; padding:2px 0; color:var(--color-primary); list-style:none; cursor:pointer; }
+.alarm-reason-note summary::-webkit-details-marker { display:none; }
+.alarm-reason-note summary .alarm-detail-icon { width:15px; height:15px; }
+.alarm-reason-note[open] summary { margin-bottom:8px; }
+.alarm-reason-note[open] { padding-bottom:4px; }
+.alarm-reason-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px; }
+.alarm-reason-footer span { color:var(--color-text-secondary); font-size:12px; }
+.alarm-reason-footer button { min-height:32px; padding:4px 12px; color:var(--color-primary); border-color:color-mix(in srgb,var(--color-primary) 30%,var(--color-border)); white-space:nowrap; }
+.alarm-reason-footer button:hover { background:var(--color-surface-subtle); }
+.alarm-related-assets { display:grid; align-content:start; gap:8px; max-height:148px; overflow:auto; }
+.alarm-related-asset { display:flex; align-items:flex-start; gap:12px; min-width:0; padding:12px; background:var(--color-surface-subtle); border:1px solid var(--color-divider); border-radius:var(--radius-md); }
+.alarm-asset-symbol { flex:0 0 auto; display:grid; place-items:center; width:40px; height:44px; color:var(--color-primary); background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-sm); }
+.alarm-asset-symbol .alarm-detail-icon { width:24px; height:24px; }
+.alarm-related-asset > div { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.alarm-related-asset strong { font-size:14px; line-height:22px; font-weight:500; }
+.alarm-related-asset .alarm-related-role,.alarm-related-asset small { color:var(--color-text-secondary); font-size:12px; line-height:18px; }
+.alarm-process-steps { display:flex; justify-content:space-between; margin:24px 0; }
+.alarm-process-steps > div { position:relative; flex:1; display:grid; justify-items:center; gap:10px; color:var(--color-text-secondary); font-size:12px; white-space:nowrap; }
+.alarm-process-steps > div + div::before { content:""; position:absolute; right:calc(50% + 20px); top:16px; width:calc(100% - 40px); border-top:1px dashed var(--color-border); }
+.alarm-process-steps i { display:grid; place-items:center; width:32px; height:32px; color:var(--color-text-secondary); background:var(--color-surface-subtle); border:1px solid var(--color-border); border-radius:50%; font-style:normal; font-size:14px; font-weight:600; }
+.alarm-process-steps .is-current { color:var(--color-primary); font-weight:500; }
+.alarm-process-steps .is-current i { color:var(--color-on-primary); background:var(--color-primary); border-color:var(--color-primary); box-shadow:0 0 0 4px color-mix(in srgb,var(--color-primary) 8%,transparent); }
+.alarm-process-steps .is-done i { color:var(--color-primary); background:color-mix(in srgb,var(--color-primary) 8%,var(--color-surface)); border-color:color-mix(in srgb,var(--color-primary) 30%,var(--color-border)); }
+.alarm-process-action { display:flex; justify-content:center; }
+.alarm-process-action button { min-height:34px; min-width:112px; padding:4px 16px; }
+.alarm-inline-disposition { margin-top:16px; }
+.alarm-inline-disposition .alarm-action-footer { gap:8px; margin:0; }
+.alarm-inline-disposition .alarm-action-footer > button { min-height:32px; padding:4px 12px; }
+.alarm-detail-analysis { display:grid; flex:1; grid-template-columns:minmax(0,1fr) 360px; gap:16px; min-width:0; min-height:430px; }
+.alarm-analysis-main,.alarm-analysis-sidebar { display:flex; flex-direction:column; min-width:0; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); overflow:hidden; }
+.alarm-analysis-header { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:16px; min-height:60px; padding:10px 16px; border-bottom:1px solid var(--color-divider); }
+.alarm-detail-tabs { display:flex; align-items:center; gap:4px; width:max-content; max-width:100%; padding:3px; border:1px solid var(--color-border); border-radius:22px; background:var(--color-surface-subtle); }
+.alarm-detail-tabs > button { min-height:32px; padding:4px 20px; color:var(--color-text-secondary); background:transparent; border:0; border-radius:18px; font:inherit; font-size:14px; line-height:24px; white-space:nowrap; cursor:pointer; }
+.alarm-detail-tabs > button:hover { color:var(--color-primary); }
+.alarm-detail-tabs > button[aria-selected="true"] { color:var(--color-on-primary); background:var(--color-primary); font-weight:500; }
+.alarm-analysis-tools { display:flex; align-items:center; gap:8px; }
+.alarm-analysis-tools button { display:grid; place-items:center; width:32px; height:32px; padding:6px; color:var(--color-text-secondary); background:var(--color-surface); border:1px solid transparent; border-radius:var(--radius-sm); cursor:pointer; }
+.alarm-analysis-tools button:hover,.alarm-analysis-tools button[aria-pressed="true"] { color:var(--color-primary); background:var(--color-surface-subtle); border-color:var(--color-border); }
+.alarm-analysis-main [role="tabpanel"] { display:flex; flex:1; flex-direction:column; min-height:0; padding:16px 20px; }
+.alarm-analysis-summary { display:flex; flex:0 0 auto; align-items:center; gap:10px; padding:10px 12px; color:var(--color-text-secondary); background:color-mix(in srgb,var(--color-primary) 5%,var(--color-surface)); border:1px solid color-mix(in srgb,var(--color-primary) 12%,var(--color-border)); border-radius:var(--radius-sm); }
+.alarm-analysis-summary > .alarm-detail-icon { color:var(--color-primary); }
+.alarm-analysis-summary p { margin:0; font-size:14px; line-height:24px; }
+.alarm-analysis-summary strong { margin:0 3px; color:var(--color-primary); font-weight:600; }
+.alarm-analysis-workspace { display:flex; flex:1; flex-direction:column; min-height:0; padding-top:16px; }
+.alarm-analysis-categories { display:grid; flex:0 0 auto; gap:12px; }
+.alarm-analysis-categories h4 { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; line-height:24px; font-weight:500; }
+.alarm-analysis-categories h4 > .alarm-detail-icon { width:22px; height:22px; color:var(--color-primary); }
+.alarm-analysis-categories h4 > span { margin-left:0; color:var(--color-text-secondary); font-weight:400; }
+.alarm-analysis-empty { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:210px; padding:24px; color:var(--color-text-secondary); }
+.alarm-analysis-empty strong { font-size:14px; line-height:22px; font-weight:400; }
+.alarm-empty-illustration { width:104px; height:88px; overflow:visible; }
+.alarm-empty-shadow { fill:color-mix(in srgb,var(--color-primary) 8%,var(--color-surface)); }
+.alarm-empty-halo { fill:var(--color-surface-subtle); }
+.alarm-empty-paper { fill:var(--color-surface); stroke:color-mix(in srgb,var(--color-primary) 30%,var(--color-border)); stroke-width:1.5; stroke-linejoin:round; }
+.alarm-empty-fold { fill:none; stroke:color-mix(in srgb,var(--color-primary) 35%,var(--color-border)); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.alarm-empty-box { fill:color-mix(in srgb,var(--color-primary) 18%,var(--color-surface)); stroke:color-mix(in srgb,var(--color-primary) 60%,var(--color-border)); stroke-width:1.5; stroke-linejoin:round; }
+.alarm-empty-flap { fill:color-mix(in srgb,var(--color-primary) 8%,var(--color-surface)); stroke:color-mix(in srgb,var(--color-primary) 60%,var(--color-border)); stroke-width:1.5; stroke-linejoin:round; }
+.alarm-empty-box-line { fill:none; stroke:color-mix(in srgb,var(--color-primary) 60%,var(--color-border)); stroke-width:1.5; stroke-linecap:round; }
+.alarm-empty-spark { fill:none; stroke:color-mix(in srgb,var(--color-primary) 25%,var(--color-border)); stroke-width:2; stroke-linecap:round; }
+.alarm-analysis-sidebar .alarm-analysis-header { padding:10px 12px; }
+.alarm-analysis-sidebar .alarm-detail-tabs { width:100%; }
+.alarm-analysis-sidebar .alarm-detail-tabs > button { flex:1; padding:4px 10px; }
+.alarm-analysis-sidebar [role="tabpanel"] { flex:1; min-height:0; padding:20px; overflow:auto; }
+.alarm-analysis-sidebar h4 { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:14px; line-height:22px; font-weight:600; }
+.alarm-analysis-sidebar h4 > .alarm-detail-icon { width:18px; height:18px; color:var(--color-primary); }
+.alarm-analysis-sidebar p { margin:0 0 24px; color:var(--color-text-secondary); font-size:14px; line-height:24px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.alarm-event-timeline { display:grid; gap:24px; margin:0; padding:2px 0 8px 22px; list-style:none; }
+.alarm-event-timeline li { position:relative; display:grid; gap:6px; min-width:0; }
+.alarm-event-timeline li::before { content:""; position:absolute; top:5px; left:-20px; width:8px; height:8px; border:2px solid var(--color-primary); border-radius:50%; background:var(--color-surface); }
+.alarm-event-timeline li:not(:last-child)::after { content:""; position:absolute; top:19px; left:-15px; height:calc(100% + 11px); border-left:1px solid var(--color-border); }
+.alarm-event-timeline time { color:var(--color-text-secondary); font-size:12px; line-height:20px; font-variant-numeric:tabular-nums; }
+.alarm-event-timeline strong { font-size:14px; line-height:22px; font-weight:500; }
+.alarm-event-timeline li p { margin:0; font-size:12px; line-height:20px; }
+.alarm-detail-empty { display:grid; align-content:center; justify-items:center; gap:12px; min-height:120px; color:var(--color-text-secondary); }
+.unified-alarm-detail.is-analysis-expanded > :is(.alarm-detail-topline,.alarm-detail-overview) { display:none; }
+.unified-alarm-detail.is-analysis-expanded .alarm-detail-analysis { grid-template-columns:minmax(0,1fr); min-height:700px; }
+.unified-alarm-detail.is-analysis-expanded .alarm-analysis-sidebar { display:none; }
+.unified-alarm-detail :is(button,input,select,textarea,summary):focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+.attack-cause-card [data-attack-cause] { overflow:auto; max-height:174px; }
 .alarm-action-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .alarm-action-footer > button { min-height: 36px; padding: 0 16px; }
 .alarm-action-form { display: grid; gap: 16px; }

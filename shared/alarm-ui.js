@@ -99,29 +99,197 @@
       return '<button type="button" data-unified-alert-action="' + action + '" data-alert-id="' + esc(alert.id) + '" data-alarm-' + alias + '="' + esc(alert.id) + '" data-portrait-alert-' + portraitAlias + '="' + esc(alert.id) + '" title="' + (action === 'dispose' && alert.status === '未确认' ? '请先确认告警' : label) + '" aria-label="' + label + '"' + (disabled ? ' disabled' : '') + '>' + icon(action) + '</button>';
     }).join('') + '</div>';
   }
-  function detailMarkup(alert) {
-    const row = (label, value) => '<div><dt>' + label + '</dt><dd>' + esc(value == null || value === '' ? '未取得' : value) + '</dd></div>';
-    return '<div class="unified-alarm-detail"><div class="alarm-drawer__badges"><span class="status-tag status-tag--info">' + esc(alert.categoryLabel) + '</span>' + tag(alert.severity, 'severity') + tag(alert.status) + '</div><div class="unified-alarm-detail-grid">' +
-      '<section class="alarm-detail-section"><h4>告警信息</h4><dl>' + row('告警编号', alert.id) + row('告警类别', alert.categoryLabel) + row('来源功能', alert.sourceFunction) + row('规则编号', alert.ruleId) + row('所属区域', alert.siteLabel) + row('关联对象', alert.targetName) + row('对象类型', { asset: '资产', domain: '安全域', boundary: '安全边界', path: '访问路径' }[alert.targetKind]) + row('开始时间', alert.occurredAt) + row('最近发现', alert.lastOccurredAt) + row('发现次数', String(alert.occurrenceCount)) + row('来源记录', alert.source) + '</dl></section>' +
-      '<section class="alarm-detail-section"><h4>判定证据</h4><p>' + esc(alert.description) + '</p><dl>' + row('监测指标', alert.metric) + row('判定条件', alert.threshold) + row('当前观测', alert.observed) + (alert.qualification ? row('适用性确认', alert.qualification) : '') + '</dl></section>' +
-      '<section class="alarm-detail-section"><h4>处置建议</h4><p>' + esc(alert.suggestion) + '</p><h4>处置记录</h4><p>' + esc(alert.disposition || '暂无处置记录') + '</p></section></div><div class="alarm-action-footer">' + rowActions(alert) + '</div></div>';
+  const reasonEditors = new WeakSet();
+  function reasonMarkup(alert) {
+    return '<form class="alarm-reason-form" data-alarm-reason-form><label><span class="alarm-field-label">告警原因</span><select name="reasonCode" aria-label="告警原因">' + model.reasonDictionary.map(item => '<option value="' + item.code + '"' + (item.code === model.normalizeReason(alert.reasonCode) ? ' selected' : '') + '>' + item.code + ' · ' + esc(item.name) + '</option>').join('') + '</select></label><details class="alarm-reason-note"' + (alert.reasonNote ? ' open' : '') + '><summary>' + detailIcon('note') + '备注</summary><label>原因备注<textarea name="reasonNote" rows="3" maxlength="1000" placeholder="填写原因的补充说明">' + esc(alert.reasonNote || '') + '</textarea></label></details><div class="alarm-reason-footer"><span data-alarm-reason-feedback role="status"></span><button type="submit" class="button-secondary">保存原因</button></div></form>';
+  }
+  function bindReasonEditor(root, resolveAlert) {
+    if (reasonEditors.has(root)) return; reasonEditors.add(root);
+    root.addEventListener('submit', event => {
+      const form = event.target.closest('[data-alarm-reason-form]'); if (!form) return;
+      event.preventDefault();
+      const code = form.elements.reasonCode.value, note = form.elements.reasonNote.value;
+      const saved = model.updateReason(resolveAlert(), code, note);
+      const feedback = root.querySelector('[data-alarm-reason-feedback]');
+      if (feedback) feedback.textContent = saved ? '已保存' : '请选择字典内的告警原因。';
+      root.querySelector('[name="reasonCode"]')?.focus({ preventScroll: true });
+    });
+  }
+  const detailRow = (label, value) => '<div><dt>' + label + '</dt><dd>' + esc(fieldText(value)) + '</dd></div>';
+  function relatedAssets(alert) {
+    const found = new Map();
+    function add(asset, role) {
+      if (!asset) return;
+      const value = typeof asset === 'string' ? { name: asset } : asset;
+      const key = value.id || value.name;
+      if (!key) return;
+      if (!found.has(key)) found.set(key, { asset: value, roles: [] });
+      if (!found.get(key).roles.includes(role)) found.get(key).roles.push(role);
+    }
+    add(alert.initiatingAsset || alert.sourceAsset, '发起资产');
+    add(alert.affectedAsset || alert.asset, '受影响资产');
+    add(alert.attackEvent?.boundary, '边界观测点');
+    const site = window.PlatformSiteInventory?.sites.find(item => item.id === alert.siteId);
+    const assets = site ? window.PlatformSiteInventory.getSiteAssets(site) : [];
+    (alert.assetIds || []).forEach(id => { if (!found.has(id)) add(assets.find(asset => asset.id === id), '关联资产'); });
+    return Array.from(found.values());
+  }
+  function timelineMarkup(alert) {
+    const entries = [];
+    const add = (at, title, note) => { if (timestamp(at) != null) entries.push({ at, title, note }); };
+    add(alert.occurredAt, '告警开始', alert.sourceFunction);
+    if (alert.lastOccurredAt !== alert.occurredAt) add(alert.lastOccurredAt, '最新发生', alert.observed);
+    const history = alert.actionHistory || [];
+    if (!history.some(item => item.type === 'confirm')) add(alert.confirmedAt, '确认告警', '处置中');
+    if (!history.some(item => item.type === 'dispose')) add(alert.disposedAt, '处置完成', alert.disposition);
+    if (!history.some(item => item.type === 'reason')) add(alert.reasonUpdatedAt, '调整告警原因', alert.reasonLabel);
+    history.forEach(item => add(item.at, { confirm: '确认告警', dispose: item.status === '处置完成' ? '处置完成' : '保存处置', reason: '调整告警原因' }[item.type] || '告警操作', item.type === 'reason' ? model.reasonDictionary.find(reason => reason.code === item.reasonCode)?.name + (item.note ? '；' + item.note : '') : item.note || item.status));
+    // Timestamp parsing is only used for order; ISO operation times retain their zone.
+    const timeValue = value => /(?:Z|[+-]\d{2}:?\d{2})$/.test(value) ? Date.parse(value) : Date.parse(value.replace(' ', 'T') + '+08:00');
+    const display = value => /(?:Z|[+-]\d{2}:?\d{2})$/.test(value) ? new Date(value).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }) : value;
+    entries.sort((left, right) => timeValue(left.at) - timeValue(right.at));
+    return entries.length ? '<ol class="alarm-event-timeline">' + entries.map(item => '<li><time>' + esc(display(item.at)) + '</time><strong>' + esc(item.title) + '</strong>' + (item.note ? '<p>' + esc(item.note) + '</p>' : '') + '</li>').join('') + '</ol>' : '<div class="alarm-detail-empty">暂无事件时序</div>';
+  }
+  function processMarkup(alert, editing) {
+    const stage = ['未确认', '处置中', '处置完成'].indexOf(alert.status);
+    return '<div class="alarm-process-steps" aria-label="当前处置状态：' + esc(alert.status) + '">' + ['未确认', '处置中', '处置完成'].map((label, index) => '<div class="' + (index === stage ? 'is-current' : index < stage ? 'is-done' : '') + '"' + (index === stage ? ' aria-current="step"' : '') + '><i aria-hidden="true">' + (index < stage ? '✓' : index + 1) + '</i><span>' + label + '</span></div>').join('') + '</div><div class="alarm-process-action">' + (stage === 0 ? '<button type="button" class="button-primary" data-alarm-detail-confirm>确认告警</button>' : stage === 1 ? '<button type="button" class="button-primary" data-alarm-detail-dispose' + (editing ? ' hidden' : '') + '>告警处置</button>' : '<span class="status-tag status-tag--success">流程已完成</span>') + '</div><form class="alarm-action-form alarm-inline-disposition" data-alarm-detail-form' + (editing && stage === 1 ? '' : ' hidden') + '><label>处置状态<select name="status"><option value="处置中">继续处置</option><option value="处置完成">处置完成</option></select></label><label>处置说明<textarea name="note" rows="3" required placeholder="填写核查情况、处理措施或完成结果">' + esc(alert.disposition || '') + '</textarea></label><span class="alarm-action-error" data-action-error role="alert"></span><div class="alarm-action-footer"><button type="button" class="button-secondary" data-alarm-detail-cancel>取消</button><button type="submit" class="button-primary">保存处置</button></div></form>';
+  }
+  function detailIcon(kind) {
+    const paths = {
+      location: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+      reason: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 9h6M9 13h6M9 17h3"/>',
+      assets: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M15 6.5h3M15 17.5h3"/>',
+      flow: '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 8-8m-4 0h4v4"/>',
+      reset: '<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/>',
+      expand: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/>',
+      collapse: '<path d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/>',
+      note: '<path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z"/>',
+      behavior: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="4"/><path d="m21 20 2 2"/>',
+      advice: '<path d="m9 4 6 6-4 4-6-6zM13 8l4-4 3 3-4 4M11 14l8 7M3 21h10"/>'
+    };
+    return '<svg class="alarm-detail-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[kind] || paths.target) + '</svg>';
+  }
+  function emptyAnalysisMarkup(title) {
+    return '<div class="alarm-analysis-empty" role="status"><svg class="alarm-empty-illustration" viewBox="0 0 120 100" aria-hidden="true" focusable="false"><ellipse class="alarm-empty-shadow" cx="60" cy="86" rx="43" ry="7"/><circle class="alarm-empty-halo" cx="60" cy="46" r="37"/><path class="alarm-empty-paper" d="M42 17h28l10 10v38H42z"/><path class="alarm-empty-fold" d="M70 17v10h10M49 37h23M49 45h23M49 53h15"/><path class="alarm-empty-box" d="m25 56 35 8 35-8-6 29H31z"/><path class="alarm-empty-flap" d="m25 56 11-10 24 8 24-8 11 10-35 9z"/><path class="alarm-empty-box-line" d="M60 65v20M44 75l9 2"/><path class="alarm-empty-spark" d="m19 30 4 4m-7 6h6m76-11-4 4m9 9h-6"/></svg><strong>' + title + '</strong></div>';
+  }
+  function assetAnalysisMarkup() {
+    // No alarm-to-behavior analysis has been supplied. Dashes denote unknown
+    // counts and never derive suspicious behavior or rule totals from alarms.
+    return '<div class="alarm-analysis-summary" data-alarm-analysis-summary>' + detailIcon('target') + '<p>从空间行为中，发现 <strong>—</strong> 类 <strong>—</strong> 条可疑行为，通过 <strong>—</strong> 项告警规则关联聚合，生成当前安全事件。</p></div><div class="alarm-analysis-workspace"><div class="alarm-analysis-categories"><h4 data-alarm-suspicious-count>' + detailIcon('target') + '可疑行为 <span>（—）</span></h4><h4 data-alarm-event-count>' + detailIcon('target') + '安全事件 <span>（—）</span></h4></div>' + emptyAnalysisMarkup('无告警分析数据') + '</div>';
+  }
+  function detailMarkup(alert, state = {}) {
+    const assets = relatedAssets(alert), tab = state.tab || 'assets', sidebar = state.sidebar || 'timeline';
+    const prefix = 'alarm-detail-' + (state.id ||= ++viewSerial) + '-';
+    const assetItems = assets.map(({ asset, roles }) => {
+      const ip = asset.networkInfo?.managementIp || asset.managementIp || asset.ip;
+      return '<article class="alarm-related-asset"><span class="alarm-asset-symbol">' + detailIcon('assets') + '</span><div><strong>' + esc(asset.name || asset.id) + '</strong><span class="alarm-related-role">' + esc(roles.join('、')) + '</span><small>' + esc(ip ? 'IP：' + ip : asset.type ? '资产类型：' + asset.type : '资产标识：' + fieldText(asset.id)) + '</small></div></article>';
+    }).join('');
+    const mainTabs = [['assets', '资产分析'], ['behaviors', '告警行为']].map(([key, label]) => '<button type="button" role="tab" id="' + prefix + key + '-tab" aria-controls="' + prefix + key + '" data-alarm-detail-tab="' + key + '" aria-selected="' + (key === tab) + '" tabindex="' + (key === tab ? '0' : '-1') + '">' + label + '</button>').join('');
+    const sidebarTabs = [['timeline', '事件时序'], ['advice', '处置建议和手段']].map(([key, label]) => '<button type="button" role="tab" id="' + prefix + key + '-tab" aria-controls="' + prefix + key + '" data-alarm-detail-sidebar="' + key + '" aria-selected="' + (key === sidebar) + '" tabindex="' + (key === sidebar ? '0' : '-1') + '">' + label + '</button>').join('');
+    const expandedLabel = state.expanded ? '还原分析区域' : '展开分析区域';
+    return '<div class="unified-alarm-detail' + (state.expanded ? ' is-analysis-expanded' : '') + '" data-alarm-detail-view><div class="alarm-detail-topline"><div class="alarm-detail-location">' + detailIcon('location') + '<span>' + esc(alert.siteLabel) + '</span><span class="alarm-detail-source">' + esc(fieldText(alert.sourceFunction)) + '</span></div><span class="alarm-detail-reference">告警编号 <strong>' + esc(alert.id) + '</strong></span><div class="alarm-push-control"><span>推送开关</span><button type="button" role="switch" aria-checked="false" aria-label="告警推送暂不可用" disabled><i></i></button><small>暂不可用</small></div></div><div class="alarm-detail-overview">' +
+      '<section class="alarm-detail-section alarm-summary-section"><div class="alarm-drawer__badges"><span class="status-tag status-tag--info">' + esc(alert.categoryLabel) + '</span>' + tag(alert.severity, 'severity') + tag(alert.status) + '</div><h4>' + esc(alert.title) + '</h4><p>' + esc(fieldText(alert.description)) + '</p><dl>' + detailRow('开始时间', alert.occurredAt) + detailRow('最新时间', alert.lastOccurredAt) + '</dl></section>' +
+      '<section class="alarm-detail-section alarm-reason-section"><h4>' + detailIcon('reason') + '告警原因</h4>' + reasonMarkup(alert) + '</section><section class="alarm-detail-section alarm-related-section"><h4>' + detailIcon('assets') + '相关资产 <small>' + assets.length + '</small></h4><div class="alarm-related-assets">' + (assetItems || '<div class="alarm-detail-empty">暂无相关资产</div>') + '</div></section><section class="alarm-detail-section alarm-process-section"><h4>' + detailIcon('flow') + '处置流程</h4>' + processMarkup(alert, state.editing) + '</section></div>' +
+      '<div class="alarm-detail-analysis"><section class="alarm-analysis-main"><header class="alarm-analysis-header"><div class="alarm-detail-tabs" role="tablist" aria-label="告警分析">' + mainTabs + '</div><div class="alarm-analysis-tools"><button type="button" data-alarm-analysis-reset aria-label="还原分析视图" title="还原分析视图">' + detailIcon('reset') + '</button><button type="button" data-alarm-analysis-expand aria-label="' + expandedLabel + '" title="' + expandedLabel + '" aria-pressed="' + Boolean(state.expanded) + '">' + detailIcon(state.expanded ? 'collapse' : 'expand') + '</button></div></header><div role="tabpanel" id="' + prefix + 'assets" aria-labelledby="' + prefix + 'assets-tab" data-alarm-analysis-assets' + (tab === 'assets' ? '' : ' hidden') + '>' + assetAnalysisMarkup() + '</div><div role="tabpanel" id="' + prefix + 'behaviors" aria-labelledby="' + prefix + 'behaviors-tab" data-alarm-analysis-behaviors' + (tab === 'behaviors' ? '' : ' hidden') + '>' + emptyAnalysisMarkup('暂无关联行为记录') + '</div></section>' +
+      '<aside class="alarm-analysis-sidebar"><header class="alarm-analysis-header"><div class="alarm-detail-tabs" role="tablist" aria-label="处置辅助信息">' + sidebarTabs + '</div></header><section role="tabpanel" id="' + prefix + 'timeline" aria-labelledby="' + prefix + 'timeline-tab" data-alarm-detail-timeline' + (sidebar === 'timeline' ? '' : ' hidden') + '>' + timelineMarkup(alert) + '</section><section role="tabpanel" id="' + prefix + 'advice" aria-labelledby="' + prefix + 'advice-tab" data-alarm-detail-advice' + (sidebar === 'advice' ? '' : ' hidden') + '><h4>' + detailIcon('advice') + '处置建议</h4><p>' + esc(fieldText(alert.suggestion)) + '</p><h4>' + detailIcon('note') + '处置记录</h4><p>' + esc(alert.disposition || '暂无处置记录') + '</p></section></aside></div></div>';
   }
   function getAlert(value) { return typeof value === 'string' ? model.get(value) : value && model.get(value.id); }
   function openDetail(value, trigger, options) {
     let alert = getAlert(value); if (!alert) return;
     const existing = options?.layer;
-    const layer = existing || detailLayer(alert.title, detailMarkup(alert), trigger);
+    const state = { tab: 'assets', sidebar: 'timeline', editing: false, expanded: false };
+    const layer = existing || detailLayer('告警详情', detailMarkup(alert, state), trigger);
+    const inline = layer.hasAttribute('data-content-inline-pane');
+    layer.classList.add(inline ? 'alarm-detail-inline' : 'alarm-detail-layer');
     layer.dataset.unifiedAlarmDetail = alert.id;
+    const body = existing ? layer.querySelector('[data-alarm-detail]') : layer.querySelector('.content-dialog__body');
     function render() {
       alert = model.get(layer.dataset.unifiedAlarmDetail); if (!alert) return;
-      const body = existing ? layer.querySelector('[data-alarm-detail]') : layer.querySelector('.content-dialog__body');
-      body.innerHTML = detailMarkup(alert);
-      if (existing) { layer.querySelector('[data-alarm-detail-title]').textContent = alert.title; layer.querySelector('[data-alarm-detail-site]').textContent = alert.siteLabel; }
+      const reasonForm = state.rendered ? body.querySelector('[data-alarm-reason-form]') : null;
+      const selectedCode = reasonForm && Array.from(reasonForm.elements.reasonCode.options).find(option => option.hasAttribute('selected'))?.value;
+      const reasonDraft = !state.savingReason && reasonForm ? { code: reasonForm.elements.reasonCode.value, note: reasonForm.elements.reasonNote.value, open: reasonForm.querySelector('details').open, dirty: reasonForm.elements.reasonCode.value !== selectedCode || reasonForm.elements.reasonNote.value !== reasonForm.elements.reasonNote.defaultValue } : null;
+      const dispositionForm = body.querySelector('[data-alarm-detail-form]');
+      const dispositionDraft = state.editing && dispositionForm ? { status: dispositionForm.elements.status.value, note: dispositionForm.elements.note.value } : null;
+      if (alert.status !== '处置中') state.editing = false;
+      body.innerHTML = detailMarkup(alert, state);
+      body.querySelector('[name="reasonCode"]').value = model.normalizeReason(alert.reasonCode);
+      state.rendered = true;
+      if (reasonDraft) {
+        const form = body.querySelector('[data-alarm-reason-form]');
+        if (reasonDraft.dirty) { form.elements.reasonCode.value = reasonDraft.code; form.elements.reasonNote.value = reasonDraft.note; }
+        form.querySelector('details').open = reasonDraft.open;
+      }
+      if (dispositionDraft && state.editing) {
+        const form = body.querySelector('[data-alarm-detail-form]'); form.elements.status.value = dispositionDraft.status; form.elements.note.value = dispositionDraft.note;
+      }
+      if (existing) { layer.querySelector('[data-alarm-detail-title]').textContent = '告警详情'; layer.querySelector('[data-alarm-detail-site]').textContent = alert.siteLabel; }
     }
     render();
+    function setExpanded(expanded) {
+      state.expanded = expanded;
+      body.querySelector('[data-alarm-detail-view]').classList.toggle('is-analysis-expanded', expanded);
+      const button = body.querySelector('[data-alarm-analysis-expand]');
+      const label = expanded ? '还原分析区域' : '展开分析区域';
+      button.setAttribute('aria-pressed', String(expanded)); button.setAttribute('aria-label', label); button.title = label;
+      button.innerHTML = detailIcon(expanded ? 'collapse' : 'expand');
+      body.scrollTop = 0;
+    }
+    // The reusable province layer can be opened repeatedly; bind to its fresh body child.
+    const controller = new AbortController(), signal = controller.signal;
+    layer._alarmDetailController?.abort(); layer._alarmDetailController = controller;
+    const reasonSubmit = event => {
+      const form = event.target.closest('[data-alarm-reason-form]'); if (!form) return;
+      event.preventDefault();
+      state.savingReason = true;
+      const saved = model.updateReason(alert, form.elements.reasonCode.value, form.elements.reasonNote.value);
+      state.savingReason = false;
+      body.querySelector('[data-alarm-reason-feedback]').textContent = saved ? '已保存' : '请选择字典内的告警原因。';
+      body.querySelector('[name="reasonCode"]').focus({ preventScroll: true });
+    };
+    body.addEventListener('submit', event => {
+      if (event.target.matches('[data-alarm-reason-form]')) { reasonSubmit(event); return; }
+      if (!event.target.matches('[data-alarm-detail-form]')) return;
+      event.preventDefault();
+      const form = event.target, note = form.elements.note.value.trim();
+      if (!note) { form.querySelector('[data-action-error]').textContent = '请填写处置说明。'; form.elements.note.focus(); return; }
+      state.editing = false;
+      if (model.updateStatus(alert, form.elements.status.value, note)) body.querySelector('[data-alarm-detail-dispose], [data-alarm-detail-tab]')?.focus({ preventScroll: true });
+      else { state.editing = true; form.querySelector('[data-action-error]').textContent = '当前状态暂不可处置，请刷新后重试。'; }
+    }, { signal });
+    body.addEventListener('click', event => {
+      if (event.target.closest('[data-alarm-analysis-expand]')) { setExpanded(!state.expanded); return; }
+      if (event.target.closest('[data-alarm-analysis-reset]')) {
+        setExpanded(false); body.querySelectorAll('[role="tabpanel"]').forEach(panel => { panel.scrollTop = 0; panel.scrollLeft = 0; }); return;
+      }
+      const tab = event.target.closest('[data-alarm-detail-tab], [data-alarm-detail-sidebar]');
+      if (tab) {
+        const main = tab.hasAttribute('data-alarm-detail-tab'), key = main ? 'tab' : 'sidebar';
+        state[key] = main ? tab.dataset.alarmDetailTab : tab.dataset.alarmDetailSidebar;
+        const selector = main ? '[data-alarm-detail-tab]' : '[data-alarm-detail-sidebar]';
+        body.querySelectorAll(selector).forEach(button => { const selected = button === tab; button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; });
+        if (main) { body.querySelector('[data-alarm-analysis-assets]').hidden = state.tab !== 'assets'; body.querySelector('[data-alarm-analysis-behaviors]').hidden = state.tab !== 'behaviors'; }
+        else { body.querySelector('[data-alarm-detail-timeline]').hidden = state.sidebar !== 'timeline'; body.querySelector('[data-alarm-detail-advice]').hidden = state.sidebar !== 'advice'; }
+        return;
+      }
+      if (event.target.closest('[data-alarm-detail-confirm]')) { model.updateStatus(alert, '处置中'); body.querySelector('[data-alarm-detail-dispose]')?.focus({ preventScroll: true }); }
+      if (event.target.closest('[data-alarm-detail-dispose]')) { state.editing = true; body.querySelector('[data-alarm-detail-form]').hidden = false; event.target.closest('button').hidden = true; body.querySelector('[data-alarm-detail-form] textarea').focus({ preventScroll: true }); }
+      if (event.target.closest('[data-alarm-detail-cancel]')) { state.editing = false; body.querySelector('[data-alarm-detail-form]').hidden = true; const button = body.querySelector('[data-alarm-detail-dispose]'); button.hidden = false; button.focus({ preventScroll: true }); }
+    }, { signal });
+    window.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !state.expanded || !layer.contains(event.target)) return;
+      event.preventDefault(); event.stopImmediatePropagation(); setExpanded(false);
+      body.querySelector('[data-alarm-analysis-expand]').focus({ preventScroll: true });
+    }, { capture: true, signal });
+    body.addEventListener('keydown', event => {
+      const tab = event.target.closest('[role="tab"]'); if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault(); const tabs = Array.from(tab.parentElement.querySelectorAll('[role="tab"]'));
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[index].click(); tabs[index].focus({ preventScroll: true });
+    }, { signal });
     if (existing) layers.open(layer, { trigger, onClose: () => layers.close(layer), focus: layer.querySelector('[data-alarm-close="button"]') });
-    const listener = () => { if (!layer.isConnected || layer.hidden) { window.removeEventListener('platform-alarms-changed', listener); return; } render(); };
-    window.addEventListener('platform-alarms-changed', listener);
+    const listener = event => { if (!layer.isConnected || layer.hidden) { controller.abort(); return; } if (!event.detail?.id || event.detail.id === layer.dataset.unifiedAlarmDetail) render(); };
+    window.addEventListener('platform-alarms-changed', listener, { signal });
     return layer;
   }
   function focusAfter(trigger, ids) {
@@ -401,5 +569,5 @@
     else if (button.dataset.unifiedAlertAction === 'dispose') openDisposition(id, button);
     else openDetail(id, button, document.body.dataset.pageId === 'security-overview.alarm-monitoring' && !button.closest('.content-layer') ? { layer: document.querySelector('[data-alarm-drawer]') } : undefined);
   });
-  window.PlatformAlarmUI = Object.freeze({ columnCount: alarmColumns.length, colgroupMarkup, headerMarkup, alarmCells, categoryOptions, tag, rowActions, detailMarkup, openDetail, openConfirm, openDisposition, viewMarkup, initViews, openList });
+  window.PlatformAlarmUI = Object.freeze({ columnCount: alarmColumns.length, colgroupMarkup, headerMarkup, alarmCells, categoryOptions, tag, rowActions, reasonMarkup, bindReasonEditor, detailMarkup, openDetail, openConfirm, openDisposition, viewMarkup, initViews, openList });
 }());
