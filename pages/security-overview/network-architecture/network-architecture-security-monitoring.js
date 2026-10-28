@@ -2716,6 +2716,48 @@
     return '<img src="' + SPACE_ICON_ROOT + 'space-portrait-' + name + '.svg" alt="' + escapeHtml(label || "") + '">';
   }
 
+  // Decorative icons belong only to the space overview; labels and actions stay intact.
+  const SPACE_OVERVIEW_ICONS = {
+    topology: '<rect x="8" y="3" width="8" height="6" rx="1.5"/><rect x="2" y="16" width="7" height="5" rx="1.5"/><rect x="15" y="16" width="7" height="5" rx="1.5"/><path d="M12 9v4M5.5 16v-3h13v3"/>',
+    shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8.5 11.5 2.5 2.5 4.5-5"/>',
+    monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M6 11h3l2-4 3 7 2-3h2"/>',
+    pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    platform: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+    link: '<path d="m10 13 4-4m-6 6-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 2 1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0"/>',
+    assets: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9m-4-16.5 8 4.5"/>',
+    known: '<rect x="3" y="3" width="13" height="18" rx="2"/><path d="M7 7h5m-5 4h4m2 6 3 3 6-7"/>',
+    unknown: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9.5 8.5a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2.5m0 3h.01"/>',
+    server: '<rect x="4" y="3" width="16" height="8" rx="2"/><rect x="4" y="13" width="16" height="8" rx="2"/><path d="M8 7h.01M8 17h.01m4-10h4m-4 10h4"/>',
+    behavior: '<path d="M4 3v17h17M7 14l4-5 4 3 5-7"/><path d="M16 5h4v4"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5m-10-13v3m0 3h.01"/>',
+    boundary: '<path d="M12 3v3m0 3v3m0 3v3m0 3v.01M3 12h6m6 0h6m-3-3 3 3-3 3M6 9l-3 3 3 3"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M9 21h6"/>',
+    pending: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    processing: '<path d="M20 7v5h-5M4 17v-5h5m-4.8-4a8 8 0 0 1 13-3L20 8M4 16l2.8 3a8 8 0 0 0 13-3"/>',
+    urgent: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
+    warning: '<path d="m10.3 4-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/>',
+    settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
+    key: '<circle cx="8" cy="9" r="5"/><path d="m12 12 9 9m-6-6 3-3m0 6 3-3"/>',
+    vulnerability: '<circle cx="12" cy="12" r="5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2m-5 10V9m0 9h.01"/>',
+    ports: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10v6h-3v3h-4v-3H7zm3 0v3m4-3v3"/>',
+    peripheral: '<path d="M12 3v14m-4-4-3-3V7m7 7 6-5V6M9 6l3-3 3 3"/><circle cx="12" cy="19" r="2"/><circle cx="5" cy="5" r="2"/><path d="M16 3h4v4h-4z"/>',
+    protocol: '<path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-13-2 14"/>',
+    control: '<path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="1"/><path d="m8 14 3 3 5-6"/>'
+  };
+
+  function spaceOverviewIcon(name) {
+    return '<i class="sp-overview-icon sp-overview-icon--' + name + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + SPACE_OVERVIEW_ICONS[name] + '</svg></i>';
+  }
+
+  function spaceOverviewPanel(title, content, extraClass, icon) {
+    return '<section class="asset-portrait-panel ' + extraClass + '"><header><h3>' + spaceOverviewIcon(icon) + escapeHtml(title) + '</h3></header>' + content + '</section>';
+  }
+
+  function spaceOverviewMetric(label, value, icon) {
+    return '<div>' + spaceOverviewIcon(icon) + '<strong>' + escapeHtml(value) + '</strong><span>' + escapeHtml(label) + '</span></div>';
+  }
+
   function getSpacePortraitAssets() {
     return Array.from(deviceRegistry.values()).filter(function (device) { return device.siteId === activeSite.id; });
   }
@@ -2767,21 +2809,22 @@
     const behaviorSummary = window.PortraitBehaviors.summarize(snapshot.behaviors);
     const urgent = snapshot.alerts.filter(function (alert) { return getPortraitSeverity(alert).key === "urgent"; }).length;
     const major = snapshot.alerts.filter(function (alert) { return getPortraitSeverity(alert).key === "major"; }).length;
+    const factIcon = function (name) { return activeSpacePortraitTab === "overview" ? spaceOverviewIcon(name) : ""; };
     sidebar.innerHTML = '<div class="space-portrait-sidebar__hero">' + spacePortraitIcon("building", "") + '</div>' +
       '<dl class="space-portrait-sidebar__facts">' +
-        '<div><dt>空间资产</dt><dd>' + (assets.length + snapshot.unknown.length) + '</dd></div>' +
-        '<div><dt>已知设备</dt><dd>' + assets.length + '</dd></div>' +
-        '<div><dt>未知设备</dt><dd>' + snapshot.unknown.length + '</dd></div>' +
-        '<div><dt>安防设备</dt><dd>' + snapshot.security.length + '</dd></div>' +
-        '<div><dt>网络设备</dt><dd>' + count(function (item) { return item.category === "交换设备" || item.category === "网元"; }) + '</dd></div>' +
-        '<div><dt>主机设备</dt><dd>' + count(function (item) { return item.category === "服务器" || item.category === "终端"; }) + '</dd></div>' +
-        '<div><dt>监测装置</dt><dd>' + count(function (item) { return /检测|监测|采集|审计/.test(item.type); }) + '</dd></div>' +
-      '</dl>' +
+        '<div><dt>' + factIcon("assets") + '空间资产</dt><dd>' + (assets.length + snapshot.unknown.length) + '</dd></div>' +
+        '<div><dt>' + factIcon("known") + '已知设备</dt><dd>' + assets.length + '</dd></div>' +
+        '<div><dt>' + factIcon("unknown") + '未知设备</dt><dd>' + snapshot.unknown.length + '</dd></div>' +
+        '<div><dt>' + factIcon("shield") + '安防设备</dt><dd>' + snapshot.security.length + '</dd></div>' +
+        '<div><dt>' + factIcon("topology") + '网络设备</dt><dd>' + count(function (item) { return item.category === "交换设备" || item.category === "网元"; }) + '</dd></div>' +
+        '<div><dt>' + factIcon("server") + '主机设备</dt><dd>' + count(function (item) { return item.category === "服务器" || item.category === "终端"; }) + '</dd></div>' +
+        '<div><dt>' + factIcon("monitor") + '监测装置</dt><dd>' + count(function (item) { return /检测|监测|采集|审计/.test(item.type); }) + '</dd></div>' +
+      '</dl>' + (activeSpacePortraitTab === "overview" ? renderSpacePortraitOverviewBehavior(snapshot) :
       '<dl class="space-portrait-sidebar__facts is-secondary">' +
-        '<div><dt>空间行为</dt><dd>' + behaviorSummary.total + '</dd></div><div><dt>可疑行为</dt><dd>' + behaviorSummary.suspicious + '</dd></div>' +
-        '<div><dt>越线行为</dt><dd>' + behaviorSummary.crossline + '</dd></div><div><dt>安全告警</dt><dd>' + snapshot.alerts.length + '</dd></div>' +
-        '<div><dt>紧急告警</dt><dd>' + urgent + '</dd></div><div><dt>重要告警</dt><dd>' + major + '</dd></div>' +
-      '</dl>';
+        '<div><dt>' + factIcon("behavior") + '空间行为</dt><dd>' + behaviorSummary.total + '</dd></div><div><dt>' + factIcon("search") + '可疑行为</dt><dd>' + behaviorSummary.suspicious + '</dd></div>' +
+        '<div><dt>' + factIcon("boundary") + '越线行为</dt><dd>' + behaviorSummary.crossline + '</dd></div><div><dt>' + factIcon("bell") + '安全告警</dt><dd>' + snapshot.alerts.length + '</dd></div>' +
+        '<div><dt>' + factIcon("urgent") + '紧急告警</dt><dd>' + urgent + '</dd></div><div><dt>' + factIcon("warning") + '重要告警</dt><dd>' + major + '</dd></div>' +
+      '</dl>');
   }
 
   function renderSpacePortraitTabs() {
@@ -2803,22 +2846,29 @@
     }).join("") + '</div>';
   }
 
+  function renderSpacePortraitOverviewBehavior(snapshot) {
+    const summary = window.PortraitBehaviors.summarize(snapshot.behaviors);
+    return spaceOverviewPanel("空间行为", '<div class="space-portrait-stat-grid">' +
+      spaceOverviewMetric("空间行为", summary.total, "behavior") +
+      spaceOverviewMetric("可疑行为", summary.suspicious, "search") +
+      spaceOverviewMetric("越线行为", summary.crossline, "boundary") + '</div>' +
+      window.PortraitBehaviors.renderTrend(snapshot.behaviors, { compact: true, width: 330 }),
+      "space-portrait-overview__behavior space-portrait-sidebar__behavior", "behavior");
+  }
+
   function renderSpacePortraitOverview(snapshot) {
     const domainKeys = getDomainKeys(activeSite);
-    const behaviorSummary = window.PortraitBehaviors.summarize(snapshot.behaviors);
     const riskItems = [
-      ["系统配置", snapshot.alerts.filter(function (item) { return item.domain === "service"; }).length],
-      ["运行情况", snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length],
-      ["口令强度", 0], ["漏洞风险", activeSite.issues.length], ["自主可控", 0]
+      ["系统配置", snapshot.alerts.filter(function (item) { return item.domain === "service"; }).length, "settings"],
+      ["运行情况", snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length, "pulse"],
+      ["口令强度", 0, "key"], ["漏洞风险", activeSite.issues.length, "vulnerability"], ["自主可控", 0, "shield"]
     ];
-    const critical = snapshot.alerts.filter(function (item) { return getPortraitSeverity(item).key === "urgent"; }).length;
     return '<div class="space-portrait-overview">' +
-      portraitPanel("网络空间图", window.PortraitTopologyPreview.renderSpace(window.NetworkTopology.getScene()), "space-portrait-overview__map") +
-      portraitPanel("脆弱性评估", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + Math.max(55, 92 - snapshot.alerts.length * 2 - activeSite.issues.length * 5) + ' 分</strong><span>空间安全评分</span></div></div><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + row[0] + '</span><strong>' + row[1] + ' 项待核验</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk") +
-      portraitPanel("空间行为", '<div class="space-portrait-stat-grid"><div><strong>' + behaviorSummary.total + '</strong><span>空间行为</span></div><div><strong>' + behaviorSummary.suspicious + '</strong><span>可疑行为</span></div><div><strong>' + behaviorSummary.crossline + '</strong><span>越线行为</span></div></div>' + window.PortraitBehaviors.renderTrend(snapshot.behaviors, { compact: true }), "space-portrait-overview__behavior") +
-      portraitPanel("安全告警", '<div class="space-portrait-alert-summary"><div><strong>' + snapshot.alerts.length + '</strong><span>告警总数</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.status === "未确认"; }).length + '</strong><span>未确认</span></div><div><strong>' + snapshot.alerts.filter(function (item) { return item.status === "处置中"; }).length + '</strong><span>处置中</span></div><div><strong>' + critical + '</strong><span>紧急</span></div></div><ul class="space-portrait-recent-alerts">' + snapshot.alerts.slice(0, 3).map(function (alert) { return '<li><span class="asset-portrait-level is-' + getPortraitSeverity(alert).key + '">' + getPortraitSeverity(alert).label + '</span><span>' + escapeHtml(alert.title) + '</span></li>'; }).join("") + '</ul>', "space-portrait-overview__alerts") +
-      portraitPanel("暴露面", '<div class="space-portrait-exposure"><div><strong>' + (snapshot.assets.length * 2) + '</strong><span>开放端口</span></div><div><strong>' + domainKeys.length + '</strong><span>网络访问可达域</span></div><div><strong>0</strong><span>异常外设接入</span></div><div><strong>3</strong><span>应用协议类型</span></div></div>', "space-portrait-overview__exposure") +
-      portraitPanel("资产管控", '<div class="space-portrait-control"><div><strong>' + snapshot.assets.length + '</strong><span>已登记资产</span></div><div><strong>' + snapshot.unknown.length + '</strong><span>待识别资产</span></div><div><strong>' + snapshot.security.length + '</strong><span>安防设备</span></div></div>', "space-portrait-overview__control") +
+      spaceOverviewPanel("网络空间图", window.PortraitTopologyPreview.renderSpace(window.NetworkTopology.getScene()), "space-portrait-overview__map", "topology") +
+      spaceOverviewPanel("脆弱性评估", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + Math.max(55, 92 - snapshot.alerts.length * 2 - activeSite.issues.length * 5) + ' 分</strong><span>空间安全评分</span></div></div><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + spaceOverviewIcon(row[2]) + row[0] + '</span><strong>' + row[1] + ' 项待核验</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk", "shield") +
+      spaceOverviewPanel("安全告警", '<div class="space-portrait-overview-alarm-body"><div class="space-portrait-overview-alarm-total">' + spaceOverviewIcon("bell") + '<strong>' + snapshot.alerts.length + '</strong><span>告警总数</span></div><ul class="space-portrait-recent-alerts">' + (snapshot.alerts.length ? snapshot.alerts.slice(0, 5).map(function (alert) { return '<li><span class="asset-portrait-level is-' + getPortraitSeverity(alert).key + '">' + getPortraitSeverity(alert).label + '</span><span>' + escapeHtml(alert.title) + '</span></li>'; }).join("") : '<li class="is-empty">暂无安全告警</li>') + '</ul></div>', "space-portrait-overview__alerts", "bell") +
+      spaceOverviewPanel("暴露面", '<div class="space-portrait-exposure">' + spaceOverviewMetric("开放端口", snapshot.assets.length * 2, "ports") + spaceOverviewMetric("网络访问可达域", domainKeys.length, "topology") + spaceOverviewMetric("异常外设接入", 0, "peripheral") + spaceOverviewMetric("应用协议类型", 3, "protocol") + '</div>', "space-portrait-overview__exposure", "ports") +
+      spaceOverviewPanel("资产管控", '<div class="space-portrait-control-body"></div>', "space-portrait-overview__control", "control") +
     '</div>';
   }
 
@@ -2881,7 +2931,8 @@
     renderSpacePortraitTabs();
     renderSpacePortraitSidebar(snapshot);
     kpis.hidden = activeSpacePortraitTab !== "overview";
-    kpis.innerHTML = kpis.hidden ? "" : snapshot.metrics.map(function (metric) { return '<div><strong>' + metric[1] + '</strong><span>' + metric[0] + '</span></div>'; }).join("");
+    const metricIcons = ["shield", "monitor", "pulse", "platform", "lock", "link"];
+    kpis.innerHTML = kpis.hidden ? "" : snapshot.metrics.map(function (metric, index) { return '<div><strong>' + metric[1] + '</strong><span>' + metric[0] + '</span>' + spaceOverviewIcon(metricIcons[index]) + '</div>'; }).join("");
     if (activeSpacePortraitTab === "assets") content.innerHTML = renderSpacePortraitAssets(snapshot);
     else if (activeSpacePortraitTab === "behavior") content.innerHTML = renderSpacePortraitBehavior(snapshot);
     else if (activeSpacePortraitTab === "alerts") content.innerHTML = renderSpacePortraitAlerts(snapshot);
