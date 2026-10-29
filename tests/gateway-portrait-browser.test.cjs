@@ -56,6 +56,23 @@ const ok = (value, label) => { assert.ok(value, label); checks++; };
       eq(await content.locator('.pgo-alert-table tbody tr').count(),1,width+': preview severity filters records');
       await columnFilter(content.locator('.pgo-alert-table'),0,'',true);
 
+      const overviewLayout = await content.evaluate(node => {
+        const diagram=node.querySelector('.asset-portrait-panel--space'), alerts=node.querySelector('.pgo-alerts');
+        const assessment=node.querySelector('.pao-assessment-scroll'), table=assessment.querySelector('table');
+        const rowBottom=table.querySelector('tbody tr:last-child').getBoundingClientRect().bottom;
+        const area=assessment.getBoundingClientRect(), scale=area.height/assessment.offsetHeight;
+        const compactPanels=['.pgo-performance','.pgo-physical'].every(selector=>{
+          const panel=node.querySelector(selector), bounds=panel.getBoundingClientRect();
+          return panel.scrollHeight<=panel.clientHeight+1 && [...panel.querySelectorAll('.pgo-performance-card > div,.pgo-physical-cards > div')].every(item=>item.getBoundingClientRect().bottom<=bounds.bottom+1);
+        });
+        return {diagram:diagram.offsetHeight, alerts:alerts.offsetHeight, row:node.querySelector('.pgo-alert-table tbody tr').offsetHeight,
+          assessmentFits:rowBottom<=area.bottom-(assessment.offsetHeight-assessment.clientHeight)*scale-8*scale+1,
+          assessmentRows:table.querySelectorAll('tbody tr').length, compactPanels, overflow:node.scrollHeight-node.clientHeight};
+      });
+      ok(overviewLayout.diagram>=400 && overviewLayout.diagram>overviewLayout.alerts,width+': network space receives more height than the alert preview');
+      ok(overviewLayout.alerts<=380 && overviewLayout.row<=46,width+': compact alert panel and rows');
+      ok(overviewLayout.assessmentRows===3 && overviewLayout.assessmentFits,width+': all three assessment rows remain visible above the horizontal scrollbar');
+      ok(overviewLayout.compactPanels && overviewLayout.overflow<=2,width+': compact indicators stay contained without outer scrolling');
       eq(await modal.locator('.pgo-sidebar-resources dl > div').count(), 10, width + ': all resource categories are present');
       await content.locator('[data-pgo-performance-period="15m"]').click();
       eq(await content.locator('.pgo-performance-value strong').nth(1).innerText(), '3', width + ': fifteen-minute overview value');
