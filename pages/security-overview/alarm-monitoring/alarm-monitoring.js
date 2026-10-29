@@ -3,6 +3,13 @@
   const { inventory, escapeHtml } = window.SecurityMonitoringDemo;
   const model = window.PlatformProvinceAlarms;
   const ui = window.PlatformAlarmUI;
+  const columnLabels=['','序号','开始时间','最新时间','告警名称','告警类型','描述','告警等级','发起资产','受影响资产','上报设备','采集设备','区域','安全区','处置状态','操作'];
+  const columnKeys=['','','occurredAt','lastOccurredAt','title','categoryLabel','description','severity','initiatingAsset','affectedAsset','reportingDevice','collectingDevice','siteLabel','securityZone','status',''];
+  const columns=window.TableColumnControls.create(columnLabels.map((label,index)=>({label,controls:index>1&&index<15,filterKind:[2,3].includes(index)?'date':[4,5,7,10,11,12,13,14].includes(index)?'enum':'text',searchValue:row=>{const v=row[columnKeys[index]]||(index===8?row.sourceAsset:index===9?row.asset:null);return v&&typeof v==='object'?[v.name,v.id,v.ip,v.managementIp,v.networkInfo?.managementIp].filter(Boolean).join(' '):v;},sortable:[2,3,7].includes(index),sortValue:row=>index===7?({紧急:4,重要:3,一般:2,告知:1}[row.severity]??null):row[columnKeys[index]],value:row=>{
+    const v=row[columnKeys[index]] || (index===8?row.sourceAsset:index===9?row.asset:null);
+    return typeof v==='object'&&v ? v.networkInfo?.managementIp||v.managementIp||v.ip||v.name||'未取得' : v??'未取得';
+  }})));
+  function columnHeader(){return columns.header().replace('<th scope="col"></th>','<th scope="col"><input type="checkbox" data-alarm-select-page aria-label="选择当前页告警"></th>');}
   const filterKeys = ['search', 'region', 'severity', 'status', 'category'];
   const statusSeries = [
     { label: '未确认', color: 'var(--color-chart-orange)' },
@@ -111,13 +118,16 @@
     pagination.innerHTML = '<span>总共 ' + total + ' 条数据</span><button type="button" data-alarm-page="prev" aria-label="上一页"' + (disabled || page <= 1 ? ' disabled' : '') + '>‹</button><span aria-current="page">' + page + '</span><button type="button" data-alarm-page="next" aria-label="下一页"' + (disabled || page >= totalPages ? ' disabled' : '') + '>›</button><select data-alarm-page-size aria-label="每页条数"' + (disabled ? ' disabled' : '') + '>' + [20, 50, 100].map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '条/页</option>').join('') + '</select><label>跳至 <input type="number" data-alarm-jump aria-label="跳至页码" min="1" max="' + totalPages + '" value="' + page + '"' + (!total || disabled ? ' disabled' : '') + '> 页</label>';
   }
   function renderRows() {
+    const columnTable=document.querySelector('[data-alarm-table]');
+    if(columnTable?.querySelector('thead')) columnTable.querySelector('thead').outerHTML=columnHeader();
+    columns.bind(columnTable,()=>{page=1;renderRows();});
     if (unavailable) { refresh(); return; }
     const search = document.querySelector('[data-alarm-search]').value.trim().toLowerCase();
     const severity = document.querySelector('[data-alarm-severity]').value;
     const status = document.querySelector('[data-alarm-status]').value;
     const category = document.querySelector('[data-alarm-category]').value;
     const region = document.querySelector('[data-alarm-region]').value;
-    const visible = alarms.filter(alert => (!search || [alert.title, alert.siteLabel, alert.targetName, alert.id].some(value => value.toLowerCase().includes(search))) && (!region || alert.siteId === region) && (!severity || alert.severity === severity) && (!status || alert.status === status) && (!category || alert.categoryCode === category));
+    const visible = columns.apply(alarms.filter(alert => (!search || [alert.title, alert.siteLabel, alert.targetName, alert.id].some(value => value.toLowerCase().includes(search))) && (!region || alert.siteId === region) && (!severity || alert.severity === severity) && (!status || alert.status === status) && (!category || alert.categoryCode === category)));
     const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
     page = Math.max(1, Math.min(page, totalPages));
     const start = (page - 1) * pageSize, rows = visible.slice(start, start + pageSize);
@@ -175,11 +185,11 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const table = document.querySelector('[data-alarm-table]');
-    table.innerHTML = ui.colgroupMarkup() + ui.headerMarkup('<input type="checkbox" data-alarm-select-page aria-label="选择当前页告警">') + '<tbody id="alarm-results" data-alarm-rows></tbody>';
+    table.innerHTML = ui.colgroupMarkup() + columnHeader() + '<tbody id="alarm-results" data-alarm-rows></tbody>';
     document.querySelector('[data-alarm-category]').innerHTML = ui.categoryOptions('');
     refresh();
     filterKeys.forEach(key => control(key).addEventListener(key === 'search' ? 'input' : 'change', resetPageAndRender));
-    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { filterKeys.forEach(key => { control(key).value = ''; }); selected.clear(); resetPageAndRender(); });
+    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { columns.reset(); filterKeys.forEach(key => { control(key).value = ''; }); selected.clear(); resetPageAndRender(); });
     table.addEventListener('change', event => {
       if (event.target.matches('[data-alarm-select-page]')) {
         document.querySelectorAll('[data-alarm-select]').forEach(checkbox => {

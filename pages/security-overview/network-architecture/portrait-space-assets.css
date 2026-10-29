@@ -1,0 +1,37 @@
+/* Space assets share the column controls used by behavior and alarm lists. */
+.page-network-architecture [data-space-portrait-modal][data-active-tab="assets"] .space-portrait-dialog { grid-template-rows:56px 48px minmax(0,1fr); }
+.page-network-architecture [data-space-portrait-modal][data-active-tab="assets"] .space-portrait-content {
+  display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
+}
+.page-network-architecture [data-space-portrait-modal][data-active-tab="assets"] .space-portrait-toolbar { flex:0 0 auto; }
+.page-network-architecture .space-portrait-assets-panel {
+  display:flex; flex:1 1 0; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
+}
+.page-network-architecture .space-portrait-assets-panel > header { flex:0 0 auto; }
+.page-network-architecture .space-portrait-assets-panel .space-portrait-table-wrap { flex:1 1 0; min-width:0; min-height:0; overscroll-behavior:contain; }
+.page-network-architecture .space-portrait-assets-table { width:1646px; min-width:100%; }
+.page-network-architecture .space-portrait-assets-table th { position:sticky; top:0; z-index:1; }
+.page-network-architecture .space-portrait-assets-table :is(th,td) { font-size:14px; line-height:22px; }
+.page-network-architecture .space-portrait-assets-table td:nth-child(2),
+.page-network-architecture .space-portrait-assets-table td:nth-child(5) { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.page-network-architecture [data-active-tab="assets"] .space-portrait-toolbar__actions { display:flex; align-items:center; gap:8px; }
+.page-network-architecture [data-active-tab="assets"] .space-portrait-toolbar__actions button { display:inline-flex; align-items:center; gap:5px; font-size:14px; }
+.page-network-architecture [data-active-tab="assets"] .space-portrait-toolbar__actions button:is(.is-active,[aria-expanded="true"]) { color:var(--color-primary); border-color:var(--color-primary); background:var(--color-surface-subtle); }
+.page-network-architecture [data-active-tab="assets"] .space-portrait-toolbar__actions svg,
+.space-assets-filter-menu svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.page-network-architecture .space-assets-active-conditions { display:flex; flex:0 0 auto; flex-wrap:wrap; gap:6px; max-height:100px; padding:8px 12px; overflow:auto; }
+.page-network-architecture .space-assets-active-conditions:empty { display:none; }
+.page-network-architecture .space-assets-active-conditions button { display:inline-flex; align-items:center; gap:8px; max-width:100%; padding:2px 8px; color:var(--color-primary); border:1px solid var(--color-border); border-radius:5px; background:var(--color-surface-subtle); font-size:12px; line-height:20px; cursor:pointer; }
+.page-network-architecture .space-assets-active-conditions button > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.page-network-architecture .space-portrait-assets-panel .space-portrait-pagination { flex:0 0 auto; flex-wrap:wrap; border-top:1px solid var(--color-divider); font-size:14px; }
+.page-network-architecture .space-portrait-assets-panel .space-portrait-pagination :is(input,select) { font-size:14px; }
+.space-assets-filter-panel .table-header-filter-title h4 { flex:1; }
+.space-assets-filter-panel .table-header-filter-title button { padding:0 7px; }
+.space-assets-filter-panel [hidden] { display:none !important; }
+.space-assets-filter-menu { display:grid; gap:4px; padding-top:8px; }
+.space-assets-filter-menu button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; }
+.space-assets-filter-menu button:hover { border-color:var(--color-primary); background:var(--color-surface-subtle); }
+.space-assets-filter-menu small { margin-left:auto; color:var(--color-text-secondary); }
+.space-assets-filter-panel .table-header-filter-fields,
+.space-assets-filter-panel .table-header-filter-options { margin-top:10px; }
+.space-assets-option-empty { margin:8px 0 0; color:var(--color-text-secondary); }

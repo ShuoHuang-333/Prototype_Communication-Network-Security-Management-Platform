@@ -5,11 +5,15 @@
   const layers = window.PlatformContentLayers;
   const esc = value => String(value ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const initialized = new WeakSet();
+  // A portrait can supply its own scoped records without adding them to province totals.
+  const scopedSources = new Map();
+  function updateStatus(alert, status, note) { return (scopedSources.get(alert?.id) || model).updateStatus(alert, status, note); }
+  function updateReason(alert, code, note) { return (scopedSources.get(alert?.id) || model).updateReason(alert, code, note); }
   const alarmColumns = [
-    ['', 44], ['序号', 60], ['开始时间', 160], ['最新时间', 160],
-    ['告警名称', 200], ['告警类型', 140], ['描述', 300], ['告警等级', 120],
+    ['', 44], ['序号', 60], ['开始时间', 210], ['最新时间', 210],
+    ['告警名称', 200], ['告警类型', 180], ['描述', 300], ['告警等级', 170],
     ['发起资产', 170], ['受影响资产', 170], ['上报设备', 170], ['采集设备', 170],
-    ['区域', 160], ['安全区', 120], ['处置状态', 120], ['操作', 150]
+    ['区域', 160], ['安全区', 170], ['处置状态', 170], ['操作', 150]
   ];
   const headerFields = [
     { key: 'occurredAt', label: '开始时间', column: 2, kind: 'date' },
@@ -19,7 +23,12 @@
     { key: 'description', label: '描述', column: 6, kind: 'text' },
     { key: 'severity', label: '告警等级', column: 7, kind: 'enum' },
     { key: 'initiatingAsset', label: '发起资产', column: 8, kind: 'text' },
-    { key: 'affectedAsset', label: '受影响资产', column: 9, kind: 'text' }
+    { key: 'affectedAsset', label: '受影响资产', column: 9, kind: 'text' },
+    {key:'reportingDevice',label:'上报设备',column:10,kind:'enum'},
+    {key:'collectingDevice',label:'采集设备',column:11,kind:'enum'},
+    {key:'siteLabel',label:'区域',column:12,kind:'enum'},
+    {key:'securityZone',label:'安全区',column:13,kind:'enum'},
+    {key:'status',label:'处置状态',column:14,kind:'enum'}
   ];
   let viewSerial = 0;
   function controlIcon(kind) {
@@ -44,6 +53,7 @@
   }
   const fieldText = value => value == null || value === '' ? '未取得' : String(value);
   function fieldValue(alert, key, resolveAsset, searchable) {
+    if (['reportingDevice','collectingDevice'].includes(key)) return assetValue(alert[key],resolveAsset);
     if (key !== 'initiatingAsset' && key !== 'affectedAsset') return fieldText(alert[key]);
     const value = key === 'initiatingAsset' ? alert.initiatingAsset || alert.sourceAsset : alert.affectedAsset || alert.asset;
     if (!searchable || typeof value !== 'object' || !value) return assetValue(value, resolveAsset);
@@ -109,7 +119,7 @@
       const form = event.target.closest('[data-alarm-reason-form]'); if (!form) return;
       event.preventDefault();
       const code = form.elements.reasonCode.value, note = form.elements.reasonNote.value;
-      const saved = model.updateReason(resolveAlert(), code, note);
+      const saved = updateReason(resolveAlert(), code, note);
       const feedback = root.querySelector('[data-alarm-reason-feedback]');
       if (feedback) feedback.textContent = saved ? '已保存' : '请选择字典内的告警原因。';
       root.querySelector('[name="reasonCode"]')?.focus({ preventScroll: true });
@@ -194,7 +204,10 @@
       '<div class="alarm-detail-analysis"><section class="alarm-analysis-main"><header class="alarm-analysis-header"><div class="alarm-detail-tabs" role="tablist" aria-label="告警分析">' + mainTabs + '</div><div class="alarm-analysis-tools"><button type="button" data-alarm-analysis-reset aria-label="还原分析视图" title="还原分析视图">' + detailIcon('reset') + '</button><button type="button" data-alarm-analysis-expand aria-label="' + expandedLabel + '" title="' + expandedLabel + '" aria-pressed="' + Boolean(state.expanded) + '">' + detailIcon(state.expanded ? 'collapse' : 'expand') + '</button></div></header><div role="tabpanel" id="' + prefix + 'assets" aria-labelledby="' + prefix + 'assets-tab" data-alarm-analysis-assets' + (tab === 'assets' ? '' : ' hidden') + '>' + assetAnalysisMarkup() + '</div><div role="tabpanel" id="' + prefix + 'behaviors" aria-labelledby="' + prefix + 'behaviors-tab" data-alarm-analysis-behaviors' + (tab === 'behaviors' ? '' : ' hidden') + '>' + emptyAnalysisMarkup('暂无关联行为记录') + '</div></section>' +
       '<aside class="alarm-analysis-sidebar"><header class="alarm-analysis-header"><div class="alarm-detail-tabs" role="tablist" aria-label="处置辅助信息">' + sidebarTabs + '</div></header><section role="tabpanel" id="' + prefix + 'timeline" aria-labelledby="' + prefix + 'timeline-tab" data-alarm-detail-timeline' + (sidebar === 'timeline' ? '' : ' hidden') + '>' + timelineMarkup(alert) + '</section><section role="tabpanel" id="' + prefix + 'advice" aria-labelledby="' + prefix + 'advice-tab" data-alarm-detail-advice' + (sidebar === 'advice' ? '' : ' hidden') + '><h4>' + detailIcon('advice') + '处置建议</h4><p>' + esc(fieldText(alert.suggestion)) + '</p><h4>' + detailIcon('note') + '处置记录</h4><p>' + esc(alert.disposition || '暂无处置记录') + '</p></section></aside></div></div>';
   }
-  function getAlert(value) { return typeof value === 'string' ? model.get(value) : value && model.get(value.id); }
+  function getAlert(value) {
+    const id = typeof value === 'string' ? value : value?.id;
+    return id ? (scopedSources.get(id)?.get(id) || model.get(id)) : null;
+  }
   function openDetail(value, trigger, options) {
     let alert = getAlert(value); if (!alert) return;
     const existing = options?.layer;
@@ -205,7 +218,7 @@
     layer.dataset.unifiedAlarmDetail = alert.id;
     const body = existing ? layer.querySelector('[data-alarm-detail]') : layer.querySelector('.content-dialog__body');
     function render() {
-      alert = model.get(layer.dataset.unifiedAlarmDetail); if (!alert) return;
+      alert = getAlert(layer.dataset.unifiedAlarmDetail); if (!alert) return;
       const reasonForm = state.rendered ? body.querySelector('[data-alarm-reason-form]') : null;
       const selectedCode = reasonForm && Array.from(reasonForm.elements.reasonCode.options).find(option => option.hasAttribute('selected'))?.value;
       const reasonDraft = !state.savingReason && reasonForm ? { code: reasonForm.elements.reasonCode.value, note: reasonForm.elements.reasonNote.value, open: reasonForm.querySelector('details').open, dirty: reasonForm.elements.reasonCode.value !== selectedCode || reasonForm.elements.reasonNote.value !== reasonForm.elements.reasonNote.defaultValue } : null;
@@ -242,7 +255,7 @@
       const form = event.target.closest('[data-alarm-reason-form]'); if (!form) return;
       event.preventDefault();
       state.savingReason = true;
-      const saved = model.updateReason(alert, form.elements.reasonCode.value, form.elements.reasonNote.value);
+      const saved = updateReason(alert, form.elements.reasonCode.value, form.elements.reasonNote.value);
       state.savingReason = false;
       body.querySelector('[data-alarm-reason-feedback]').textContent = saved ? '已保存' : '请选择字典内的告警原因。';
       body.querySelector('[name="reasonCode"]').focus({ preventScroll: true });
@@ -254,7 +267,7 @@
       const form = event.target, note = form.elements.note.value.trim();
       if (!note) { form.querySelector('[data-action-error]').textContent = '请填写处置说明。'; form.elements.note.focus(); return; }
       state.editing = false;
-      if (model.updateStatus(alert, form.elements.status.value, note)) body.querySelector('[data-alarm-detail-dispose], [data-alarm-detail-tab]')?.focus({ preventScroll: true });
+      if (updateStatus(alert, form.elements.status.value, note)) body.querySelector('[data-alarm-detail-dispose], [data-alarm-detail-tab]')?.focus({ preventScroll: true });
       else { state.editing = true; form.querySelector('[data-action-error]').textContent = '当前状态暂不可处置，请刷新后重试。'; }
     }, { signal });
     body.addEventListener('click', event => {
@@ -272,7 +285,7 @@
         else { body.querySelector('[data-alarm-detail-timeline]').hidden = state.sidebar !== 'timeline'; body.querySelector('[data-alarm-detail-advice]').hidden = state.sidebar !== 'advice'; }
         return;
       }
-      if (event.target.closest('[data-alarm-detail-confirm]')) { model.updateStatus(alert, '处置中'); body.querySelector('[data-alarm-detail-dispose]')?.focus({ preventScroll: true }); }
+      if (event.target.closest('[data-alarm-detail-confirm]')) { updateStatus(alert, '处置中'); body.querySelector('[data-alarm-detail-dispose]')?.focus({ preventScroll: true }); }
       if (event.target.closest('[data-alarm-detail-dispose]')) { state.editing = true; body.querySelector('[data-alarm-detail-form]').hidden = false; event.target.closest('button').hidden = true; body.querySelector('[data-alarm-detail-form] textarea').focus({ preventScroll: true }); }
       if (event.target.closest('[data-alarm-detail-cancel]')) { state.editing = false; body.querySelector('[data-alarm-detail-form]').hidden = true; const button = body.querySelector('[data-alarm-detail-dispose]'); button.hidden = false; button.focus({ preventScroll: true }); }
     }, { signal });
@@ -300,12 +313,12 @@
   function openConfirm(values, trigger) {
     const ids = (Array.isArray(values) ? values : [values]).map(value => getAlert(value)).filter(alert => alert?.status === '未确认').map(alert => alert.id);
     if (!ids.length) return;
-    const title = ids.length === 1 ? model.get(ids[0]).title : '所选 ' + ids.length + ' 条告警';
+    const title = ids.length === 1 ? getAlert(ids[0]).title : '所选 ' + ids.length + ' 条告警';
     const modal = detailLayer('告警确认', '<p>确认“' + esc(title) + '”后，可进行告警处置。</p><div class="alarm-action-footer"><button type="button" class="button-secondary" data-action-cancel>取消</button><button type="button" class="button-primary" data-action-submit>确认告警</button></div>', trigger);
     modal.dataset.alarmAction = 'confirm';
     modal.querySelector('[data-action-cancel]').addEventListener('click', () => { layers.close(modal); modal.remove(); });
     modal.querySelector('[data-action-submit]').addEventListener('click', () => {
-      ids.forEach(id => { const alert = model.get(id); if (alert?.status === '未确认') model.updateStatus(alert, '处置中'); });
+      ids.forEach(id => { const alert = getAlert(id); if (alert?.status === '未确认') updateStatus(alert, '处置中'); });
       layers.close(modal, false); modal.remove(); focusAfter(trigger, ids);
     });
     return modal;
@@ -321,8 +334,8 @@
     form.addEventListener('submit', event => {
       event.preventDefault(); const note = form.elements.note.value.trim();
       if (!note) { modal.querySelector('[data-action-error]').textContent = '请填写处置说明。'; form.elements.note.focus(); return; }
-      if (ids.some(id => model.get(id)?.status !== '处置中')) return;
-      ids.forEach(id => model.updateStatus(model.get(id), form.elements.status.value, note));
+      if (ids.some(id => getAlert(id)?.status !== '处置中')) return;
+      ids.forEach(id => updateStatus(getAlert(id), form.elements.status.value, note));
       layers.close(modal, false); modal.remove(); focusAfter(trigger, ids);
     });
     return modal;
@@ -335,8 +348,8 @@
     return '<thead><tr>' + alarmColumns.map((column, index) => {
       const field = options.interactive && headerFields.find(item => item.column === index);
       if (!field) return '<th scope="col">' + (index === 0 ? selectionMarkup : esc(column[0])) + '</th>';
-      const controls = '<button type="button" class="table-header-button" data-unified-header-filter="' + field.key + '" aria-label="' + (field.kind === 'text' ? '搜索' : '筛选') + field.label + '" title="' + (field.kind === 'text' ? '搜索' : '筛选') + field.label + '" aria-expanded="false"' + (options.panelId ? ' aria-controls="' + esc(options.panelId) + '"' : '') + '>' + controlIcon(field.kind) + '</button>' + (field.kind === 'date' ? '<button type="button" class="table-header-button" data-unified-header-sort="' + field.key + '" aria-label="按' + field.label + '倒序" title="按' + field.label + '倒序">' + controlIcon('sort') + '</button>' : '');
-      return '<th scope="col" data-unified-column="' + field.key + '"' + (field.kind === 'date' ? ' aria-sort="none"' : '') + '><div class="table-header-cell"><span>' + esc(column[0]) + '</span><div class="table-header-actions">' + controls + '</div></div></th>';
+      const controls = '<button type="button" class="table-header-button" data-unified-header-filter="' + field.key + '" aria-label="' + (field.kind === 'text' ? '搜索' : '筛选') + field.label + '" title="' + (field.kind === 'text' ? '搜索' : '筛选') + field.label + '" aria-expanded="false"' + (options.panelId ? ' aria-controls="' + esc(options.panelId) + '"' : '') + '>' + controlIcon(field.kind) + '</button>' + (['occurredAt','lastOccurredAt','severity'].includes(field.key) ? '<button type="button" class="table-header-button" data-unified-header-sort="' + field.key + '" aria-label="按' + field.label + '倒序" title="按' + field.label + '倒序">' + controlIcon('sort') + '</button>' : '');
+      return '<th scope="col" data-unified-column="' + field.key + '"' + (['occurredAt','lastOccurredAt','severity'].includes(field.key)?' aria-sort="none"':'') + '><div class="table-header-cell"><span>' + esc(column[0]) + '</span><div class="table-header-actions">' + controls + '</div></div></th>';
     }).join('') + '</tr></thead>';
   }
   function viewMarkup(query = {}) {
@@ -350,6 +363,12 @@
       const selected = new Set();
       const state = { filters: {}, sort: { key: 'lastOccurredAt', direction: 'desc' }, panelField: '', panelTrigger: null };
       const query = { siteId: root.dataset.siteId, assetId: root.dataset.assetId };
+      const source = options.alarmSource || model;
+      function listRecords() {
+        const records = source.list(query);
+        if (source !== model) records.forEach(alert => scopedSources.set(alert.id, source));
+        return records;
+      }
       const table = root.querySelector('table');
       const pageSelection = root.querySelector('[data-unified-select-page]');
       const category = root.querySelector('[data-unified-category]'), search = root.querySelector('[data-unified-search]');
@@ -390,7 +409,7 @@
         } else if (field.kind === 'text') {
           inputs = '<label class="unified-alarm-keyword">' + field.label + '关键词 <input type="search" name="keyword" value="' + esc(value || '') + '" placeholder="请输入关键词"></label>';
         } else {
-          const choices = Array.from(new Set(model.list(query).map(alert => fieldValue(alert, field.key, options.resolveAsset)))).sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
+          const choices = Array.from(new Set(listRecords().map(alert => fieldValue(alert, field.key, options.resolveAsset)))).sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
           inputs = '<label class="unified-alarm-option-search">搜索选项 <input type="search" data-unified-option-search placeholder="搜索' + field.label + '"></label><div class="unified-alarm-option-actions"><button type="button" data-unified-draft-all>全选</button><button type="button" data-unified-draft-none>清空</button></div><fieldset class="unified-alarm-filter-options table-header-filter-options"><legend>' + field.label + '（可多选）</legend>' + (choices.map(choice => '<label data-unified-option><input type="checkbox" name="choices" value="' + esc(choice) + '"' + (value?.includes(choice) ? ' checked' : '') + '><span>' + esc(choice) + '</span></label>').join('') || '<p>当前范围没有可选值</p>') + '</fieldset>';
         }
         root.querySelector('[data-unified-filter-inputs]').innerHTML = inputs;
@@ -425,7 +444,7 @@
         pageSelection.disabled = !checkboxes.length;
       }
       function update(reset) {
-        const all = model.list(query), keyword = search.value.trim().toLowerCase();
+        const all = listRecords(), keyword = search.value.trim().toLowerCase();
         const allIds = new Set(all.map(alert => alert.id));
         for (const id of selected) if (!allIds.has(id)) selected.delete(id);
         const visible = all.filter(alert => (!keyword || [alert.id, alert.title, alert.targetName].join(' ').toLowerCase().includes(keyword)) && headerFields.every(field => {
@@ -438,10 +457,13 @@
           const date = String(alert[field.key]).slice(0, 10);
           return (!filter.from || date >= filter.from) && (!filter.to || date <= filter.to);
         })).sort((left, right) => {
-          const a = timestamp(left[state.sort.key]), b = timestamp(right[state.sort.key]);
-          if (a == null && b != null) return 1;
-          if (a != null && b == null) return -1;
-          const order = a != null && b != null ? a - b : 0;
+          const field=headerFields.find(item=>item.key===state.sort.key);
+          const isDate=field.kind==='date';
+          const ranks={紧急:4,重要:3,一般:2,告知:1};
+          const a=isDate?timestamp(left[state.sort.key]):state.sort.key==='severity'?(ranks[left.severity]??null):fieldValue(left,state.sort.key,options.resolveAsset,true), b=isDate?timestamp(right[state.sort.key]):state.sort.key==='severity'?(ranks[right.severity]??null):fieldValue(right,state.sort.key,options.resolveAsset,true);
+          const missingA=a==null||['未取得','—','——'].includes(a),missingB=b==null||['未取得','—','——'].includes(b);
+          if(missingA!==missingB)return missingA?1:-1;
+          const order = a != null && b != null ? isDate||state.sort.key==='severity' ? a-b : String(a).localeCompare(String(b),'zh-CN',{numeric:true}) : 0;
           return order ? state.sort.direction === 'asc' ? order : -order : String(left.id).localeCompare(String(right.id), 'zh-CN', { numeric: true });
         });
         root.querySelector('[data-unified-summary]').innerHTML = ['告警总数', '未确认', '处置中', '处置完成'].map((label, index) => '<div><span>' + label + '</span><strong>' + (index ? all.filter(alert => alert.status === label).length : all.length) + '</strong></div>').join('');

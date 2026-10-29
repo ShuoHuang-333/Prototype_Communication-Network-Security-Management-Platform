@@ -49,8 +49,8 @@
   }
   document.addEventListener('keydown', event => {
     // Column filter editors handle Escape before closing their containing layer.
-    const headerView = event.target.closest('[data-pb-view], [data-unified-alarm-view], [data-pv-view], [data-pao-view], [data-pae-view]');
-    if (event.key === 'Escape' && headerView?.querySelector('[data-pb-filter-form], [data-pb-filter-menu], [data-unified-filter-panel]:not([hidden]), [data-pv-filter-panel]:not([hidden]), [data-pao-custom-form]:not([hidden]), [data-pae-filter-panel]:not([hidden])')) return;
+    const headerView = event.target.closest('[data-pb-view], [data-unified-alarm-view], [data-pv-view], [data-pao-view], [data-pae-view], [data-space-portrait-content]');
+    if (event.key === 'Escape' && headerView?.querySelector('[data-pb-filter-form], [data-pb-filter-menu], [data-unified-filter-panel]:not([hidden]), [data-pv-filter-panel]:not([hidden]), [data-pao-custom-form]:not([hidden]), [data-pae-filter-panel]:not([hidden]), [data-space-assets-filter-panel]:not([hidden])')) return;
     const inline = document.activeElement.closest('[data-content-inline-pane]');
     if (inline && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeInline(inline); return; }
     if (inline && event.key === 'Tab') {

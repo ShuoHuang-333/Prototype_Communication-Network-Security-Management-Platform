@@ -43,12 +43,31 @@
     { key: "vulnerability", label: "脆弱性分析" },
     { key: "exposure", label: "暴露面" }
   ];
+  const GATEWAY_PORTRAIT_TABS = [
+    { key: "overview", label: "概览" },
+    { key: "model", label: "资产模型" },
+    { key: "alerts", label: "安全告警" },
+    { key: "vulnerability", label: "脆弱性分析" },
+    { key: "physical", label: "物理连接" },
+    { key: "performance", label: "性能分析" }
+  ];
   const SPACE_PORTRAIT_TABS = [
     { key: "overview", label: "概览" },
     { key: "assets", label: "空间资产" },
     { key: "behavior", label: "空间行为" },
     { key: "alerts", label: "安全告警" },
     { key: "vulnerability", label: "脆弱性评估" }
+  ];
+  const SPACE_ASSET_COLUMNS = [
+    { key: "collection", label: "采集开关", kind: "enum", width: 116 },
+    { key: "assetId", label: "资产 ID", kind: "text", width: 220 },
+    { key: "name", label: "资产名称", kind: "text", width: 260 },
+    { key: "shortName", label: "资产简称", kind: "text", width: 190 },
+    { key: "ip", label: "管理 IP", kind: "text", width: 160 },
+    { key: "type", label: "资产类型", kind: "enum", width: 150 },
+    { key: "status", label: "确认状态", kind: "enum", width: 140 },
+    { key: "operatingStatus", label: "投运状态", kind: "enum", width: 140 },
+    { key: "domain", label: "所属域", kind: "enum", width: 150 }
   ];
   window.PortraitBehaviors.bind(document);
   const SPACE_ICON_ROOT = "../../../assets/images/illustrations/";
@@ -193,9 +212,9 @@
   let spaceAssetsMode = "known";
   let spaceAssetsPage = 1;
   let spaceAssetsPageSize = 20;
-  let spaceAssetsSearch = "";
-  let spaceAssetsType = "all";
-  let spaceAssetsFilterOpen = false;
+  let spaceAssetsFilters = {};
+  let spaceAssetsFilterField = "";
+  let spaceAssetsFilterTrigger = null;
   let spaceAlertLevel = "all";
   let spaceAlertSearch = "";
   let spaceBehaviorRange = "week";
@@ -267,7 +286,7 @@
     }).join(":");
   }
 
-  // 网关网元尚未确定资产详情模型，继续沿用原右侧检查器与参数入口。
+  // 网关网元使用独立的传输设备画像，其余参数入口保留既有模型。
   function isGatewayElementTemplate(template) {
     return template.type === "网关网元" || /^网关网元\s/.test(template.name);
   }
@@ -2215,7 +2234,40 @@
   }
 
   function getPortraitDeviceAlerts(device) {
+    if (window.PortraitGatewayData.isGateway(device)) return getGatewayAlarmSource(device).list();
     return window.PlatformProvinceAlarms.list({ assetId: device.id });
+  }
+
+  function getGatewayPortraitData(device) {
+    return window.PortraitGatewayData.get(Object.assign({}, device, { assetModel:getPortraitAssetModel(device) }));
+  }
+
+  const gatewayAlarmReasonKey = "gateway-portrait-alarm-reasons-v1";
+  let gatewayAlarmReasons = {};
+  try { gatewayAlarmReasons = JSON.parse(localStorage.getItem(gatewayAlarmReasonKey) || "{}"); } catch (_) { /* Use the current page when storage is unavailable. */ }
+  function getGatewayAlarmSource(device) {
+    function applyReason(alert) {
+      if (alert && gatewayAlarmReasons[alert.id]) Object.assign(alert, gatewayAlarmReasons[alert.id]);
+      return alert;
+    }
+    return {
+      list: function () { return getGatewayPortraitData(device).alarms.map(applyReason); },
+      get: function (id) { return applyReason(window.PortraitGatewayData.getAlarm(id)); },
+      updateStatus: window.PlatformProvinceAlarms.updateStatus,
+      updateReason: function (alert, code, note) {
+        const reason = window.PlatformProvinceAlarms.reasonDictionary.find(function (item) { return item.code === code; });
+        if (!alert || !reason || typeof note !== "string") return false;
+        const patch = { reasonCode: reason.code, reasonLabel: reason.name, reasonNote: note.trim(), reasonUpdatedAt: new Date().toISOString() };
+        gatewayAlarmReasons[alert.id] = patch; Object.assign(alert, patch);
+        try { localStorage.setItem(gatewayAlarmReasonKey, JSON.stringify(gatewayAlarmReasons)); } catch (_) { /* Keep this page usable. */ }
+        window.dispatchEvent(new CustomEvent("platform-alarms-changed", { detail: { id: alert.id } }));
+        return true;
+      }
+    };
+  }
+
+  function getAssetPortraitTabs(device) {
+    return window.PortraitGatewayData.isGateway(device) ? GATEWAY_PORTRAIT_TABS : ASSET_PORTRAIT_TABS;
   }
 
   function getPortraitSeverity(alert) {
@@ -2225,10 +2277,10 @@
     return { key: "notice", label: "告知" };
   }
 
-  function renderAssetPortraitTabs() {
+  function renderAssetPortraitTabs(device) {
     const tabs = document.querySelector("[data-asset-portrait-tabs]");
     if (!tabs) return;
-    tabs.innerHTML = ASSET_PORTRAIT_TABS.map(function (tab) {
+    tabs.innerHTML = getAssetPortraitTabs(device).map(function (tab) {
       const active = tab.key === activeAssetPortraitTab;
       const label = activeTopologyMode === "backbone" && tab.key === "vulnerability" ? "安全评估" : tab.label;
       return '<button type="button" role="tab" data-asset-portrait-tab="' + escapeHtml(tab.key) + '" aria-selected="' + (active ? "true" : "false") + '" class="' + (active ? "is-active" : "") + '">' + escapeHtml(label) + '</button>';
@@ -2264,7 +2316,11 @@
 
   function renderAssetPortraitIdentity(device, model) {
     const overview = activeAssetPortraitTab === "overview";
-    const facts = [
+    const gateway = window.PortraitGatewayData.isGateway(device);
+    const facts = gateway ? [
+      ["设备名称", device.shortName || device.name], ["管理 IP", device.networkInfo.managementIp],
+      ["资产类型", "网关网元"], ["设备型号", device.deviceInfo.model], ["设备厂商", device.deviceInfo.vendor]
+    ] : [
       ["设备名称", device.shortName || device.name],
       ["资产 IP", device.networkInfo.managementIp],
       ["资产类型", model.standardType || device.type],
@@ -2293,6 +2349,16 @@
   function renderAssetPortraitSidebar(device, model) {
     const sidebar = document.querySelector("[data-asset-portrait-sidebar]");
     if (!sidebar) return;
+    if (window.PortraitGatewayData.isGateway(device)) {
+      const data = getGatewayPortraitData(device);
+      let detail = "";
+      if (activeAssetPortraitTab === "overview") detail = window.PortraitGatewayOverview.renderSidebar(data);
+      if (activeAssetPortraitTab === "physical") detail = window.PortraitGatewayDetail.renderPhysicalSidebar(data);
+      if (activeAssetPortraitTab === "performance") detail = window.PortraitGatewayDetail.renderPerformanceSidebar(data);
+      if (activeAssetPortraitTab === "model") detail = '<nav class="asset-portrait-model-tree" aria-label="网元资产结构"><h3>资产结构树</h3><div class="asset-portrait-tree-children">' + data.modelSections.map(function (section, index) { return '<button type="button" data-portrait-model-section="gateway-model-section-' + index + '"><span aria-hidden="true">└</span>' + escapeHtml(section.title) + '</button>'; }).join("") + '</div></nav>';
+      sidebar.innerHTML = renderAssetPortraitIdentity(device, model) + detail;
+      return;
+    }
     let supplemental = "";
     if (activeAssetPortraitTab === "model") {
       supplemental = '<nav class="asset-portrait-model-tree" aria-label="资产结构树"><h3>资产结构树</h3>' +
@@ -2353,11 +2419,17 @@
     const labels = dimensions.map(function (item, index) {
       const point = pointAt(index, 1.26);
       const anchor = point[0] < centerX - 8 ? "end" : (point[0] > centerX + 8 ? "start" : "middle");
-      return '<text x="' + point[0].toFixed(1) + '" y="' + point[1].toFixed(1) + '" text-anchor="' + anchor + '">' + escapeHtml(item[0]) + '</text>';
+      const value = Number.isFinite(item[1]) ? item[1] + "分" : "未取得";
+      return '<text x="' + point[0].toFixed(1) + '" y="' + point[1].toFixed(1) + '" text-anchor="' + anchor + '"><tspan>' + escapeHtml(item[0]) + '</tspan><tspan class="asset-portrait-radar__score" x="' + point[0].toFixed(1) + '" dy="12">' + escapeHtml(value) + '</tspan></text>';
+    }).join("");
+    const nodes = dimensions.map(function (item, index) {
+      const point = pointAt(index, Math.max(0, Math.min(100, item[1])) / 100);
+      const value = Number.isFinite(item[1]) ? item[1] + "分" : "未取得";
+      return '<circle class="asset-portrait-radar__node" cx="' + point[0].toFixed(1) + '" cy="' + point[1].toFixed(1) + '" r="3" tabindex="0" aria-label="' + escapeHtml(item[0] + " " + value) + '"><title>' + escapeHtml(item[0] + "：" + value) + '</title></circle>';
     }).join("");
     return '<div class="asset-portrait-radar' + (compact ? ' is-compact' : '') + '"><svg viewBox="0 0 320 210" role="img" aria-label="资产六维安全评估雷达图">' +
       '<g class="asset-portrait-radar__grid"><polygon points="' + polygon(0.25) + '"></polygon><polygon points="' + polygon(0.5) + '"></polygon><polygon points="' + polygon(0.75) + '"></polygon><polygon points="' + polygon(1) + '"></polygon>' + axes + '</g>' +
-      '<polygon class="asset-portrait-radar__value" points="' + dataPoints + '"></polygon>' + labels +
+      '<polygon class="asset-portrait-radar__value" points="' + dataPoints + '"></polygon>' + nodes + labels +
     '</svg></div>';
   }
 
@@ -2390,7 +2462,9 @@
       // No application-protocol observation is configured for these assets.
       protocols:"未取得"
     };
-    return window.PortraitAssetOverview.render({ spaceMarkup:spaceMarkup, vulnerabilityRadar:renderPortraitRadar(dimensions, true), score:score, dimensions:dimensions, rows:getVulnerabilityRows(device, alerts.length), alerts:alerts, exposure:exposure, assessmentMarkup:assessmentMarkup });
+    const options = { device:device, spaceMarkup:spaceMarkup, vulnerabilityRadar:renderPortraitRadar(dimensions, true), score:score, dimensions:dimensions, rows:getVulnerabilityRows(device, alerts.length), alerts:alerts, exposure:exposure, assessmentMarkup:assessmentMarkup };
+    if (window.PortraitGatewayData.isGateway(device)) options.data = getGatewayPortraitData(device);
+    return window.PortraitGatewayData.isGateway(device) ? window.PortraitGatewayOverview.render(options) : window.PortraitAssetOverview.render(options);
   }
 
   function renderPortraitModelFields(fields) {
@@ -2490,7 +2564,7 @@
       portraitPanel("评估维度", renderPortraitRadar(dimensions, false), "asset-portrait-panel--dimension") +
       portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><button type="button" data-portrait-baseline-check>基线核查当前资产</button><small data-asset-portrait-evaluated-at>评估时间：' + escapeHtml(model.sample?.updated || "未取得") + '</small></div>') +
       portraitPanel("历史评估", '<div class="asset-portrait-history-content" data-asset-baseline-history></div>', "asset-portrait-panel--history") +
-      portraitPanel("评估明细", '<div class="asset-portrait-table-wrap"><table class="asset-portrait-table"><thead><tr><th>序号</th><th>评估维度</th><th>风险项</th><th>评估要求</th><th>安全风险分析</th><th>评估结果</th></tr></thead><tbody>' + rows.map(function (row, index) { return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(row[0]) + '</td><td>' + escapeHtml(row[1]) + '</td><td>' + escapeHtml(row[2]) + '</td><td>' + escapeHtml(row[3]) + '</td><td><span class="asset-portrait-result ' + (row[4] === "合格" ? "is-pass" : "is-review") + '">' + escapeHtml(row[4]) + '</span></td></tr>'; }).join("") + '</tbody></table></div>', "asset-portrait-panel--wide asset-portrait-panel--table") +
+      portraitPanel("评估明细", window.PortraitGatewayData.isGateway(device) ? window.PortraitGatewayDetail.renderAssessment(rows) : '<div class="asset-portrait-table-wrap"><table class="asset-portrait-table"><thead><tr><th>序号</th><th>评估维度</th><th>风险项</th><th>评估要求</th><th>安全风险分析</th><th>评估结果</th></tr></thead><tbody>' + rows.map(function (row, index) { return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(row[0]) + '</td><td>' + escapeHtml(row[1]) + '</td><td>' + escapeHtml(row[2]) + '</td><td>' + escapeHtml(row[3]) + '</td><td><span class="asset-portrait-result ' + (row[4] === "合格" ? "is-pass" : "is-review") + '">' + escapeHtml(row[4]) + '</span></td></tr>'; }).join("") + '</tbody></table></div>', "asset-portrait-panel--wide asset-portrait-panel--table") +
     '</div>';
   }
 
@@ -2513,10 +2587,13 @@
     const content = document.querySelector("[data-asset-portrait-content]");
     const context = document.querySelector("[data-asset-portrait-context]");
     if (!content || !context) return;
+    const gateway = window.PortraitGatewayData.isGateway(device);
+    if (!getAssetPortraitTabs(device).some(function (tab) { return tab.key === activeAssetPortraitTab; })) activeAssetPortraitTab = "overview";
+    document.querySelector("[data-asset-portrait-modal]").classList.toggle("is-gateway-portrait", gateway);
     context.textContent = device.site + " / " + getDomainLabel(device.domain) + " / " + device.name;
     document.querySelector("[data-asset-portrait-modal]").dataset.activeTab = activeAssetPortraitTab;
     const portraitFocus = device.domain === "backbone" ? backboneOperations.focusBookmark() : null;
-    renderAssetPortraitTabs();
+    renderAssetPortraitTabs(device);
     if (device.domain === "backbone") {
       backboneOperations.renderPortrait(device, activeAssetPortraitTab);
       if (activeAssetPortraitTab !== "model") renderAssetPortraitSidebar(device, model);
@@ -2533,18 +2610,22 @@
     }
     document.querySelector("[data-asset-portrait-modal]").classList.remove("is-router-portrait");
     renderAssetPortraitSidebar(device, model);
-    if (activeAssetPortraitTab === "model") content.innerHTML = renderAssetPortraitModel(model);
+    if (gateway && activeAssetPortraitTab === "model") content.innerHTML = window.PortraitGatewayDetail.renderModel(getGatewayPortraitData(device));
+    else if (gateway && activeAssetPortraitTab === "physical") content.innerHTML = window.PortraitGatewayDetail.renderPhysical(getGatewayPortraitData(device));
+    else if (gateway && activeAssetPortraitTab === "performance") content.innerHTML = window.PortraitGatewayDetail.renderPerformance(getGatewayPortraitData(device));
+    else if (activeAssetPortraitTab === "model") content.innerHTML = renderAssetPortraitModel(model);
     else if (activeAssetPortraitTab === "behavior") content.innerHTML = renderAssetPortraitBehavior(device, model);
     else if (activeAssetPortraitTab === "alerts") content.innerHTML = renderAssetPortraitAlerts(device);
     else if (activeAssetPortraitTab === "vulnerability") content.innerHTML = renderAssetPortraitVulnerability(device, model);
     else if (activeAssetPortraitTab === "exposure") content.innerHTML = renderAssetPortraitExposure(device, model);
     else content.innerHTML = renderAssetPortraitOverview(device, model);
     content.querySelectorAll('.asset-portrait-pagination').forEach(pager => pager.remove());
-    window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
+    window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id), alarmSource:gateway ? getGatewayAlarmSource(device) : undefined });
     window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device));
     window.PortraitAssetOverview.bind(content);
     window.PortraitAssetExposure.bind(content);
-    content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table)').forEach(table => window.PlatformContentLayers.paginate(table));
+    if (gateway) { window.PortraitGatewayOverview.bind(content); window.PortraitGatewayDetail.bind(content); }
+    content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table):not(.pgo-alert-table):not(.pgd-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     if (activeAssetPortraitTab === "vulnerability") {
       renderAssetBaselineHistory(device);
       renderAssetBaselineTask(device);
@@ -2659,7 +2740,7 @@
     // Replace the active layer while retaining the scoped list and its controls.
     if (fromSpace) window.PlatformContentLayers.close(spaceModal, false);
     if (device.domain === "backbone") backboneOperations.beginPortrait(device);
-    const requestedTab = ASSET_PORTRAIT_TABS.some(function (tab) { return tab.key === tabKey; }) ? tabKey : "overview";
+    const requestedTab = getAssetPortraitTabs(device).some(function (tab) { return tab.key === tabKey; }) ? tabKey : "overview";
     assetPortraitReturnTarget = trigger || document.activeElement;
     modal.dataset.presentation = 'modal';
     assetBaselineHistoryPage = 1;
@@ -2881,30 +2962,102 @@
       '<label>跳至 <input type="number" min="1" max="' + pages + '" value="' + page + '" data-space-page-jump aria-label="跳转页码"> 页</label></div>';
   }
 
+  function getSpacePortraitAssetRows(snapshot) {
+    const known = spaceAssetsMode === "known";
+    const items = known ? snapshot.assets.map(function (device) {
+      return { id: device.id, assetId: device.deviceInfo.assetId, name: device.name, shortName: device.name.split(" · ").pop(), ip: device.networkInfo.managementIp, type: device.type, status: "注册完成", domain: getDomainLabel(device.domain), device: device };
+    }) : snapshot.unknown.map(function (item) { return Object.assign({}, item, { assetId: item.id }); });
+    return items.map(function (item) {
+      return Object.assign({}, item, { collection: known && !spaceCollectionDisabled.has(item.id) ? "开启" : "关闭", operatingStatus: known ? "已投运" : "待确认" });
+    });
+  }
+
+  function spaceAssetFilterActive(key) {
+    const value = spaceAssetsFilters[key];
+    return Array.isArray(value) ? value.length > 0 : !!value;
+  }
+
+  function spaceAssetControlIcon(kind) {
+    const paths = {
+      text: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+      enum: '<path d="M3 4h18l-7 8v7l-4 2V12z"/>',
+      refresh: '<path d="M20 5v6h-6M20 11a8 8 0 1 0-1 7"/>',
+      reset: '<path d="M4 7v6h6M4 13a8 8 0 1 1 2 5"/>'
+    };
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[kind] + '</svg>';
+  }
+
+  function closeSpaceAssetFilter(focus) {
+    const panel = document.querySelector('[data-space-assets-filter-panel]');
+    if (panel) { window.TableFilterPopover.close(panel); panel.hidden = true; }
+    const trigger = spaceAssetsFilterTrigger;
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    spaceAssetsFilterField = "";
+    spaceAssetsFilterTrigger = null;
+    if (focus && trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+  }
+
+  function openSpaceAssetFilter(fieldKey, trigger) {
+    const panel = document.querySelector('[data-space-assets-filter-panel]');
+    if (!panel) return;
+    if (!panel.hidden && spaceAssetsFilterField === fieldKey) { closeSpaceAssetFilter(true); return; }
+    closeSpaceAssetFilter(false);
+    const field = SPACE_ASSET_COLUMNS.find(function (column) { return column.key === fieldKey; });
+    let controls;
+    if (!field) {
+      controls = '<div class="space-assets-filter-menu">' + SPACE_ASSET_COLUMNS.map(function (column) {
+        return '<button type="button" data-space-asset-filter="' + column.key + '">' + spaceAssetControlIcon(column.kind) + '<span>' + column.label + '</span>' + (spaceAssetFilterActive(column.key) ? '<small>已设置</small>' : '') + '</button>';
+      }).join('') + '</div>';
+    } else if (field.kind === 'enum') {
+      const values = Array.from(new Set(getSpacePortraitAssetRows(getSpacePortraitSnapshot()).map(function (row) { return String(row[field.key] ?? ''); }))).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+      const selected = spaceAssetsFilters[field.key] || [];
+      controls = '<div class="table-header-filter-fields"><label>查找选项<input type="search" data-space-assets-option-search autocomplete="off"></label></div><div class="table-header-filter-options">' + (values.map(function (value) {
+        return '<label data-space-assets-option><input type="checkbox" data-space-assets-option-value value="' + escapeHtml(value) + '"' + (selected.includes(value) ? ' checked' : '') + '><span>' + escapeHtml(value) + '</span></label>';
+      }).join('') || '<span>当前范围无可选值</span>') + '</div><p class="space-assets-option-empty" data-space-assets-option-empty hidden>没有匹配的选项</p>';
+    } else {
+      controls = '<div class="table-header-filter-fields"><label>' + field.label + '包含<input type="search" data-space-assets-filter-text value="' + escapeHtml(spaceAssetsFilters[field.key] || '') + '" placeholder="请输入关键词" autocomplete="off"></label></div>';
+    }
+    panel.innerHTML = '<header class="table-header-filter-title">' + (field ? '<button type="button" data-space-assets-filter-back aria-label="返回筛选字段">‹</button>' : '') + '<h4>' + (field ? field.label : '筛选字段') + '</h4><button type="button" data-space-assets-filter-close aria-label="关闭资产筛选">×</button></header>' + controls + (field ? '<footer class="table-header-filter-actions"><button type="button" data-space-assets-clear-filter="' + field.key + '">清除此列</button><button type="submit">确定</button></footer>' : '');
+    panel.setAttribute('aria-label', field ? field.label + (field.kind === 'enum' ? '筛选' : '搜索') : '空间资产筛选字段');
+    spaceAssetsFilterField = field ? field.key : 'fields';
+    spaceAssetsFilterTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
+    panel.hidden = false;
+    window.TableFilterPopover.open(panel, trigger, { width: 300, maxHeight: 340 });
+    (panel.querySelector('input') || panel.querySelector('[data-space-asset-filter]') || panel.querySelector('button')).focus({ preventScroll: true });
+  }
+
   function renderSpacePortraitAssets(snapshot) {
     const known = spaceAssetsMode === "known";
-    const raw = known ? snapshot.assets.map(function (device) {
-      return { id: device.id, name: device.name, shortName: device.name.split(" · ").pop(), ip: device.networkInfo.managementIp, type: device.type, status: "注册完成", domain: getDomainLabel(device.domain), device: device };
-    }) : snapshot.unknown;
-    const keyword = spaceAssetsSearch.trim().toLowerCase();
+    const raw = getSpacePortraitAssetRows(snapshot);
     const filtered = raw.filter(function (item) {
-      return (!keyword || [item.id, item.name, item.ip, item.type].join(" ").toLowerCase().includes(keyword)) &&
-        (spaceAssetsType === "all" || item.type === spaceAssetsType);
+      return SPACE_ASSET_COLUMNS.every(function (column) {
+        const condition = spaceAssetsFilters[column.key];
+        const value = String(item[column.key] ?? '');
+        return column.kind === 'enum' ? !condition?.length || condition.includes(value) : !condition || value.toLocaleLowerCase().includes(condition.toLocaleLowerCase());
+      });
     });
     const pages = Math.max(1, Math.ceil(filtered.length / spaceAssetsPageSize));
     spaceAssetsPage = Math.max(1, Math.min(Math.trunc(spaceAssetsPage) || 1, pages));
     const rows = filtered.slice((spaceAssetsPage - 1) * spaceAssetsPageSize, spaceAssetsPage * spaceAssetsPageSize);
-    const typeOptions = Array.from(new Set(raw.map(function (item) { return item.type; }))).sort().map(function (type) {
-      return '<option value="' + escapeHtml(type) + '"' + (spaceAssetsType === type ? ' selected' : '') + '>' + escapeHtml(type) + '</option>';
-    }).join("");
-    const toolbar = '<div class="space-portrait-toolbar"><div class="space-portrait-segment"><button type="button" data-space-assets-mode="known" class="' + (known ? 'is-active' : '') + '">已知资产 ' + snapshot.assets.length + '</button><button type="button" data-space-assets-mode="unknown" class="' + (!known ? 'is-active' : '') + '">未知资产 ' + snapshot.unknown.length + '</button></div><div class="space-portrait-toolbar__actions"><button type="button" data-space-refresh>刷新</button><button type="button" data-space-reset>重置</button><button type="button" data-space-filter-toggle aria-expanded="' + spaceAssetsFilterOpen + '">筛选</button></div></div>' +
-      (spaceAssetsFilterOpen ? '<div class="space-portrait-filters"><input type="search" data-space-search-input value="' + escapeHtml(spaceAssetsSearch) + '" placeholder="资产名称 / ID / IP" aria-label="搜索空间资产"><button type="button" data-space-search-submit>查询</button><label>资产类型 <select data-space-assets-type><option value="all">全部类型</option>' + typeOptions + '</select></label></div>' : '');
-    const table = '<div class="space-portrait-table-wrap"><table class="space-portrait-table space-portrait-assets-table"><thead><tr><th>采集开关</th><th>资产 ID</th><th>资产名称</th><th>资产简称</th><th>管理 IP</th><th>资产类型</th><th>确认状态</th><th>投运状态</th><th>所属域</th><th>操作</th></tr></thead><tbody>' + (rows.length ? rows.map(function (item) {
-      const enabled = !spaceCollectionDisabled.has(item.id) && known;
+    const active = SPACE_ASSET_COLUMNS.filter(function (column) { return spaceAssetFilterActive(column.key); });
+    const toolbar = '<div class="space-portrait-toolbar"><div class="space-portrait-segment"><button type="button" data-space-assets-mode="known" class="' + (known ? 'is-active' : '') + '">已知资产 ' + snapshot.assets.length + '</button><button type="button" data-space-assets-mode="unknown" class="' + (!known ? 'is-active' : '') + '">未知资产 ' + snapshot.unknown.length + '</button></div><div class="space-portrait-toolbar__actions"><button type="button" data-space-refresh>' + spaceAssetControlIcon('refresh') + '刷新</button><button type="button" data-space-reset>' + spaceAssetControlIcon('reset') + '重置</button><button type="button" data-space-filter-toggle aria-expanded="false" aria-controls="space-assets-filter-panel"' + (active.length ? ' class="is-active"' : '') + '>' + spaceAssetControlIcon('enum') + '筛选</button></div></div>';
+    const conditions = '<div class="space-assets-active-conditions" aria-live="polite">' + active.map(function (column) {
+      const condition = spaceAssetsFilters[column.key];
+      const label = column.label + '：' + (Array.isArray(condition) ? condition.join('、') : condition);
+      return '<button type="button" data-space-assets-clear-filter="' + column.key + '" aria-label="移除' + column.label + '筛选" title="' + escapeHtml(label) + '"><span>' + escapeHtml(label) + '</span><span aria-hidden="true">×</span></button>';
+    }).join('') + '</div>';
+    const header = '<colgroup>' + SPACE_ASSET_COLUMNS.map(function (column) { return '<col style="width:' + column.width + 'px">'; }).join('') + '<col style="width:120px"></colgroup><thead><tr>' + SPACE_ASSET_COLUMNS.map(function (column) {
+      const label = (column.kind === 'enum' ? '筛选' : '搜索') + column.label;
+      return '<th scope="col"><div class="table-header-cell"><span>' + column.label + '</span><div class="table-header-actions"><button type="button" class="table-header-button' + (spaceAssetFilterActive(column.key) ? ' is-active' : '') + '" data-space-asset-filter="' + column.key + '" aria-label="' + label + '" title="' + label + '" aria-expanded="false" aria-controls="space-assets-filter-panel">' + spaceAssetControlIcon(column.kind) + '</button></div></div></th>';
+    }).join('') + '<th scope="col">操作</th></tr></thead>';
+    const table = '<div class="space-portrait-table-wrap" tabindex="0" aria-label="空间资产明细，可横向和纵向滚动"><table class="space-portrait-table space-portrait-assets-table">' + header + '<tbody>' + (rows.length ? rows.map(function (item) {
+      const enabled = item.collection === '开启';
       return '<tr><td><button class="space-portrait-switch' + (enabled ? ' is-on' : '') + '" type="button" data-space-collection="' + escapeHtml(item.id) + '" aria-pressed="' + enabled + '" aria-label="' + escapeHtml(item.name) + '采集开关">' + (enabled ? '开启' : '关闭') + '</button></td>' +
-        '<td>' + escapeHtml(item.device ? item.device.deviceInfo.assetId : item.id) + '</td><td>' + escapeHtml(item.name) + '</td><td>' + escapeHtml(item.shortName) + '</td><td>' + escapeHtml(item.ip) + '</td><td>' + escapeHtml(item.type) + '</td><td>' + escapeHtml(item.status) + '</td><td>' + (known ? '已投运' : '待确认') + '</td><td>' + escapeHtml(item.domain) + '</td><td>' + (item.device ? '<button type="button" class="space-portrait-link" data-space-open-asset-id="' + escapeHtml(item.id) + '">查看详情</button>' : '<span>待识别</span>') + '</td></tr>';
-    }).join("") : '<tr><td colspan="10">' + renderSpaceEmpty("没有匹配的资产", "请调整搜索条件或切换资产类型。") + '</td></tr>') + '</tbody></table></div>';
-    return toolbar + portraitPanel("空间资产明细", table + renderSpacePortraitPagination(filtered.length, spaceAssetsPage, pages), "space-portrait-assets-panel");
+        '<td>' + escapeHtml(item.assetId) + '</td><td>' + escapeHtml(item.name) + '</td><td>' + escapeHtml(item.shortName) + '</td><td>' + escapeHtml(item.ip) + '</td><td>' + escapeHtml(item.type) + '</td><td>' + escapeHtml(item.status) + '</td><td>' + escapeHtml(item.operatingStatus) + '</td><td>' + escapeHtml(item.domain) + '</td><td>' + (item.device ? '<button type="button" class="space-portrait-link" data-space-open-asset-id="' + escapeHtml(item.id) + '">查看详情</button>' : '<span>待识别</span>') + '</td></tr>';
+    }).join("") : '<tr><td colspan="10">' + renderSpaceEmpty("没有匹配的资产", "请调整或清除筛选条件。") + '</td></tr>') + '</tbody></table></div>';
+    const editor = '<form id="space-assets-filter-panel" class="table-header-filter-panel space-assets-filter-panel" data-space-assets-filter-panel aria-label="空间资产筛选" popover="manual" hidden></form>';
+    return toolbar + portraitPanel("空间资产明细", conditions + editor + table + renderSpacePortraitPagination(filtered.length, spaceAssetsPage, pages), "space-portrait-assets-panel");
   }
 
   function renderSpacePortraitBehavior(snapshot) {
@@ -2925,6 +3078,9 @@
     const context = document.querySelector("[data-space-portrait-context]");
     const kpis = document.querySelector("[data-space-portrait-kpis]");
     if (!modal || modal.hidden || !content || !context || !kpis) return;
+    const assetsScroll = content.querySelector('.space-portrait-assets-panel .space-portrait-table-wrap');
+    const assetsScrollLeft = assetsScroll ? assetsScroll.scrollLeft : 0;
+    closeSpaceAssetFilter(false);
     const snapshot = getSpacePortraitSnapshot();
     modal.dataset.activeTab = activeSpacePortraitTab;
     context.textContent = getSiteLabel(activeSite);
@@ -2949,6 +3105,8 @@
       window.PortraitCharts.bindAlarmSummary(content, snapshot.alerts);
       content.querySelectorAll('table:not(.pb-table):not(.pv-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     }
+    const nextAssetsScroll = content.querySelector('.space-portrait-assets-panel .space-portrait-table-wrap');
+    if (nextAssetsScroll) nextAssetsScroll.scrollLeft = assetsScrollLeft;
     content.scrollTop = 0;
   }
 
@@ -2959,9 +3117,7 @@
     activeSpacePortraitTab = "overview";
     spaceAssetsMode = "known";
     spaceAssetsPage = 1;
-    spaceAssetsSearch = "";
-    spaceAssetsType = "all";
-    spaceAssetsFilterOpen = false;
+    spaceAssetsFilters = {};
     spaceAlertLevel = "all";
     spaceAlertSearch = "";
     spaceBehaviorRange = "week";
@@ -2982,6 +3138,7 @@
   function closeSpacePortrait(restoreFocus) {
     const modal = document.querySelector("[data-space-portrait-modal]");
     if (!modal || modal.hidden) return;
+    closeSpaceAssetFilter(false);
     window.PlatformContentLayers.close(modal, restoreFocus);
     modal.hidden = true;
     if (restoreFocus !== false && spacePortraitReturnTarget && spacePortraitReturnTarget.isConnected) {
@@ -3139,7 +3296,48 @@
   }
 
   function bindPageEvents() {
+    document.addEventListener("pointerdown", function (event) {
+      if (spaceAssetsFilterField && !event.target.closest('[data-space-assets-filter-panel], [data-space-asset-filter], [data-space-filter-toggle]')) closeSpaceAssetFilter(false);
+    });
+    document.addEventListener("input", function (event) {
+      if (!event.target.matches('[data-space-assets-option-search]')) return;
+      const query = event.target.value.trim().toLocaleLowerCase();
+      const panel = event.target.closest('[data-space-assets-filter-panel]');
+      const options = Array.from(panel.querySelectorAll('[data-space-assets-option]'));
+      options.forEach(function (option) { option.hidden = !option.textContent.toLocaleLowerCase().includes(query); });
+      panel.querySelector('[data-space-assets-option-empty]').hidden = !options.length || options.some(function (option) { return !option.hidden; });
+      window.TableFilterPopover.position(panel, spaceAssetsFilterTrigger);
+    });
+    document.addEventListener("submit", function (event) {
+      if (!event.target.matches('[data-space-assets-filter-panel]')) return;
+      event.preventDefault();
+      const field = SPACE_ASSET_COLUMNS.find(function (column) { return column.key === spaceAssetsFilterField; });
+      if (!field) return;
+      const panel = event.target;
+      const value = field.kind === 'enum' ? Array.from(panel.querySelectorAll('[data-space-assets-option-value]:checked')).map(function (input) { return input.value; }) : panel.querySelector('[data-space-assets-filter-text]').value.trim();
+      if (value.length) spaceAssetsFilters[field.key] = value;
+      else delete spaceAssetsFilters[field.key];
+      spaceAssetsPage = 1;
+      renderSpacePortrait();
+      document.querySelector('[data-space-asset-filter="' + field.key + '"]').focus({ preventScroll: true });
+    });
     document.addEventListener("click", function (event) {
+      const assetFilter = event.target.closest('[data-space-asset-filter]');
+      if (assetFilter) {
+        openSpaceAssetFilter(assetFilter.dataset.spaceAssetFilter, assetFilter.closest('[data-space-assets-filter-panel]') ? spaceAssetsFilterTrigger : assetFilter);
+        return;
+      }
+      if (event.target.closest('[data-space-assets-filter-close]')) { closeSpaceAssetFilter(true); return; }
+      if (event.target.closest('[data-space-assets-filter-back]')) { openSpaceAssetFilter('fields', spaceAssetsFilterTrigger); return; }
+      const clearAssetFilter = event.target.closest('[data-space-assets-clear-filter]');
+      if (clearAssetFilter) {
+        const field = clearAssetFilter.dataset.spaceAssetsClearFilter;
+        delete spaceAssetsFilters[field];
+        spaceAssetsPage = 1;
+        renderSpacePortrait();
+        document.querySelector('[data-space-asset-filter="' + field + '"]').focus({ preventScroll: true });
+        return;
+      }
       const overviewIssuesOpen = event.target.closest("[data-overview-issues-open]");
       if (overviewIssuesOpen) { openOverviewIssues(overviewIssuesOpen); return; }
       if (event.target.closest("[data-overview-issues-close]")) { closeOverviewIssues(); return; }
@@ -3158,8 +3356,7 @@
       if (spaceAssetsModeButton) {
         spaceAssetsMode = spaceAssetsModeButton.dataset.spaceAssetsMode;
         spaceAssetsPage = 1;
-        spaceAssetsSearch = "";
-        spaceAssetsType = "all";
+        spaceAssetsFilters = {};
         renderSpacePortrait();
         return;
       }
@@ -3172,14 +3369,7 @@
       const spaceFilterToggle = event.target.closest("[data-space-filter-toggle]");
       if (spaceFilterToggle) {
         if (activeSpacePortraitTab === "behavior") spaceBehaviorFilterOpen = !spaceBehaviorFilterOpen;
-        else spaceAssetsFilterOpen = !spaceAssetsFilterOpen;
-        renderSpacePortrait();
-        return;
-      }
-      const spaceSearch = event.target.closest("[data-space-search-submit]");
-      if (spaceSearch) {
-        spaceAssetsSearch = document.querySelector("[data-space-search-input]").value;
-        spaceAssetsPage = 1;
+        else { openSpaceAssetFilter('fields', spaceFilterToggle); return; }
         renderSpacePortrait();
         return;
       }
@@ -3222,8 +3412,7 @@
         return;
       }
       if (event.target.closest("[data-space-reset]")) {
-        spaceAssetsSearch = "";
-        spaceAssetsType = "all";
+        spaceAssetsFilters = {};
         spaceAssetsPage = 1;
         spaceAlertLevel = "all";
         spaceAlertSearch = "";
@@ -3534,12 +3723,6 @@
         renderSpacePortrait();
         return;
       }
-      if (event.target.matches("[data-space-assets-type]")) {
-        spaceAssetsType = event.target.value;
-        spaceAssetsPage = 1;
-        renderSpacePortrait();
-        return;
-      }
       if (event.target.matches("[data-space-page-size]")) {
         spaceAssetsPageSize = Number(event.target.value) || 20;
         spaceAssetsPage = 1;
@@ -3608,6 +3791,12 @@
     });
 
     document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && spaceAssetsFilterField) {
+        event.preventDefault(); event.stopImmediatePropagation(); closeSpaceAssetFilter(true); return;
+      }
+      if (event.key === "Enter" && event.target.matches('[data-space-page-jump]')) {
+        event.preventDefault(); event.target.dispatchEvent(new Event('change', { bubbles: true })); return;
+      }
       const overviewDrawer = document.querySelector("[data-overview-issues-drawer]");
       if (!overviewDrawer.hidden) {
         if (event.key === "Escape") { event.preventDefault(); closeOverviewIssues(); return; }

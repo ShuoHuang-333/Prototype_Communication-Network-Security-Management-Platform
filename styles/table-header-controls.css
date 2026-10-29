@@ -46,3 +46,5 @@
 .unified-alarm-header-panel[popover] .unified-alarm-filter-field > select { min-width:0; width:100%; }
 .unified-alarm-header-panel[popover] .unified-alarm-filter-options > legend { padding:0 0 6px; }
 .unified-alarm-header-panel[popover] .unified-alarm-keyword,.unified-alarm-header-panel[popover] .unified-alarm-option-search { display:grid; gap:4px; }
+
+.table-header-filter-options [data-tcc-option][hidden] { display:none; }

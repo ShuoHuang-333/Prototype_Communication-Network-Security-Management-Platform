@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('/Users/huangshuo/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});let checks=0;const errors=[];
+ const eq=(a,b)=>{assert.deepEqual(a,b);checks++;};
+ try{
+  const page=await browser.newPage({viewport:{width:1920,height:1080}});page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8766/pages/security-overview/alarm-monitoring/alarm-monitoring.html');await page.locator('[data-alarm-rows] tr').first().waitFor();
+  const table=page.locator('[data-alarm-table]');
+  eq(await table.locator('[data-tcc-filter]').count(),13);
+  eq(await table.locator('[data-tcc-kind="enum"]').count(),8);
+  eq(await table.locator('[data-tcc-kind="text"]').count(),3);
+  eq(await table.locator('[data-tcc-kind="date"]').count(),2);
+  await table.locator('[data-tcc-sort="3"]').click();eq(await table.locator('th').nth(3).getAttribute('aria-sort'),'ascending');
+  await table.locator('[data-tcc-filter="4"]').click();let form=page.locator('form.table-header-filter-panel:visible').last();
+  eq(await form.locator('[name="choices"]').count()>0,true);
+  const option=form.locator('[name="choices"]').first(),name=await option.inputValue();await option.check();
+  await form.locator('[data-tcc-option-search]').fill('绝不会存在的告警名称');eq(await form.locator('[data-tcc-option]:visible').count(),0);
+  await form.locator('[type="submit"]').click();
+  const records=page.locator('[data-alarm-rows] tr:has(td:nth-child(16))');eq(await records.count()>0,true);
+  for(const row of await records.all())assert.equal(await row.locator('td').nth(4).innerText(),name);checks++;
+  await page.locator('[data-alarm-reset]').click();
+  await table.locator('[data-tcc-filter="6"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
+  eq(await form.locator('[name="keyword"]').count(),1);await form.locator('[name="keyword"]').fill('不存在的描述');await form.locator('[type="submit"]').click();
+  eq((await page.locator('[data-alarm-rows]').innerText()).includes('没有'),true);eq(await table.locator('th').count(),16);
+  await page.locator('[data-alarm-reset]').click();
+  const day=(await records.first().locator('td').nth(2).innerText()).slice(0,10);
+  await table.locator('[data-tcc-filter="2"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
+  await form.locator('[name="from"]').fill(day);await form.locator('[name="to"]').fill(day);await form.locator('[type="submit"]').click();
+  eq(await records.count()>0,true);for(const row of await records.all())assert.ok((await row.locator('td').nth(2).innerText()).startsWith(day));checks++;
+  await page.locator('[data-alarm-reset]').click();await page.screenshot({path:'outputs/告警监视表头筛选排序.png'});
+  await page.goto('http://127.0.0.1:8766/pages/security-overview/network-attack/network-attack-monitoring.html');await page.locator('[data-attack-rows] tr').first().waitFor();
+  eq(await page.locator('.attack-list-card [data-tcc-sort]').count(),2);
+  await page.locator('.attack-list-card [data-tcc-filter="1"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
+  await form.locator('[name="choices"]').first().check();await form.locator('[type="submit"]').click();eq(await page.locator('[data-attack-rows] tr').count()>0,true);
+  await page.locator('[data-attack-reset]').click();await page.locator('.attack-list-card [data-tcc-filter="2"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
+  await form.locator('[name="keyword"]').fill('不存在的资产');await form.locator('[type="submit"]').click();eq((await page.locator('[data-attack-rows]').innerText()).includes('没有'),true);
+  await page.locator('[data-attack-reset]').click();eq(await page.locator('.attack-list-card th').count(),7);eq(errors,[]);
+  console.log(JSON.stringify({checks,errors}));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

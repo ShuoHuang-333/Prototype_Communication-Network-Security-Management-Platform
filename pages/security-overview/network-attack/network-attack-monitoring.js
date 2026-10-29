@@ -33,16 +33,17 @@
     ].map(function (item) { return '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + item[0] + '</span><strong class="monitor-kpi__value ' + item[3] + '">' + item[1] + '</strong></div><span class="monitor-kpi__hint">' + item[2] + '</span></article>'; }).join("");
   }
 
+  const columns=window.TableColumnControls.create(['序号','事件名称','关联资产','级别','最近发生时间','处置状态','操作'].map((label,index)=>({label,controls:index>0&&index<6,filterKind:index===4?'date':[1,3,5].includes(index)?'enum':'text',sortable:[3,4].includes(index),sortValue:row=>index===3?({紧急:4,重要:3,一般:2,告知:1}[row.severity]??null):row.time,value:row=>[null,row.title,row.target.name,row.severity,row.time,row.status][index]})));
   function renderRows() {
     const search = document.querySelector("[data-attack-search]").value.trim().toLowerCase();
     const severity = document.querySelector("[data-attack-severity]").value;
     const status = document.querySelector("[data-attack-status]").value;
-    const visible = events.filter(function (item) { return (!search || item.title.toLowerCase().includes(search)) && (!severity || item.severity === severity) && (!status || item.status === status); });
+    const visible = columns.apply(events.filter(function (item) { return (!search || item.title.toLowerCase().includes(search)) && (!severity || item.severity === severity) && (!status || item.status === status); }));
     document.querySelector("[data-attack-count]").textContent = "显示 " + visible.length + " / " + events.length + " 条";
     document.querySelector("[data-attack-rows]").innerHTML = visible.length ? visible.map(function (item, index) {
       return '<tr><td>' + (index + 1) + '</td><td class="monitor-asset-name">' + escapeHtml(item.title) + '</td><td>' + escapeHtml(item.target.name) + '</td><td>' + tag(item.severity) + '</td><td>' + escapeHtml(item.time) + '</td><td>' + tag(item.status) + '</td><td><button type="button" class="monitor-link" data-attack-open="' + escapeHtml(item.id) + '">查看详情</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="7">当前筛选条件下没有事件。可重置筛选查看全部事件。</td></tr>';
-    layers.paginate(document.querySelector('.attack-list-card table')).update(true);
+    const table=document.querySelector('.attack-list-card table');table.querySelector('thead').outerHTML=columns.header();columns.bind(table,renderRows);layers.paginate(table).update(true);
   }
 
   function renderSummary(item) {
@@ -128,7 +129,7 @@
     document.querySelector("[data-attack-search]").addEventListener("input", renderRows);
     document.querySelector("[data-attack-severity]").addEventListener("change", renderRows);
     document.querySelector("[data-attack-status]").addEventListener("change", renderRows);
-    document.querySelector("[data-attack-reset]").addEventListener("click", function () { document.querySelector("[data-attack-search]").value = ""; document.querySelector("[data-attack-severity]").value = ""; document.querySelector("[data-attack-status]").value = ""; renderRows(); });
+    document.querySelector("[data-attack-reset]").addEventListener("click", function () { columns.reset(); document.querySelector("[data-attack-search]").value = ""; document.querySelector("[data-attack-severity]").value = ""; document.querySelector("[data-attack-status]").value = ""; renderRows(); });
     document.querySelector("[data-attack-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-attack-open]"); if (!button) return; detailReturnFocus = button; activeId = button.dataset.attackOpen; activeTab = "topology"; activeSidebarTab = "timeline"; renderDetail(); });
     document.querySelectorAll('[data-attack-back]').forEach(button => button.addEventListener('click', closeDetail));
     document.querySelector("[data-attack-detail]").addEventListener("click", function (event) {

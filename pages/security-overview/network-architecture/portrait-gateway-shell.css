@@ -1,0 +1,7 @@
+/* Gateway-element portrait refinements, scoped to the asset's own modal. */
+.page-network-architecture .is-gateway-portrait .unified-alarm-result-count,
+.page-network-architecture .is-gateway-portrait .unified-alarm-sort-note { display:none; }
+.page-network-architecture .is-gateway-portrait .unified-alarm-active-conditions:empty { display:none; }
+.page-network-architecture .asset-portrait-radar .asset-portrait-radar__score { fill:var(--color-primary); font-weight:600; }
+.page-network-architecture .asset-portrait-radar__node { fill:var(--color-primary); stroke:var(--color-surface); stroke-width:1.5; }
+.page-network-architecture .asset-portrait-radar__node:focus { outline:none; stroke:var(--color-primary); stroke-width:3; }

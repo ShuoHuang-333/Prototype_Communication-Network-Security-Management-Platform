@@ -51,8 +51,8 @@ try {
   eq($$('thead th').map(th => th.textContent), headers, 'Interactive headers retain the complete 16 labels and their order');
   const staticHeader = win.document.createElement('table'); staticHeader.innerHTML = api.headerMarkup();
   eq(staticHeader.querySelectorAll('button').length, 0, 'Static header consumers receive no unbound controls');
-  eq($$('[data-unified-header-filter]').length, 8, 'Only the eight requested columns gain filter controls');
-  eq($$('[data-unified-header-sort]').length, 2, 'Both time columns expose working sorting');
+  eq($$('[data-unified-header-filter]').length, 13, 'All thirteen business columns gain filter controls');
+  eq($$('[data-unified-header-sort]').length, 3, 'Only times and severity expose sorting');
   eq($('[data-content-size]').value, '20', 'Pagination starts with 20 rows');
   eq(visible().length, 20, 'First page contains 20 scoped records');
   eq(allRows().length, 46, 'The full result set is loaded before paging');
