@@ -151,7 +151,7 @@
 }
 .page-network-architecture [data-space-portrait-modal][data-active-tab="overview"] .space-portrait-sidebar__hero,
 .page-network-architecture [data-space-portrait-modal][data-active-tab="overview"] .space-portrait-sidebar__facts { flex:0 0 auto; }
-.page-network-architecture [data-space-portrait-modal][data-active-tab="overview"] .space-portrait-sidebar__facts > div { min-height:34px; }
+.page-network-architecture [data-space-portrait-modal][data-active-tab="overview"] .space-portrait-sidebar__facts > div { min-height:29px; }
 .page-network-architecture .space-portrait-sidebar__behavior {
   display:flex;
   flex-direction:column;

@@ -408,8 +408,8 @@
 .baseline-node-chart__track { display: block; height: 6px; overflow: hidden; background: var(--color-divider); border-radius: 99px; }
 .baseline-node-chart__track i { display: block; height: 100%; background: linear-gradient(90deg, var(--color-primary), var(--color-chart-green)); border-radius: inherit; }
 .baseline-node-chart__row strong { color: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
-.baseline-common-issues { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 0; flex: 1 1 auto; margin: 12px 0 0; padding: 0; list-style: none; }
-.baseline-common-issues__item { position: relative; display: flex; align-items: center; flex: 0 0 44px; gap: 12px; min-width: 0; padding: 4px 12px; overflow: hidden; background: var(--color-surface-subtle); border-radius: var(--radius-md); }
+.baseline-common-issues { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 0; flex: 1 1 auto; margin: 8px 0 0; padding: 0; list-style: none; }
+.baseline-common-issues__item { position: relative; display: flex; align-items: center; flex: 0 0 36px; gap: 12px; min-width: 0; padding: 4px 12px; overflow: hidden; background: var(--color-surface-subtle); border-radius: var(--radius-md); }
 .baseline-common-issues__item::before, .baseline-common-issues__item::after { position: absolute; bottom: 0; left: 0; height: 2px; content: ""; }
 .baseline-common-issues__item::before { width: 100%; background: var(--color-divider); }
 .baseline-common-issues__item::after { width: var(--affected-share, 0%); background: color-mix(in srgb, var(--color-error) 65%, var(--color-surface)); }
@@ -418,6 +418,13 @@
 .baseline-common-issues__label small, .baseline-common-issues__item > strong small { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
 .baseline-common-issues__label small { line-height: 16px; }
 .baseline-common-issues__item > strong { flex: 0 0 auto; color: var(--color-text); font-size: 22px; font-variant-numeric: tabular-nums; }
+.baseline-common-issues__share { width:48px; flex:0 0 48px; text-align:right; font-size:12px; color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+.baseline-monitor-page .content-dialog .baseline-items-card { grid-template-rows:66px auto minmax(0,1fr) 52px; }
+.baseline-items-card > .monitor-card-head { grid-row:1; }
+.baseline-items-card > [data-baseline-detail-conditions] { grid-row:2; }
+.baseline-items-card > .monitor-table-scroll { grid-row:3; }
+.baseline-items-card > .content-pagination { grid-row:4; }
+.monitor-table--baseline-items th:last-child { width:140px; }
 .baseline-overview-note { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 20px; }
 .baseline-overview-card--assets .baseline-overview-note { order: 3; margin-top: 8px; }
 .baseline-common-issues__empty, .baseline-no-result { color: var(--color-text-secondary); font-size: 14px; }

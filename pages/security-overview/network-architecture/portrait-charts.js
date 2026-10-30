@@ -30,7 +30,8 @@
     const alerts=records.filter(row=>{const value=dateOf(row.occurredAt);return !value || value>=state.start&&value<=state.end;});
     const levels=options.severities || severities, palette=options.levelColors || levelColors;
     const count=label=>alerts.filter(row=>row.severity===label).length;
-    const summary=rangeControl(state)+'<div class="pc-total"><div><span>告警总数</span><strong>'+alerts.length+'</strong></div><dl>'+(options.summaryLevels || ['紧急','重要']).map(label=>'<div><dt>'+esc(label)+'</dt><dd>'+count(label)+'</dd></div>').join('')+'</dl></div><div class="pc-statuses">'+['未确认','处置中','处置完成'].map(label=>'<div><span>'+label+'</span><strong>'+alerts.filter(row=>row.status===label).length+'</strong></div>').join('')+'</div>';
+    const metrics=options.statusMetrics || ['未确认','处置中','处置完成'].map(label=>({label,count:rows=>rows.filter(row=>row.status===label).length}));
+    const summary=rangeControl(state)+'<div class="pc-total"><div><span>告警总数</span><strong>'+alerts.length+'</strong></div><dl>'+(options.summaryLevels || ['紧急','重要']).map(label=>'<div><dt>'+esc(label)+'</dt><dd>'+count(label)+'</dd></div>').join('')+'</dl></div><div class="pc-statuses" style="grid-template-columns:repeat('+metrics.length+',minmax(0,1fr))">'+metrics.map(metric=>'<div><span>'+esc(metric.label)+'</span><strong>'+metric.count(alerts)+'</strong></div>').join('')+'</div>';
     const groups=new Map(); alerts.forEach(row=>{const label=row.categoryLabel||'未取得';groups.set(label,(groups.get(label)||0)+1);});
     const categories=Array.from(groups,([label,count])=>({label,count}));
     let offset=0;const slices=categories.map((item,i)=>{const start=offset;offset+=item.count/Math.max(1,alerts.length)*100;return colors[i%colors.length]+' '+start+'% '+offset+'%';});
@@ -51,6 +52,7 @@
       const query = view ? { siteId:view.dataset.siteId, assetId:view.dataset.assetId } : null;
       const refresh = () => { if(!root.isConnected){window.removeEventListener('platform-alarms-changed',refresh);return;} if(options.getRecords)records=options.getRecords();else if(query)records=window.PlatformProvinceAlarms.list(query);root.innerHTML=content(records,state,options); };
       window.addEventListener('platform-alarms-changed',refresh);
+      root.closest('.portrait-alert-view')?.addEventListener('transmission-alarms-refreshed',refresh);
       root.addEventListener('change',event=>{const grouping=event.target.closest('[data-pc-dimension]');if(grouping){state.dimension=grouping.value;root.innerHTML=content(records,state,options);return;}const input=event.target.closest('[data-pc-date]');if(!input)return;const next={...state,[input.dataset.pcDate]:input.value};if(!next.start||!next.end||next.start>next.end){root.querySelectorAll('[data-pc-error]').forEach(node=>node.textContent='开始日期不能晚于结束日期');return;}state=next;root.innerHTML=content(records,state,options);});
     });
   }

@@ -14,7 +14,7 @@ const modulePath = 'pages/security-overview/network-architecture/';
 try {
   win.document.write('<main id="prototype-canvas"><div data-asset-portrait-modal><section role="dialog"><aside data-asset-portrait-sidebar></aside><article id="host"></article></section></div></main>');
   for (const file of ['shared/site-inventory-demo.js', 'pages/security-overview/monitoring-demo.js', 'shared/baseline-checks.js', 'shared/attack-events.js', 'shared/province-alerts-demo.js', 'shared/content-layers.js', 'shared/table-filter-popover.js', 'shared/alarm-ui.js', 'shared/table-column-controls.js']) load(file);
-  for (const file of ['portrait-gateway-data.js', 'portrait-gateway-overview.js', 'portrait-gateway-detail.js']) load(modulePath + file);
+  for (const file of ['portrait-gateway-data.js', 'portrait-gateway-overview.js', 'portrait-gateway-detail.js', 'portrait-transmission-alarms.js']) load(modulePath + file);
   const api = win.PortraitGatewayData, overview = win.PortraitGatewayOverview, detail = win.PortraitGatewayDetail;
   const device = { id: 'gateway-a', name: '当前站点 · SDH网元', type: '网关网元', domain: 'gateway', siteId: 'site-a', site: '当前站点', networkInfo: { managementIp: '10.9.8.7' }, deviceInfo: { vendor: '华为', model: '当前设备型号' } };
   const other = { ...device, id: 'gateway-b', name: '另一台网元' };
@@ -50,7 +50,7 @@ try {
   eq(data.alarms.length, 9, 'All nine source alarms are retained');
   ok(data.alarms.every(alert => alert.assetIds.length === 1 && alert.assetIds[0] === device.id), 'Every alarm belongs only to the current asset');
   ok(second.alarms.every(alert => !data.alarms.some(first => first.id === alert.id)), 'Different elements have isolated alarm IDs');
-  eq(data.alarms.find(alert => alert.sourceSeverity === '未确定告警').severity, '未取得', 'Indeterminate source level is not assigned an invented standard level');
+  eq(data.alarms.find(alert => alert.sourceSeverity === '未确定告警').severity, '未确定告警', 'Indeterminate native level is retained without security-model mapping');
   const provinceCount = win.PlatformProvinceAlarms.list().length;
   function show(markup, bind) { host.innerHTML = markup; win.document.querySelector('[data-asset-portrait-sidebar]').innerHTML = markup.includes('pgd-view--performance') ? detail.renderPerformanceSidebar(data) : ''; bind(host); }
   show(overview.render({ data, spaceMarkup: '<section>当前网络空间图</section>' }), overview.bind);
@@ -124,28 +124,21 @@ try {
   assessmentForm.querySelector('input').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   eq(assessmentForm.hidden,true,'Escape closes assessment filter without creating another dialog');
   eq(win.document.querySelectorAll('[role="dialog"]').length,1,'Assessment filter preserves the single portrait dialog');
-  let reasonSaves = 0;
-  const alarmSource = {
-    list: () => api.get(device).alarms,
-    get: id => api.getAlarm(id),
-    updateStatus: win.PlatformProvinceAlarms.updateStatus,
-    updateReason(alert, code, note) { reasonSaves++; alert.reasonCode = code; alert.reasonNote = note; return true; }
-  };
-  show(win.PlatformAlarmUI.viewMarkup({ assetId: device.id, siteId: device.siteId }), node => win.PlatformAlarmUI.initViews(node, { alarmSource }));
-  eq(host.querySelectorAll('.unified-alarm-table th').length, 16, 'Dedicated source retains complete fixed alarm columns');
-  eq(host.querySelectorAll('[data-portrait-alert-row]').length, 9, 'Complete list uses the supplied element source');
-  eq(win.PlatformProvinceAlarms.list().length, provinceCount, 'Portrait fixtures never enter province totals');
-  const unconfirmed = data.alarms.find(alert => alert.status === '未确认');
-  const row = Array.from(host.querySelectorAll('[data-portrait-alert-row]')).find(item => item.dataset.portraitAlertRow === unconfirmed.id);
-  row.querySelector('[data-unified-alert-action="confirm"]').click();
-  win.document.querySelector('[data-action-submit]').click();
-  eq(api.getAlarm(unconfirmed.id).status, '处置中', 'Dedicated-source confirmation updates the intended alarm');
-  eq(win.document.querySelectorAll('[role="dialog"]').length, 1, 'Alarm confirmation remains inside the existing dialog');
-  const updatedRow = Array.from(host.querySelectorAll('[data-portrait-alert-row]')).find(item => item.dataset.portraitAlertRow === unconfirmed.id);
-  updatedRow.querySelector('[data-unified-alert-action="detail"]').click();
-  form = win.document.querySelector('[data-alarm-reason-form]'); form.elements.reasonCode.value = '1003';
-  form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
-  eq(reasonSaves, 1, 'Detail cause editor calls the scoped source');
-  eq(second.alarms.find(alert => alert.code === unconfirmed.code).status, '未确认', 'Confirming one element does not change another element');
-  console.log(JSON.stringify({ checks, scope: 'Gateway element data, views and scoped alarm workflows', errors: 0 }, null, 2));
+  const native = win.PortraitTransmissionAlarms;
+  show(native.render(data), native.bind);
+  eq(host.querySelectorAll('.ptga-table th').length, 10, 'Transmission list retains its own ten fields');
+  eq(host.querySelectorAll('[data-transmission-row]').length, 9, 'Transmission table uses only the element source');
+  eq(win.PlatformProvinceAlarms.list().length, provinceCount, 'Transmission records never enter province totals');
+  eq(host.querySelectorAll('[data-unified-alert-action]').length, 0, 'Received alarms have no security workflow actions');
+  ok(data.alarms.every(row => !('status' in row) && !('categoryCode' in row) && !('severityCode' in row)), 'Native data has no synthesized security workflow or classification');
+  const activeAlarm = data.alarms.find(row => row.code === 'R_LOS'), cleared = data.alarms.find(row => row.code === 'FAN_FAIL');
+  eq(activeAlarm.clearedAt, null, 'Active alarm has no fabricated clearance');
+  eq(cleared.clearedAt, '2026-09-22 18:30:12', 'Clearance keeps its source meaning');
+  eq(native.duration(activeAlarm, data.source.snapshotTime), 8328, 'Active duration ends at the collection snapshot');
+  eq(native.duration(cleared, data.source.snapshotTime), 15879, 'Cleared duration ends at the clearance time');
+  win.PlatformProvinceAlarms.updateStatus(activeAlarm, '处置完成');
+  eq(api.getAlarm(activeAlarm.id).clearedAt, null, 'Security action state cannot clear a received transmission alarm');
+  ok(!('status' in api.getAlarm(activeAlarm.id)), 'Rereading native records never imports the security action store');
+  eq(second.alarms.find(row => row.code === activeAlarm.code).clearedAt, null, 'Each element retains its own original record');
+  console.log(JSON.stringify({ checks, scope: 'Gateway element data, views and independent transmission alarms', errors: 0 }, null, 2));
 } finally { win.happyDOM.abort(); }

@@ -112,12 +112,12 @@
 
 
   const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
-  const resultLabels = Object.freeze({ fail: '存在不合格', pass: '全部合格', na: '无适用项' });
+  const resultLabels = Object.freeze({ fail: '存在不合规', pass: '全部合格', na: '无适用项' });
   const sortModes = Object.freeze([
     { id: 'rate-asc', label: '合规率由低到高' },
     { id: 'rate-desc', label: '合规率由高到低' },
-    { id: 'failed-desc', label: '不合格项由高到低' },
-    { id: 'failed-asc', label: '不合格项由低到高' }
+    { id: 'failed-desc', label: '不合规项由高到低' },
+    { id: 'failed-asc', label: '不合规项由低到高' }
   ]);
   function nullableCompare(left, right, descending) {
     const l = Number.isFinite(left), r = Number.isFinite(right);

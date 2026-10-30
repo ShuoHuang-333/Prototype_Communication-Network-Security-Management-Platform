@@ -54,14 +54,17 @@ const ok = (value, label) => { assert.ok(value, label); checks++; };
         eq(await content.locator('.space-portrait-overview__behavior').count(), 0, label + ': behavior panel is moved out of the central dashboard');
         eq(await sidebar.locator('.space-portrait-sidebar__behavior').count(), 1, label + ': exactly one behavior panel is in the sidebar');
         eq(await sidebar.locator('.space-portrait-sidebar__facts.is-secondary').count(), 0, label + ': duplicated behavior and alarm statistics are removed from overview');
-        eq(await sidebar.locator('.space-portrait-sidebar__facts > div').count(), 7, label + ': all seven asset facts remain');
+        eq(await sidebar.locator('.space-portrait-sidebar__facts > div').count(), 8, label + ': eight asset facts are shown');
+        eq(await sidebar.locator('.space-portrait-sidebar__facts dt').allTextContents(), ['空间资产', '已知设备', '未知设备', '主机设备', '安防设备', '交换机设备', '网关网元设备', '监测装置'], label + ': asset categories are ordered as requested');
+        const typeCounts = await page.evaluate(id => { const site = PlatformSiteInventory.sites.find(item => item.id === id); const assets = PlatformSiteInventory.getSiteAssets(site); return ['交换机', '网关网元'].map(type => String(assets.filter(asset => asset.type === type).length)); }, siteId);
+        eq(await sidebar.locator('.space-portrait-sidebar__facts > div').evaluateAll(nodes => [nodes[5].querySelector('dd').textContent, nodes[6].querySelector('dd').textContent]), typeCounts, label + ': switch and gateway counts use separate asset types');
         eq(await sidebar.locator('.space-portrait-stat-grid strong').allTextContents(), expected.behavior, label + ': moved metrics retain the same scoped behavior counts');
         eq(await sidebar.locator('.pb-trend-series polyline').evaluateAll(nodes => nodes.map(node => node.getAttribute('points'))), expected.lines, label + ': trend reuses the same records and curves');
         eq(await content.locator('.space-portrait-overview-alarm-total strong').innerText(), String(expected.total), label + ': alarm total remains scoped to this site');
         eq(await content.locator('.space-portrait-recent-alerts li > span:last-child').allTextContents(), expected.titles, label + ': five compact alarms match this site and source order');
         eq(await content.locator('.space-portrait-alert-summary').count(), 0, label + ': disposal and urgency metric cards are removed only from overview');
         eq(await content.locator('.space-portrait-control-body').innerHTML(), '', label + ': asset-control body is empty');
-        eq(await content.locator('.space-portrait-overview > section > header h3').allTextContents(), ['网络空间图', '脆弱性评估', '安全告警', '暴露面', '资产管控'], label + ': the remaining five central panels retain their roles');
+        eq(await content.locator('.space-portrait-overview > section > header h3').allTextContents(), ['网络空间图', '基线核查', '安全告警', '暴露面', '资产管控'], label + ': the remaining five central panels retain their roles');
 
         const geometry = await modal.evaluate(root => {
           const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; };
@@ -95,6 +98,16 @@ const ok = (value, label) => { assert.ok(value, label); checks++; };
         await modal.locator('[data-space-portrait-tab="alerts"]').click();
         eq(await content.locator('.unified-alarm-table thead th').allTextContents(), alarmColumns, label + ': full alarm tab retains all sixteen fixed columns');
         await modal.locator('[data-space-portrait-tab="vulnerability"]').click();
+        eq(await modal.locator('[data-space-portrait-tab="vulnerability"]').innerText(), '基线核查', label + ': baseline tab title');
+        eq(await modal.locator('.pv-table thead th').allTextContents(), ['序号', '设备名称', '设备IP', '设备类型', '核查结果', '不合规项', '合规率', '操作'], label + ': baseline columns');
+        const baseline = await page.evaluate(id => {
+          const site = PlatformSiteInventory.sites.find(item => item.id === id);
+          const task = SecurityScanTasks.latest({ type: 'baseline', scope: 'site', siteId: id }, true);
+          return PlatformSiteInventory.getSiteAssets(site).map(asset => PlatformBaselineChecks.checkAsset(asset, task ? task.id : 0));
+        }, siteId);
+        const shown = await modal.locator('[data-pv-rows] tr[data-pv-row]').first().locator('td').allTextContents();
+        const record = baseline.find(item => item.asset.name === shown[1]);
+        ok(record && shown[4] === ({fail: '存在不合规', pass: '全部合格', na: '无适用项'})[record.state] && shown[5] === String(record.failed), label + ': asset result matches shared baseline model');
         eq(await modal.locator('[data-pv-size]').inputValue(), '20', label + ': assessment keeps its default page size');
         await modal.locator('[data-space-portrait-tab="overview"]').click();
         eq(await sidebar.locator('.space-portrait-stat-grid strong').allTextContents(), expected.behavior, label + ': overview counts survive tab roundtrip');

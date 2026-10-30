@@ -56,7 +56,7 @@
     { key: "assets", label: "空间资产" },
     { key: "behavior", label: "空间行为" },
     { key: "alerts", label: "安全告警" },
-    { key: "vulnerability", label: "脆弱性评估" }
+    { key: "vulnerability", label: "基线核查" }
   ];
   const SPACE_ASSET_COLUMNS = [
     { key: "collection", label: "采集开关", kind: "enum", width: 116 },
@@ -2243,37 +2243,15 @@
     return window.PortraitGatewayData.get(Object.assign({}, device, { assetModel:getPortraitAssetModel(device) }));
   }
 
-  const gatewayAlarmReasonKey = "gateway-portrait-alarm-reasons-v1";
-  let gatewayAlarmReasons = {};
-  try { gatewayAlarmReasons = JSON.parse(localStorage.getItem(gatewayAlarmReasonKey) || "{}"); } catch (_) { /* Use the current page when storage is unavailable. */ }
-  function getGatewayAlarmSource(device, nativeLevels = false) {
-    function applyReason(alert) {
-      if (alert && gatewayAlarmReasons[alert.id]) Object.assign(alert, gatewayAlarmReasons[alert.id]);
-      return alert;
-    }
-    function present(alert) {
-      applyReason(alert);
-      return nativeLevels && alert ? Object.assign({}, alert, { severity:alert.sourceSeverity }) : alert;
-    }
+  function getGatewayAlarmSource(device) {
     return {
-      list: function () { return getGatewayPortraitData(device).alarms.map(present); },
-      get: function (id) { return present(getGatewayPortraitData(device).alarms.find(alert => alert.id === id)); },
-      updateStatus: window.PlatformProvinceAlarms.updateStatus,
-      updateReason: function (alert, code, note) {
-        const reason = window.PlatformProvinceAlarms.reasonDictionary.find(function (item) { return item.code === code; });
-        if (!alert || !reason || typeof note !== "string") return false;
-        const patch = { reasonCode: reason.code, reasonLabel: reason.name, reasonNote: note.trim(), reasonUpdatedAt: new Date().toISOString() };
-        gatewayAlarmReasons[alert.id] = patch; Object.assign(alert, patch);
-        try { localStorage.setItem(gatewayAlarmReasonKey, JSON.stringify(gatewayAlarmReasons)); } catch (_) { /* Keep this page usable. */ }
-        window.dispatchEvent(new CustomEvent("platform-alarms-changed", { detail: { id: alert.id } }));
-        return true;
-      }
+      list: function () { return getGatewayPortraitData(device).alarms; }
     };
   }
 
   function getAssetPortraitAlarmSource(device) {
     return window.PortraitGatewayData.isGateway(device) && gatewayPortraitAlarmTab === "transmission" ?
-      getGatewayAlarmSource(device, true) : window.PlatformProvinceAlarms;
+      getGatewayAlarmSource(device) : window.PlatformProvinceAlarms;
   }
 
   function getAssetPortraitAlarmChartOptions(device) {
@@ -2283,6 +2261,10 @@
       options.severities = ["紧急告警", "主要告警", "次要告警", "提示告警", "未确定告警", "清除告警"];
       options.summaryLevels = ["紧急告警", "主要告警"];
       options.levelColors = ["var(--color-error)", "var(--color-warning)", "var(--color-chart-purple)", "var(--color-chart-blue)", "var(--color-text-secondary)", "var(--color-success)"];
+      options.statusMetrics = [
+        { label:"未消除", count:rows => rows.filter(row => !row.clearedAt).length },
+        { label:"已消除", count:rows => rows.filter(row => !!row.clearedAt).length }
+      ];
     }
     return options;
   }
@@ -2525,7 +2507,8 @@
     const query = { assetId:device.id, siteId:device.siteId, relatedDomain:gateway && gatewayPortraitAlarmTab === "transmission" ? "" : device.domain, selectedId:assetPortraitSelectedAlertId };
     return '<div class="portrait-alert-view' + (gateway ? ' portrait-gateway-alert-view' : '') + '">' + tabs +
       '<div' + (gateway ? ' id="gateway-alarm-panel" role="tabpanel" aria-labelledby="gateway-alarm-tab-' + gatewayPortraitAlarmTab + '" data-gateway-alarm-model="' + gatewayPortraitAlarmTab + '"' : '') + '>' +
-      window.PortraitCharts.alarmSummary(chartOptions.getRecords(), chartOptions) + window.PlatformAlarmUI.viewMarkup(query) + '</div></div>';
+      window.PortraitCharts.alarmSummary(chartOptions.getRecords(), chartOptions) +
+      (gateway && gatewayPortraitAlarmTab === "transmission" ? window.PortraitTransmissionAlarms.render(getGatewayPortraitData(device), { getRecords:chartOptions.getRecords }) : window.PlatformAlarmUI.viewMarkup(query)) + '</div></div>';
   }
 
   function getVulnerabilityRows(device, alertCount) {
@@ -2649,13 +2632,16 @@
     else if (activeAssetPortraitTab === "exposure") content.innerHTML = renderAssetPortraitExposure(device, model);
     else content.innerHTML = renderAssetPortraitOverview(device, model);
     content.querySelectorAll('.asset-portrait-pagination').forEach(pager => pager.remove());
-    window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id), alarmSource:activeAssetPortraitTab === "alerts" ? getAssetPortraitAlarmSource(device) : undefined });
+    if (!(gateway && activeAssetPortraitTab === "alerts" && gatewayPortraitAlarmTab === "transmission")) {
+      window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
+    }
     window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device), getAssetPortraitAlarmChartOptions(device));
     window.PortraitAssetOverview.bind(content);
     window.PortraitAssetExposure.bind(content);
     if (gateway) window.PortraitGatewayOverview.bind(content);
+    if (gateway) window.PortraitTransmissionAlarms.bind(content);
     window.PortraitGatewayDetail.bind(content);
-    content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table):not(.pgo-alert-table):not(.pgd-table)').forEach(table => window.PlatformContentLayers.paginate(table));
+    content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table):not(.pgo-alert-table):not(.pgd-table):not(.ptga-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     if (activeAssetPortraitTab === "vulnerability") {
       renderAssetBaselineHistory(device);
       renderAssetBaselineTask(device);
@@ -2927,9 +2913,10 @@
         '<div><dt>' + factIcon("assets") + '空间资产</dt><dd>' + (assets.length + snapshot.unknown.length) + '</dd></div>' +
         '<div><dt>' + factIcon("known") + '已知设备</dt><dd>' + assets.length + '</dd></div>' +
         '<div><dt>' + factIcon("unknown") + '未知设备</dt><dd>' + snapshot.unknown.length + '</dd></div>' +
-        '<div><dt>' + factIcon("shield") + '安防设备</dt><dd>' + snapshot.security.length + '</dd></div>' +
-        '<div><dt>' + factIcon("topology") + '网络设备</dt><dd>' + count(function (item) { return item.category === "交换设备" || item.category === "网元"; }) + '</dd></div>' +
         '<div><dt>' + factIcon("server") + '主机设备</dt><dd>' + count(function (item) { return item.category === "服务器" || item.category === "终端"; }) + '</dd></div>' +
+        '<div><dt>' + factIcon("shield") + '安防设备</dt><dd>' + snapshot.security.length + '</dd></div>' +
+        '<div><dt>' + factIcon("topology") + '交换机设备</dt><dd>' + count(function (item) { return item.type === "交换机"; }) + '</dd></div>' +
+        '<div><dt>' + factIcon("topology") + '网关网元设备</dt><dd>' + count(function (item) { return item.type === "网关网元"; }) + '</dd></div>' +
         '<div><dt>' + factIcon("monitor") + '监测装置</dt><dd>' + count(function (item) { return /检测|监测|采集|审计/.test(item.type); }) + '</dd></div>' +
       '</dl>' + (activeSpacePortraitTab === "overview" ? renderSpacePortraitOverviewBehavior(snapshot) :
       '<dl class="space-portrait-sidebar__facts is-secondary">' +
@@ -2970,14 +2957,14 @@
 
   function renderSpacePortraitOverview(snapshot) {
     const domainKeys = getDomainKeys(activeSite);
+    const baseline = window.PortraitVulnerability.summary(snapshot, activeSite);
     const riskItems = [
-      ["系统配置", snapshot.alerts.filter(function (item) { return item.domain === "service"; }).length, "settings"],
-      ["运行情况", snapshot.alerts.filter(function (item) { return item.domain === "operations"; }).length, "pulse"],
-      ["口令强度", 0, "key"], ["漏洞风险", activeSite.issues.length, "vulnerability"], ["自主可控", 0, "shield"]
+      ["适用核查项", baseline.total, "settings"], ["合格项", baseline.passed, "shield"],
+      ["不合规项", baseline.failed, "vulnerability"], ["存在不合规资产", baseline.failedAssets, "server"]
     ];
     return '<div class="space-portrait-overview">' +
       spaceOverviewPanel("网络空间图", window.PortraitTopologyPreview.renderSpace(window.NetworkTopology.getScene()), "space-portrait-overview__map", "topology") +
-      spaceOverviewPanel("脆弱性评估", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + Math.max(55, 92 - snapshot.alerts.length * 2 - activeSite.issues.length * 5) + ' 分</strong><span>空间安全评分</span></div></div><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + spaceOverviewIcon(row[2]) + row[0] + '</span><strong>' + row[1] + ' 项待核验</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk", "shield") +
+      spaceOverviewPanel("基线核查", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + (baseline.rate === null ? "—" : baseline.rate.toFixed(1) + "%") + '</strong><span>基线项合规率</span></div></div><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + spaceOverviewIcon(row[2]) + row[0] + '</span><strong>' + row[1] + (row[0] === "存在不合规资产" ? ' 台' : ' 项') + '</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk", "shield") +
       spaceOverviewPanel("安全告警", '<div class="space-portrait-overview-alarm-body"><div class="space-portrait-overview-alarm-total">' + spaceOverviewIcon("bell") + '<strong>' + snapshot.alerts.length + '</strong><span>告警总数</span></div><ul class="space-portrait-recent-alerts">' + (snapshot.alerts.length ? snapshot.alerts.slice(0, 5).map(function (alert) { return '<li><span class="asset-portrait-level is-' + getPortraitSeverity(alert).key + '">' + getPortraitSeverity(alert).label + '</span><span>' + escapeHtml(alert.title) + '</span></li>'; }).join("") : '<li class="is-empty">暂无安全告警</li>') + '</ul></div>', "space-portrait-overview__alerts", "bell") +
       spaceOverviewPanel("暴露面", '<div class="space-portrait-exposure">' + spaceOverviewMetric("开放端口", snapshot.assets.length * 2, "ports") + spaceOverviewMetric("网络访问可达域", domainKeys.length, "topology") + spaceOverviewMetric("异常外设接入", 0, "peripheral") + spaceOverviewMetric("应用协议类型", 3, "protocol") + '</div>', "space-portrait-overview__exposure", "ports") +
       spaceOverviewPanel("资产管控", '<div class="space-portrait-control-body"></div>', "space-portrait-overview__control", "control") +

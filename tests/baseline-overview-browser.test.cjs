@@ -68,6 +68,8 @@ const ok = (actual, label) => { assert.ok(actual, label); checks++; };
       eq(actual, summary.top.map(({ id, name, assets }) => ({ id, name, assets })), label + ': the top three rules count distinct affected assets');
       ok(actual.every(issue => issue.assets <= summary.assets), label + ': issue counts remain within the explicit province scope');
       eq(await page.locator('.baseline-common-issues__label small').count(), 0, label + ': affected-node subtitles are removed');
+      const shares = await page.locator('[data-common-issue-id]').evaluateAll(rows => rows.map(row => ({value:Number.parseFloat(row.style.getPropertyValue('--affected-share')),text:row.querySelector('.baseline-common-issues__share').textContent,title:row.title})));
+      shares.forEach((row,i) => {ok(Math.abs(row.value-summary.top[i].assets/summary.assets*100)<1e-8,label+': bar width uses province denominator');eq(row.text,(summary.top[i].assets/summary.assets*100).toFixed(1)+'%',label+': visible ratio follows same formula');ok(row.title.includes('全省 '+summary.assets+' 台资产'),label+': tooltip names denominator');});
       return summary;
     }
 
@@ -151,7 +153,7 @@ const ok = (actual, label) => { assert.ok(actual, label); checks++; };
     await assertLayout({ width: 776, height: 808 });
 
     eq(await page.locator('.baseline-result-filters').count(), 0, 'The separate search/filter strip is removed');
-    eq(await page.locator('[data-baseline-headers] th').allTextContents(), ['序号', '所属节点', '设备类型', '设备名称', '核查结果', '不合格项', '基线合规率', '操作'], 'All eight fields retain their names and order');
+    eq(await page.locator('[data-baseline-headers] th').allTextContents(), ['序号', '所属节点', '设备类型', '设备名称', '核查结果', '不合规项', '基线合规率', '操作'], 'All eight fields retain their names and order');
     eq(await page.locator('[data-baseline-header-filter]').count(), 4, 'The four searchable/filterable columns have working header controls');
     await page.locator('[data-baseline-header-filter="site"]').click();
     await panel.locator('[data-baseline-option-search]').fill('宁德');
