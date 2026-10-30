@@ -6,10 +6,10 @@
   <title>告警监视 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
   <link rel="stylesheet" href="../monitoring-pages.css">
-  <link rel="stylesheet" href="alarm-monitoring.css?v=20261023-1">
+  <link rel="stylesheet" href="alarm-monitoring.css?v=20261029-toolbar-2">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
-  <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261029-3">
+  <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261029-toolbar-2">
 </head>
 <body data-page-id="security-overview.alarm-monitoring">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
@@ -20,15 +20,18 @@
       </header>
       <section class="alarm-overview" data-alarm-overview aria-label="全省告警分布，点击图表筛选列表" aria-busy="true"><div class="alarm-overview-state" role="status">正在汇总告警…</div></section>
       <section class="panel-card monitor-list-card alarm-list-card" aria-label="告警列表">
-        <div class="monitor-filters"><label>告警或资产 <input type="search" data-alarm-search placeholder="搜索告警名称、资产或所属区域"></label><label>所属区域 <select data-alarm-region aria-label="按所属区域筛选"><option value="">全部区域</option></select></label><label>告警类别 <select data-alarm-category aria-label="按告警类别筛选"></select></label><label>告警级别 <select data-alarm-severity><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="一般">一般</option><option value="告知">告知</option></select></label><label>处置状态 <select data-alarm-status><option value="">全部状态</option><option value="未确认">未确认</option><option value="处置中">处置中</option><option value="处置完成">处置完成</option></select></label><button type="button" class="button-secondary" data-alarm-reset>重置</button><span class="alarm-data-time" data-alarm-latest></span></div>
-        <div class="alarm-batch-actions"><span data-alarm-selected-count aria-live="polite">已选择 0 条告警</span><button type="button" class="button-secondary" data-alarm-batch-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-alarm-batch-dispose disabled>批量处置</button></div>
+        <div class="alarm-list-toolbar unified-alarm-toolbar" data-alarm-toolbar>
+          <div class="unified-alarm-toolbar__bulk"><button type="button" class="button-secondary" data-alarm-batch-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-alarm-batch-dispose disabled>批量处置</button><span data-alarm-selected-count aria-live="polite">已选择 0 条告警</span></div>
+          <div class="unified-alarm-toolbar__actions"><span class="alarm-data-time" data-alarm-latest></span><button type="button" class="button-secondary unified-alarm-tool" data-alarm-refresh aria-label="刷新告警列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.4 7a8 8 0 0 1 13.2-2L20 7M4 17l1.4 2A8 8 0 0 0 18.6 17"/></svg>刷新</button><button type="button" class="button-secondary unified-alarm-tool" data-alarm-reset aria-label="重置告警列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.7 8M4 4v6h6M12 8v5l3 2"/></svg>重置</button><button type="button" class="button-secondary unified-alarm-tool" data-alarm-filter aria-label="筛选告警列表" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M9 19h6"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/></svg>筛选</button></div>
+        </div>
+        <div class="alarm-active-conditions" data-alarm-conditions aria-live="polite" hidden></div>
         <div class="monitor-table-scroll" data-alarm-scroll><table class="monitor-table alarm-table unified-alarm-table unified-alarm-table--detailed" data-alarm-table><thead><tr><th scope="col"><input type="checkbox" data-alarm-select-page aria-label="选择当前页告警"></th><th scope="col">序号</th><th scope="col">开始时间</th><th scope="col">最新时间</th><th scope="col">告警名称</th><th scope="col">告警类型</th><th scope="col">描述</th><th scope="col">告警等级</th><th scope="col">发起资产</th><th scope="col">受影响资产</th><th scope="col">上报设备</th><th scope="col">采集设备</th><th scope="col">区域</th><th scope="col">安全区</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody id="alarm-results" data-alarm-rows></tbody></table></div>
         <nav class="content-pagination" aria-label="告警分页" data-alarm-pagination></nav>
       </section>
       <div class="content-layer alarm-drawer" data-alarm-drawer hidden><div class="alarm-drawer__backdrop" data-alarm-close="backdrop"></div><section class="content-dialog alarm-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="alarm-detail-title"><header><div><span>全省告警 / <span data-alarm-detail-site></span></span><h3 id="alarm-detail-title" data-alarm-detail-title>告警详情</h3></div><button type="button" data-alarm-close="button" aria-label="关闭告警详情">×</button></header><div class="alarm-drawer__body" data-alarm-detail></div></section></div>
     </main>
   </div></div></div>
-  <script defer src="../../../shared/navigation.config.js"></script>
+  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
   <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
   <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
   <script defer src="../../../shared/site-inventory-demo.js?v=20261023-2"></script>
@@ -38,8 +41,8 @@
   <script defer src="../../../shared/attack-events.js?v=20261027-alarm-detail-3"></script>
   <script defer src="../../../shared/province-alerts-demo.js?v=20261027-alarm-detail-3"></script>
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
-  <script defer src="../../../shared/table-column-controls.js?v=20261029-3"></script>
-  <script defer src="../../../shared/alarm-ui.js?v=20261029-headers-3"></script>
-  <script defer src="alarm-monitoring.js?v=20261029-headers-3"></script>
+  <script defer src="../../../shared/table-column-controls.js?v=20261029-toolbar-2"></script>
+  <script defer src="../../../shared/alarm-ui.js?v=20261029-toolbar-2"></script>
+  <script defer src="alarm-monitoring.js?v=20261029-toolbar-2"></script>
 </body>
 </html>

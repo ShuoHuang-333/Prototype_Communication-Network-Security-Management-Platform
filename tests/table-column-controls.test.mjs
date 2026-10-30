@@ -41,5 +41,16 @@ try{
  form=open(2);form.elements.from.value='2026-10-01';form.elements.to.value='2026-10-01';submit(form);eq(result.length,2);eq(result[1].time,'2026-10-01 23:59:59');
  form=open(2);form.elements.from.value='2026-10-03';form.elements.to.value='2026-10-01';submit(form);eq(w.document.querySelector('form'),form);eq(result.length,2);eq(form.querySelector('[data-tcc-error]').textContent.includes('开始日期不能晚于'),true);
  form.querySelector('[data-tcc-reset]').click();eq(result.length,85);
+ const toolbar=w.document.createElement('button');toolbar.textContent='筛选';table.before(toolbar);semantic.bindToolbar(toolbar,table,show);
+ toolbar.click();eq(w.document.querySelectorAll('[data-tcc-field]').length,3);
+ w.document.querySelector('[data-tcc-field="0"]').click();form=w.document.querySelector('form');eq(form.querySelectorAll('[data-tcc-back]').length,1);
+ form.querySelectorAll('[name="choices"]').forEach(input=>input.checked=input.value==='A');submit(form);eq(result.length,42);eq(Array.from(semantic.getFilter(0)),['A']);
+ const copied=semantic.getFilter(0);copied.push('B');eq(Array.from(semantic.getFilter(0)),['A']);eq(semantic.conditions()[0].text,'A');
+ toolbar.click();eq(w.document.querySelector('[data-tcc-field="0"]').classList.contains('is-active'),true);
+ w.document.querySelector('[data-tcc-field="1"]').click();w.document.querySelector('[data-tcc-back]').click();eq(w.document.querySelectorAll('[data-tcc-menu]').length,1);
+ w.document.querySelector('[data-tcc-field="1"]').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));eq(w.document.activeElement,toolbar);
+ semantic.setFilter(0,null);eq(semantic.apply(scoped).length,85);
+ const defaults=w.TableColumnControls.create([{label:'数值',key:'amount',kind:'number',filterKind:false,sortable:true}],{defaultSort:{index:0,direction:'desc'}});
+ eq(defaults.apply(scoped)[0].amount,84);defaults.setFilter(0,'10');defaults.reset();eq(defaults.apply(scoped)[0].amount,84);
  console.log(JSON.stringify({checks,scope:'Shared column filter/sort, full result before pagination, numeric and missing values',errors:0}));
 }finally{w.happyDOM.abort();}

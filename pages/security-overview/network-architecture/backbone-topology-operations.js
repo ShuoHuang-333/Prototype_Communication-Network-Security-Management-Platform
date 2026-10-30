@@ -19,11 +19,12 @@
     { id: "H94-11", name: "密码强度", requirement: "检查是否开启密码安全性校验", judge: "输出结果不包含关键字password simple，核查通过" },
     { id: "H94-12", name: "登录超时配置", requirement: "检查用户登录超时设置", judge: "输出结果不包含关键字idle-timeout 0 0，核查通过" }
   ];
-  const RESULT_LABELS = { 1: "合规", 2: "不合规", 3: "需人工确认" };
+  const RESULT_LABELS = { 1: "合格", 2: "不合格" };
   const STAGES = ["资产属性", "空间节点", "连接关系", "安全关联"];
   let bridge;
   let state = readState();
   let operation = null;
+  let inlineOperationHost = null;
   let portraitDeviceId = "";
   let modelTab = "base";
   let networkTab = "interfaces";
@@ -115,7 +116,8 @@
   }
   function badge(label, tone) { return '<span class="topology-business-badge is-' + (tone || "neutral") + '">' + escape(label) + '</span>'; }
   function resultBadge(record) {
-    return record ? badge(RESULT_LABELS[String(record.ISCHECK)], String(record.ISCHECK) === "1" ? "success" : String(record.ISCHECK) === "2" ? "danger" : "warning") : badge("待核查", "neutral");
+    const result = record && RESULT_LABELS[String(record.ISCHECK)];
+    return result ? badge(result, String(record.ISCHECK) === "1" ? "success" : "danger") : '<span class="asset-portrait-no-result" title="' + (record ? '需人工确认，尚无核查结论' : '尚未核查') + '">—</span>';
   }
   function panel(title, body, note, extra) {
     return '<section class="topology-business-panel ' + (extra || "") + '"><header><h3>' + escape(title) + '</h3>' + (note ? '<span>' + escape(note) + '</span>' : '') + '</header>' + body + '</section>';
@@ -232,7 +234,7 @@
     const tabs = subnav([["baseline", "基线核查"], ["vulnerabilities", "漏洞"], ["passwords", "弱口令"], ["history", "核查历史"]], riskTab, "data-router-risk-tab");
     let content;
     if (riskTab === "baseline") {
-      content = panel("核查项与证据", table("router-baseline", ["序号", "核查项", "配置要求", "判定依据", "检查结果", "核查时间", "操作"], RULES, "", function (rule, index) {
+      content = panel("核查项与证据", table("router-baseline", ["序号", "核查项", "配置要求", "判定依据", "评估结果", "核查时间", "操作"], RULES, "", function (rule, index) {
         const record = latestBaseline(device, rule.id);
         return '<td>' + (index + 1) + '</td><td><strong>' + escape(rule.name) + '</strong><small>' + escape(rule.id) + '</small></td><td>' + escape(rule.requirement) + '</td><td>' + escape(rule.judge) + '</td><td>' + resultBadge(record) + '</td><td>' + escape(record ? displayTime(record.CTIME) : "未核查") + '</td><td><button type="button" class="topology-business-link" data-router-rule="' + escape(rule.id) + '">核查 / 查看证据</button></td>';
       }), "参照交换机 · H.94");
@@ -247,7 +249,7 @@
       }));
     }
     return '<div class="topology-business-router-view">' + notice(RULE_NOTE) + metrics([["核查项总数", RULES.length, "交换机核查项"], ["已核查", summary.checked, "合规与不合规"], ["不合规", summary.fail || (summary.checked ? "0" : "—"), "已有核查记录"], ["已核查项目合规率", summary.rate, "合规 /（合规＋不合规）"]]) +
-      '<div class="topology-business-toolbar"><span>待核查 ' + summary.pending + ' 项 · 需人工确认 ' + summary.review + ' 项</span><div><button type="button" data-router-baseline-start>基线核查</button><button type="button" data-router-export-baseline>导出核查记录</button></div></div>' + tabs + content + '</div>';
+      '<div class="topology-business-toolbar"><span>待核查 ' + summary.pending + ' 项 · 需人工确认 ' + summary.review + ' 项</span><div><button type="button" data-router-baseline-start>核查当前资产</button><button type="button" data-router-export-baseline>导出核查记录</button></div></div>' + tabs + content + '</div>';
   }
   function renderExposure(device) {
     const current = EXPOSURE_TABLES[exposureTab];
@@ -282,7 +284,7 @@
     tableStates.clear();
   }
 
-  function operationHost() { return document.querySelector("[data-topology-business-modal]"); }
+  function operationHost() { return inlineOperationHost?.isConnected ? inlineOperationHost : document.querySelector("[data-topology-business-modal]"); }
   function focusBookmark(source) {
     const element = source || document.activeElement;
     if (!element || element === document.body) return null;
@@ -320,8 +322,23 @@
     if (!bridge.isBackbone()) return;
     closeOperation(false);
     operation = Object.assign({ kind: kind, assetId: assetId || "", returnTarget: trigger || document.activeElement, tab: "nodes", search: "", status: "pending", selected: new Set(), stage: 0, completed: false, startedAt: null }, options || {});
-    operationHost().dataset.presentation = operation.evidenceId || kind === 'node-info' ? 'modal' : 'drawer';
     operation.returnBookmark = focusBookmark(operation.returnTarget);
+    if (kind === "baseline" && operation.returnTarget?.closest('[data-asset-portrait-modal] [role="dialog"]')) {
+      const pane = window.PlatformContentLayers.openInline(operation.evidenceId ? "核查证据" : "核查当前资产",
+        '<div class="topology-inline-baseline"><strong data-topology-business-title hidden></strong><p data-topology-business-context></p><div data-topology-business-content></div><p data-topology-business-status role="status"></p><footer data-topology-business-footer></footer></div>', operation.returnTarget);
+      if (pane) {
+        inlineOperationHost = pane;
+        const observer = new MutationObserver(function () {
+          if (pane.isConnected) return;
+          if (inlineOperationHost === pane) { inlineOperationHost = null; operation = null; }
+          observer.disconnect();
+        });
+        observer.observe(pane.parentElement, { childList:true });
+        renderOperation();
+        return;
+      }
+    }
+    operationHost().dataset.presentation = operation.evidenceId || kind === 'node-info' ? 'modal' : 'drawer';
     if (kind === "confirm") {
       if (assetId) {
         if (!confirmed("node", assetId)) operation.selected.add("node:" + assetId);
@@ -342,6 +359,13 @@
     const host = operationHost();
     if (!host || host.hidden) return;
     const old = operation;
+    if (host === inlineOperationHost) {
+      inlineOperationHost = null;
+      operation = null;
+      window.PlatformContentLayers.closeInline(host, false);
+      if (restoreFocus !== false && !(old && restoreBookmark(old.returnBookmark))) document.querySelector('[data-asset-portrait-close="button"]')?.focus({ preventScroll:true });
+      return;
+    }
     if (old && old.kind === "mapping" && old.startedAt && !old.completed) {
       addLog("测绘取消", "测绘在第 " + old.stage + " 步后取消", { stage: old.stage, label: old.label, stages: STAGES.slice(0, old.stage) }, old.assetIds);
       persist();
@@ -535,7 +559,7 @@
     const rule = RULES.find(function (item) { return item.id === operation.ruleId; }) || RULES[0];
     const record = operation.evidenceId ? state.baselines.find(function (item) { return item.id === operation.evidenceId && item.assetId === device.id; }) : latestBaseline(device, rule.id);
     const readonly = !!operation.evidenceId;
-    if (readonly && record) return notice(RULE_NOTE) + panel("核查证据", fields([["核查项ID", "CIID", record.CIID], ["核查项名称", "CHECKITEMNAME", record.CHECKITEMNAME], ["核查项类型", "CHECKITEMTYPE", record.CHECKITEMTYPE], ["配置要求", "ITEMCONTENT", record.ITEMCONTENT], ["判定依据", "JUDGE", record.JUDGE], ["检查点结果", "PARSE", record.PARSE], ["检查结果", "ISCHECK", RESULT_LABELS[String(record.ISCHECK)]], ["加固方案", "FIXEDPRO", record.FIXEDPRO || "未填写"], ["核查时间", "CTIME", displayTime(record.CTIME)], ["路由器适用依据", "", record.applicability], ["结果来源", "", "人工核验"]]));
+    if (readonly && record) return notice(RULE_NOTE) + panel("核查证据", fields([["核查项ID", "CIID", record.CIID], ["核查项名称", "CHECKITEMNAME", record.CHECKITEMNAME], ["核查项类型", "CHECKITEMTYPE", record.CHECKITEMTYPE], ["配置要求", "ITEMCONTENT", record.ITEMCONTENT], ["判定依据", "JUDGE", record.JUDGE], ["检查点结果", "PARSE", record.PARSE], ["评估结果", "ISCHECK", RESULT_LABELS[String(record.ISCHECK)] || "—"], ["核查状态", "", RESULT_LABELS[String(record.ISCHECK)] ? "已形成结论" : "需人工确认"], ["加固方案", "FIXEDPRO", record.FIXEDPRO || "未填写"], ["核查时间", "CTIME", displayTime(record.CTIME)], ["路由器适用依据", "", record.applicability], ["结果来源", "", "人工核验"]]));
     const draft = operation.drafts && operation.drafts[rule.id];
     const values = draft || record || {};
     return notice(RULE_NOTE) + '<form class="topology-business-baseline-form" data-business-baseline-form>' +
@@ -543,7 +567,7 @@
       '<label>配置要求<textarea readonly rows="2">' + escape(rule.requirement) + '</textarea></label><label>判定依据<textarea readonly rows="2">' + escape(rule.judge) + '</textarea></label>' +
       '<label class="is-wide">路由器适用依据<input name="applicability" maxlength="500" required value="' + escape(values.applicability || "") + '" placeholder="填写适用版本、核验依据或待确认原因"></label>' +
       '<label class="is-wide">检查点结果 / 核查证据<textarea name="PARSE" rows="5" maxlength="10000" required placeholder="填写已核验的配置内容及检查结果">' + escape(values.PARSE || "") + '</textarea></label>' +
-      '<label>检查结果<select name="ISCHECK"><option value="3">需人工确认</option><option value="1"' + (String(values.ISCHECK) === "1" ? ' selected' : '') + '>合规</option><option value="2"' + (String(values.ISCHECK) === "2" ? ' selected' : '') + '>不合规</option></select></label><label>核查项类型<input name="CHECKITEMTYPE" maxlength="100" required value="' + escape(values.CHECKITEMTYPE || "配置安全") + '"></label>' +
+      '<label>评估结果<select name="ISCHECK"><option value="" disabled hidden>请选择评估结果</option><option value="1"' + (String(values.ISCHECK) === "1" ? ' selected' : '') + '>合格</option><option value="2"' + (String(values.ISCHECK) === "2" ? ' selected' : '') + '>不合格</option></select></label><label>核查状态<input data-business-baseline-state readonly value="' + (["1","2"].includes(String(values.ISCHECK)) ? '已形成结论' : '需人工确认') + '"></label><label>核查项类型<input name="CHECKITEMTYPE" maxlength="100" required value="' + escape(values.CHECKITEMTYPE || "配置安全") + '"></label>' +
       '<label class="is-wide">加固方案<textarea name="FIXEDPRO" rows="2" maxlength="5000">' + escape(values.FIXEDPRO || "") + '</textarea></label>' +
       '<label class="is-wide topology-business-check"><input name="applicable" type="checkbox"' + (values.applicable ? ' checked' : '') + '><span>已核验该交换机核查项对当前路由器适用</span></label></form>';
   }
@@ -553,13 +577,14 @@
     if (!device || !form) return;
     const get = function (name) { return form.elements.namedItem(name).value.trim(); };
     if (!get("applicability") || !get("PARSE") || !get("CHECKITEMTYPE")) { operationStatus("请填写路由器适用依据、检查点结果和核查项类型。"); return; }
-    const result = get("ISCHECK"); const applicable = form.elements.namedItem("applicable").checked;
-    if (result !== "3" && !applicable) { operationStatus("标记合规或不合规前，请确认该核查项对当前路由器适用。"); return; }
+    const result = get("ISCHECK") || "3"; const applicable = form.elements.namedItem("applicable").checked;
+    if (!["1", "2", "3"].includes(result)) { operationStatus("请选择合格或不合格，尚未判定时保留空值。"); return; }
+    if (result !== "3" && !applicable) { operationStatus("标记合格或不合格前，请确认该核查项对当前路由器适用。"); return; }
     const rule = RULES.find(function (item) { return item.id === get("CIID"); });
     const record = { id: id(), assetId: device.id, ASSET_ID: device.deviceInfo.assetId, IP: device.networkInfo.managementIp, CIID: rule.id, CHECKITEMNAME: rule.name, CHECKITEMTYPE: get("CHECKITEMTYPE"), ITEMCONTENT: rule.requirement, JUDGE: rule.judge, PARSE: get("PARSE"), ISCHECK: result, FIXEDPRO: get("FIXEDPRO"), CTIME: timestamp(), applicability: get("applicability"), applicable: applicable, source: "manual" };
     // SUBTYPE is intentionally absent: table 67 does not define a router value.
     state.baselines.push(record);
-    addLog("基线核查", device.name + " · " + rule.name + " · " + RESULT_LABELS[result], { recordId: record.id, CIID: rule.id, ISCHECK: result, source: "人工核验" }, [device.id]);
+    addLog("基线核查", device.name + " · " + rule.name + " · " + (RESULT_LABELS[result] || "需人工确认"), { recordId: record.id, CIID: rule.id, ISCHECK: result, source: "人工核验" }, [device.id]);
     const saved = persist();
     closeOperation(); bridge.refresh();
     bridge.toast(saved ? "核查结果与证据已保存。" : "浏览器存储不可用，本次核查记录仅在当前页面有效，请导出记录。");
@@ -685,6 +710,11 @@
       if (replacement) replacement.focus({ preventScroll: true });
       return;
     }
+    if (target.matches('[name="ISCHECK"]')) {
+      const status = operationHost().querySelector('[data-business-baseline-state]');
+      if (status) status.value = target.value ? "已形成结论" : "需人工确认";
+      return;
+    }
     if (target.matches("[data-business-rule-select]")) {
       const form = operationHost().querySelector("[data-business-baseline-form]");
       if (!operation.drafts) operation.drafts = {};
@@ -697,6 +727,7 @@
   }
   function handleKeydown(event) {
     if (!bridge || !bridge.isBackbone()) return;
+    if (inlineOperationHost?.isConnected) return;
     const modal = operationHost();
     const portrait = document.querySelector("[data-asset-portrait-modal]");
     const root = !modal.hidden ? modal : !portrait.hidden ? portrait : null;

@@ -1,0 +1,41 @@
+.um-table { width: 100%; min-width: 1854px; table-layout: fixed; }
+.um-table .um-col-select { width: 42px; }
+.um-table .um-col-number { width: 56px; }
+.um-table .um-col-account { width: 118px; }
+.um-table .um-col-name { width: 118px; }
+.um-table .um-col-department { width: 128px; }
+.um-table .um-col-phone { width: 136px; }
+.um-table .um-col-role { width: 162px; }
+.um-table .um-col-whitelist { width: 138px; }
+.um-table .um-col-login-ip { width: 152px; }
+.um-table .um-col-certificate { width: 154px; }
+.um-table .um-col-status { width: 100px; }
+.um-table .um-col-time { width: 160px; }
+.um-table .um-col-actions { width: 130px; }
+.um-table :is(th,td):nth-child(-n+2) { text-align: center; }
+.um-table :is(th,td) { overflow-wrap: anywhere; }
+.um-table td { height: 56px; }
+.um-table td:nth-child(3) { font-weight: 500; }
+.um-table input[type="checkbox"] { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--color-primary); cursor: pointer; }
+.um-table tr.is-selected td { background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)); }
+.um-actions { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.um-actions .sm-icon-button { width: 26px; height: 28px; }
+.um-actions .um-delete, .um-toolbar .um-delete { color: var(--color-error); }
+.um-selection { margin-left: 8px; color: var(--color-text-secondary); font-size: 14px; }
+.um-selection:empty { display: none; }
+.um-page .sm-toolbar-group:first-child > button { min-width: 96px; }
+.um-page .sm-toolbar-group:last-child > button { gap: 6px; }
+.um-page .sm-toolbar button > svg { width: 16px; height: 16px; }
+.um-time { display: grid; line-height: 20px; white-space: nowrap; }
+.um-time span + span { color: var(--color-text-secondary); }
+.um-filter-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 12px; }
+.um-filter-list > button { text-align: left; }
+.um-details { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin: 0; }
+.um-details > div { display: grid; grid-template-columns: 112px minmax(0,1fr); gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--color-divider); }
+.um-details dt { color: var(--color-text-secondary); }
+.um-details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.um-field-wide { grid-column: 1 / -1; }
+.um-page .sm-field > small { color: var(--color-text-secondary); line-height: 20px; }
+.um-form-note { margin: 0 0 16px; color: var(--color-text-secondary); }
+.um-confirm-list { display: block; max-height: 160px; margin: 16px 0 0; padding: 12px 16px; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-subtle); overflow-wrap: anywhere; }
+.um-disabled-action { opacity: .5; }

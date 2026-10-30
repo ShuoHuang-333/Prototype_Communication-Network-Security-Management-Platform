@@ -93,10 +93,13 @@ try {
   ok(!/辽阳|中兴|ZXMP|NetNumen/.test(host.textContent), 'Reference identity is absent from displayed PM content');
   const assessmentRows = [
     ['系统配置','策略配置不合规','必检项','未发现不合规策略','合格'],
-    ['运行情况','设备运行异常','非必检','存在关联告警，建议核查','待核验'],
-    ['运行情况','设备发生离线','必检项','设备当前处于在线状态','合格']
+    ['运行情况','设备运行异常','非必检','已核验设备发生运行故障','不合格'],
+    ['运行情况','设备发生离线','必检项','设备当前处于在线状态','合格'],
+    ['漏洞风险','存在安全漏洞','必检项','关联告警待核验','待核验']
   ];
   show(detail.renderAssessment(assessmentRows),detail.bind);
+  eq([...new Set([...host.querySelectorAll('.asset-portrait-result')].map(node=>node.textContent))].sort(),['不合格','合格'],'Assessment outcomes are binary');
+  eq(host.querySelectorAll('.asset-portrait-no-result').length,1,'Unknown evidence stays without a fabricated conclusion');
   eq(host.querySelectorAll('[data-pgd-assessment-filter]').length,5,'Every business assessment column has a filter');
   eq(host.querySelector('[data-pgd-size]').value,'20','Assessment defaults to 20 rows');
   host.querySelector('[data-pgd-assessment-filter="0"]').click();
@@ -105,7 +108,8 @@ try {
   assessmentForm.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
   eq(host.querySelectorAll('.pgd-assessment-table tbody tr').length,2,'Dimension filter selects only the supplied running rows');
   host.querySelector('[data-pgd-assessment-filter="4"]').click();
-  assessmentForm.querySelectorAll('[name="choices"]').forEach(input=>{input.checked=input.value==='待核验';});
+  eq([...assessmentForm.querySelectorAll('[name="choices"]')].map(input=>input.value),['合格','不合格'],'Only the two result enums are offered');
+  assessmentForm.querySelectorAll('[name="choices"]').forEach(input=>{input.checked=input.value==='不合格';});
   assessmentForm.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
   eq(host.querySelectorAll('.pgd-assessment-table tbody tr').length,1,'Dimension and result conditions intersect');
   host.querySelector('[data-pgd-assessment-filter="1"]').click();
@@ -115,7 +119,7 @@ try {
   ok(host.querySelector('.pgd-pagination').textContent.includes('总共 0 条数据'),'Empty assessment retains zero-count pagination');
   eq(host.querySelector('[data-pgd-jump]').disabled,true,'Zero-result page jump is disabled');
   host.querySelector('[data-pgd-assessment-reset]').click();
-  eq(host.querySelectorAll('.pgd-assessment-table tbody tr').length,3,'Reset restores this supplied asset scope');
+  eq(host.querySelectorAll('.pgd-assessment-table tbody tr').length,4,'Reset restores this supplied asset scope');
   host.querySelector('[data-pgd-assessment-filter="1"]').click();
   assessmentForm.querySelector('input').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   eq(assessmentForm.hidden,true,'Escape closes assessment filter without creating another dialog');

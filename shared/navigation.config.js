@@ -217,7 +217,7 @@
           label: "用户管理",
           icon: "♙",
           href: "pages/system-management/user-management/user-management.html",
-          ready: false
+          ready: true
         },
         {
           id: "parameter-management",
@@ -225,7 +225,7 @@
           label: "参数管理",
           icon: "☷",
           href: "pages/system-management/parameter-management/parameter-management.html",
-          ready: false
+          ready: true
         },
         {
           id: "permission-management",
@@ -233,7 +233,7 @@
           label: "权限管理",
           icon: "◉",
           href: "pages/system-management/permission-management/permission-management.html",
-          ready: false
+          ready: true
         },
         {
           id: "platform-monitoring",
@@ -241,7 +241,7 @@
           label: "平台监控",
           icon: "◌",
           href: "pages/system-management/platform-monitoring/platform-monitoring.html",
-          ready: false
+          ready: true
         },
         {
           id: "platform-audit",

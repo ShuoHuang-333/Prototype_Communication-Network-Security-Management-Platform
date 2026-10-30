@@ -48,3 +48,6 @@
 .unified-alarm-header-panel[popover] .unified-alarm-keyword,.unified-alarm-header-panel[popover] .unified-alarm-option-search { display:grid; gap:4px; }
 
 .table-header-filter-options [data-tcc-option][hidden] { display:none; }
+.table-header-filter-menu { display:grid; gap:4px; max-height:250px; overflow:auto; padding:8px 0 0; }
+.table-header-filter-menu > button { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; text-align:left; }
+.table-header-filter-menu > button.is-active { color:var(--color-primary); border-color:var(--color-primary); background:var(--color-surface-subtle); }

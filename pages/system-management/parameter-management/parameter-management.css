@@ -1,0 +1,25 @@
+.parameter-page { display: flex; flex-direction: row; gap: 16px; }
+.parameter-sidebar { flex: 0 0 200px; min-height: 0; overflow: auto; padding: 8px 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.parameter-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; padding: 8px 16px; color: var(--color-text); background: transparent; border-left: 3px solid transparent; font-size: 14px; line-height: 22px; text-align: left; cursor: pointer; }
+.parameter-menu-item:hover { color: var(--color-primary); background: var(--color-surface-subtle); }
+.parameter-menu-item.is-active { color: var(--color-primary); background: var(--color-surface-subtle); border-left-color: var(--color-primary); font-weight: 600; }
+.parameter-menu-item svg { flex: 0 0 16px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.parameter-workspace { flex: 1 1 0; min-width: 0; }
+.parameter-table { width: 100%; min-width: 1120px; table-layout: fixed; }
+.parameter-table th:first-child, .parameter-table td:first-child { width: 160px; }
+.parameter-table th:nth-child(2), .parameter-table td:nth-child(2) { width: 184px; }
+.parameter-table th:nth-child(4), .parameter-table td:nth-child(4) { width: 176px; }
+.parameter-table th:nth-child(5), .parameter-table td:nth-child(5) { width: 200px; }
+.parameter-table td { height: 56px; }
+.parameter-table tbody td:first-child { white-space: nowrap; }
+.parameter-table .sm-icon-button + .sm-icon-button { margin-left: 4px; }
+.parameter-missing { color: var(--color-text-disabled); }
+.parameter-filter-menu { display: flex; flex-direction: column; gap: 8px; padding: 16px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: 0 8px 24px var(--color-overlay); }
+.parameter-filter-menu header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.parameter-filter-menu header button { background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.parameter-filter-menu > button { display: flex; align-items: center; gap: 8px; padding: 8px; color: var(--color-text); background: var(--color-surface-subtle); border-radius: var(--radius-sm); text-align: left; cursor: pointer; }
+.parameter-filter-menu > button:hover { color: var(--color-primary); }
+.parameter-filter-menu svg { width: 16px; height: 16px; }
+.parameter-confirm { margin: 0; line-height: 28px; overflow-wrap: anywhere; }
+.parameter-form-note { grid-column: 1 / -1; margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 20px; }
+.parameter-required { color: var(--color-error); }

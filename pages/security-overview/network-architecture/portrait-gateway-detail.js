@@ -203,7 +203,7 @@
   }
   const assessmentColumns = [
     { label:'评估维度', kind:'enum' }, { label:'风险项', kind:'text' }, { label:'评估要求', kind:'enum' },
-    { label:'安全风险分析', kind:'text' }, { label:'评估结果', kind:'enum' }
+    { label:'安全风险分析', kind:'text' }, { label:'评估结果', kind:'enum', choices:['合格','不合格'] }
   ];
   function assessmentTable(state) {
     const rows = array(state.data.rows).filter(row => assessmentColumns.every((column,index) => {
@@ -213,7 +213,7 @@
     const pagination = pager(state,rows.length,'评估明细'), start = (state.page - 1) * state.size;
     const icon = kind => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (kind === 'text' ? '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>' : '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>') + '</svg>';
     const headings = '<th scope="col">序号</th>' + assessmentColumns.map((column,index) => '<th scope="col"><div class="table-header-cell"><span>' + column.label + '</span><button class="table-header-button' + (state.filters[index] != null ? ' is-active' : '') + '" type="button" data-pgd-assessment-filter="' + index + '" aria-label="' + (column.kind === 'text' ? '搜索' : '筛选') + column.label + '" aria-expanded="false">' + icon(column.kind) + '</button></div></th>').join('');
-    const body = rows.slice(start,start + state.size).map((row,index) => '<tr><td>' + (start + index + 1) + '</td>' + row.map((value,i) => '<td>' + (i === 4 ? '<span class="asset-portrait-result ' + (value === '合格' ? 'is-pass' : 'is-review') + '">' + esc(value) + '</span>' : esc(value)) + '</td>').join('') + '</tr>').join('') || '<tr><td colspan="6">' + empty('当前筛选条件下没有评估记录') + '</td></tr>';
+    const body = rows.slice(start,start + state.size).map((row,index) => '<tr><td>' + (start + index + 1) + '</td>' + row.map((value,i) => '<td>' + (i === 4 ? value == null ? '<span class="asset-portrait-no-result" title="尚无核查结论" aria-label="尚无核查结论">—</span>' : '<span class="asset-portrait-result ' + (value === '合格' ? 'is-pass' : 'is-fail') + '">' + esc(value) + '</span>' : esc(value)) + '</td>').join('') + '</tr>').join('') || '<tr><td colspan="6">' + empty('当前筛选条件下没有评估记录') + '</td></tr>';
     const chips = Object.keys(state.filters).map(key => '<button type="button" data-pgd-assessment-remove="' + key + '">' + assessmentColumns[key].label + '：' + esc(Array.isArray(state.filters[key]) ? state.filters[key].join('、') : state.filters[key]) + ' ×</button>').join('');
     return '<div class="pgd-assessment-conditions"><span>按表头筛选评估明细</span>' + chips + (chips ? '<button type="button" data-pgd-assessment-reset>重置</button>' : '') + '</div><div class="pgd-table-scroll"><table class="pgd-table asset-portrait-table pgd-assessment-table"><colgroup><col style="width:65px"><col style="width:150px"><col style="width:200px"><col style="width:130px"><col style="width:360px"><col style="width:130px"></colgroup><thead><tr>' + headings + '</tr></thead><tbody>' + body + '</tbody></table></div>' + pagination;
   }
@@ -264,7 +264,7 @@
           if (!form.hidden && state.filterField === index) { closeAssessment(); return; }
           closeAssessment(false); state.filterField = index; state.trigger = target;
           form.querySelector('[data-pgd-assessment-title]').textContent = column.label;
-          form.querySelector('[data-pgd-assessment-inputs]').innerHTML = column.kind === 'text' ? '<label class="pgd-assessment-keyword">关键词<input type="search" name="keyword" aria-label="' + column.label + '关键词" value="' + esc(state.filters[index] || '') + '"></label>' : '<fieldset><legend>' + column.label + '（可多选）</legend>' + [...new Set(array(state.data.rows).map(row => row[index]))].map(value => '<label><input type="checkbox" name="choices" value="' + esc(value) + '"' + (!state.filters[index] || state.filters[index].includes(value) ? ' checked' : '') + '>' + esc(value) + '</label>').join('') + '</fieldset>';
+          form.querySelector('[data-pgd-assessment-inputs]').innerHTML = column.kind === 'text' ? '<label class="pgd-assessment-keyword">关键词<input type="search" name="keyword" aria-label="' + column.label + '关键词" value="' + esc(state.filters[index] || '') + '"></label>' : '<fieldset><legend>' + column.label + '（可多选）</legend>' + (column.choices || [...new Set(array(state.data.rows).map(row => row[index]))]).map(value => '<label><input type="checkbox" name="choices" value="' + esc(value) + '"' + (!state.filters[index] || state.filters[index].includes(value) ? ' checked' : '') + '>' + esc(value) + '</label>').join('') + '</fieldset>';
           form.hidden = false; target.setAttribute('aria-expanded','true');
           window.TableFilterPopover?.open(form,target,{width:290,maxHeight:360});
           form.querySelector('input')?.focus({preventScroll:true}); return;
@@ -319,5 +319,5 @@
       }
     });
   }
-  window.PortraitGatewayDetail = Object.freeze({ renderModel: data => create('model', data), renderPhysical: data => create('physical', data), renderPerformance: data => create('performance', data), renderAssessment: rows => create('assessment',{rows}), renderPhysicalSidebar, renderPerformanceSidebar, bind });
+  window.PortraitGatewayDetail = Object.freeze({ renderModel: data => create('model', data), renderPhysical: data => create('physical', data), renderPerformance: data => create('performance', data), renderAssessment: rows => create('assessment',{rows:array(rows).map(row => row.map((value,index) => index === 4 && !['合格','不合格'].includes(value) ? null : value))}), renderPhysicalSidebar, renderPerformanceSidebar, bind });
 }());

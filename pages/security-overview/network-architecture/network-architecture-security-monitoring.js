@@ -40,14 +40,14 @@
     { key: "model", label: "资产模型" },
     { key: "behavior", label: "资产行为" },
     { key: "alerts", label: "安全告警" },
-    { key: "vulnerability", label: "脆弱性分析" },
+    { key: "vulnerability", label: "基线核查" },
     { key: "exposure", label: "暴露面" }
   ];
   const GATEWAY_PORTRAIT_TABS = [
     { key: "overview", label: "概览" },
     { key: "model", label: "资产模型" },
     { key: "alerts", label: "安全告警" },
-    { key: "vulnerability", label: "脆弱性分析" },
+    { key: "vulnerability", label: "基线核查" },
     { key: "physical", label: "物理连接" },
     { key: "performance", label: "性能分析" }
   ];
@@ -199,6 +199,7 @@
   let assetPortraitSpaceOrigin = null;
   let assetPortraitDeviceId = "";
   let activeAssetPortraitTab = "overview";
+  let gatewayPortraitAlarmTab = "transmission";
   let assetPortraitSelectedAlertId = "";
   let assetBaselineConfirmReturnTarget = null;
   let pendingAssetBaselineDeviceId = "";
@@ -2245,14 +2246,18 @@
   const gatewayAlarmReasonKey = "gateway-portrait-alarm-reasons-v1";
   let gatewayAlarmReasons = {};
   try { gatewayAlarmReasons = JSON.parse(localStorage.getItem(gatewayAlarmReasonKey) || "{}"); } catch (_) { /* Use the current page when storage is unavailable. */ }
-  function getGatewayAlarmSource(device) {
+  function getGatewayAlarmSource(device, nativeLevels = false) {
     function applyReason(alert) {
       if (alert && gatewayAlarmReasons[alert.id]) Object.assign(alert, gatewayAlarmReasons[alert.id]);
       return alert;
     }
+    function present(alert) {
+      applyReason(alert);
+      return nativeLevels && alert ? Object.assign({}, alert, { severity:alert.sourceSeverity }) : alert;
+    }
     return {
-      list: function () { return getGatewayPortraitData(device).alarms.map(applyReason); },
-      get: function (id) { return applyReason(window.PortraitGatewayData.getAlarm(id)); },
+      list: function () { return getGatewayPortraitData(device).alarms.map(present); },
+      get: function (id) { return present(getGatewayPortraitData(device).alarms.find(alert => alert.id === id)); },
       updateStatus: window.PlatformProvinceAlarms.updateStatus,
       updateReason: function (alert, code, note) {
         const reason = window.PlatformProvinceAlarms.reasonDictionary.find(function (item) { return item.code === code; });
@@ -2264,6 +2269,22 @@
         return true;
       }
     };
+  }
+
+  function getAssetPortraitAlarmSource(device) {
+    return window.PortraitGatewayData.isGateway(device) && gatewayPortraitAlarmTab === "transmission" ?
+      getGatewayAlarmSource(device, true) : window.PlatformProvinceAlarms;
+  }
+
+  function getAssetPortraitAlarmChartOptions(device) {
+    const source = getAssetPortraitAlarmSource(device);
+    const options = { getRecords:() => source.list({ assetId:device.id, siteId:device.siteId }) };
+    if (window.PortraitGatewayData.isGateway(device) && gatewayPortraitAlarmTab === "transmission") {
+      options.severities = ["紧急告警", "主要告警", "次要告警", "提示告警", "未确定告警", "清除告警"];
+      options.summaryLevels = ["紧急告警", "主要告警"];
+      options.levelColors = ["var(--color-error)", "var(--color-warning)", "var(--color-chart-purple)", "var(--color-chart-blue)", "var(--color-text-secondary)", "var(--color-success)"];
+    }
+    return options;
   }
 
   function getAssetPortraitTabs(device) {
@@ -2282,7 +2303,7 @@
     if (!tabs) return;
     tabs.innerHTML = getAssetPortraitTabs(device).map(function (tab) {
       const active = tab.key === activeAssetPortraitTab;
-      const label = activeTopologyMode === "backbone" && tab.key === "vulnerability" ? "安全评估" : tab.label;
+      const label = tab.label;
       return '<button type="button" role="tab" data-asset-portrait-tab="' + escapeHtml(tab.key) + '" aria-selected="' + (active ? "true" : "false") + '" class="' + (active ? "is-active" : "") + '">' + escapeHtml(label) + '</button>';
     }).join("");
   }
@@ -2496,18 +2517,26 @@
   }
 
   function renderAssetPortraitAlerts(device) {
-    return '<div class="portrait-alert-view">' + window.PortraitCharts.alarmSummary(getPortraitDeviceAlerts(device)) + window.PlatformAlarmUI.viewMarkup({ assetId: device.id, siteId: device.siteId, relatedDomain: device.domain, selectedId: assetPortraitSelectedAlertId }) + '</div>';
+    const gateway = window.PortraitGatewayData.isGateway(device), chartOptions = getAssetPortraitAlarmChartOptions(device);
+    const tabs = gateway ? '<nav class="portrait-gateway-alarm-tabs" role="tablist" aria-label="网元告警模型">' + [["transmission", "传输网元告警"], ["security", "安全告警"]].map(function ([key, label]) {
+      const active = gatewayPortraitAlarmTab === key;
+      return '<button type="button" role="tab" id="gateway-alarm-tab-' + key + '" data-gateway-alarm-tab="' + key + '" aria-controls="gateway-alarm-panel" aria-selected="' + active + '" tabindex="' + (active ? 0 : -1) + '">' + label + '</button>';
+    }).join("") + '</nav>' : '';
+    const query = { assetId:device.id, siteId:device.siteId, relatedDomain:gateway && gatewayPortraitAlarmTab === "transmission" ? "" : device.domain, selectedId:assetPortraitSelectedAlertId };
+    return '<div class="portrait-alert-view' + (gateway ? ' portrait-gateway-alert-view' : '') + '">' + tabs +
+      '<div' + (gateway ? ' id="gateway-alarm-panel" role="tabpanel" aria-labelledby="gateway-alarm-tab-' + gatewayPortraitAlarmTab + '" data-gateway-alarm-model="' + gatewayPortraitAlarmTab + '"' : '') + '>' +
+      window.PortraitCharts.alarmSummary(chartOptions.getRecords(), chartOptions) + window.PlatformAlarmUI.viewMarkup(query) + '</div></div>';
   }
 
   function getVulnerabilityRows(device, alertCount) {
     return [
       ["系统配置", "系统配置不合规", "必检项", "未发现不合规配置", "合格"],
       ["系统配置", "策略配置不合规", "必检项", "未发现不合规策略", "合格"],
-      ["漏洞风险", "存在安全漏洞", "必检项", alertCount ? "关联告警需进一步核验" : "未发现安全风险漏洞", alertCount ? "待核验" : "合格"],
+      ["漏洞风险", "存在安全漏洞", "必检项", alertCount ? "关联告警需进一步核验" : "未发现安全风险漏洞", alertCount ? null : "合格"],
       ["口令强度", "存在弱口令", "必检项", "未发现弱口令配置", "合格"],
       ["自主可控", "设备可控性", "非必检", device.deviceInfo.vendor + "设备", "合格"],
-      ["运行情况", "设备发生离线", "必检项", "设备当前处于在线状态", "合格"],
-      ["运行情况", "设备运行异常", "非必检", device.status === "告警" ? "存在关联告警，建议核查" : "设备运行状态正常", device.status === "告警" ? "待核验" : "合格"],
+      ["运行情况", "设备发生离线", "必检项", device.status === "离线" || device.onlineStatus === "离线" ? "设备当前处于离线状态" : "设备当前处于在线状态", device.status === "离线" || device.onlineStatus === "离线" ? "不合格" : "合格"],
+      ["运行情况", "设备运行异常", "非必检", device.status === "告警" ? "存在关联告警，建议核查" : "设备运行状态正常", device.status === "告警" ? null : "合格"],
       ["安全防护", "安全监测覆盖", "非必检", "已纳入安全监测平台", "合格"]
     ];
   }
@@ -2562,9 +2591,9 @@
     return '<div class="asset-portrait-vulnerability-view">' +
       '<section class="asset-portrait-baseline-task" data-asset-baseline-task role="group" aria-label="当前资产基线核查进度" hidden></section>' +
       portraitPanel("评估维度", renderPortraitRadar(dimensions, false), "asset-portrait-panel--dimension") +
-      portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><button type="button" data-portrait-baseline-check>基线核查当前资产</button><small data-asset-portrait-evaluated-at>评估时间：' + escapeHtml(model.sample?.updated || "未取得") + '</small></div>') +
+      portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><button type="button" data-portrait-baseline-check>核查当前资产</button><small data-asset-portrait-evaluated-at>评估时间：' + escapeHtml(model.sample?.updated || "未取得") + '</small></div>') +
       portraitPanel("历史评估", '<div class="asset-portrait-history-content" data-asset-baseline-history></div>', "asset-portrait-panel--history") +
-      portraitPanel("评估明细", window.PortraitGatewayData.isGateway(device) ? window.PortraitGatewayDetail.renderAssessment(rows) : '<div class="asset-portrait-table-wrap"><table class="asset-portrait-table"><thead><tr><th>序号</th><th>评估维度</th><th>风险项</th><th>评估要求</th><th>安全风险分析</th><th>评估结果</th></tr></thead><tbody>' + rows.map(function (row, index) { return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(row[0]) + '</td><td>' + escapeHtml(row[1]) + '</td><td>' + escapeHtml(row[2]) + '</td><td>' + escapeHtml(row[3]) + '</td><td><span class="asset-portrait-result ' + (row[4] === "合格" ? "is-pass" : "is-review") + '">' + escapeHtml(row[4]) + '</span></td></tr>'; }).join("") + '</tbody></table></div>', "asset-portrait-panel--wide asset-portrait-panel--table") +
+      portraitPanel("评估明细", window.PortraitGatewayDetail.renderAssessment(rows), "asset-portrait-panel--wide asset-portrait-panel--table") +
     '</div>';
   }
 
@@ -2601,10 +2630,10 @@
       else if (activeAssetPortraitTab === "behavior") content.innerHTML = renderAssetPortraitBehavior(device, model);
       else if (activeAssetPortraitTab === "alerts") content.innerHTML = renderAssetPortraitAlerts(device);
       window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
-      window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device));
+      window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device), getAssetPortraitAlarmChartOptions(device));
       window.PortraitAssetOverview.bind(content);
     window.PortraitAssetExposure.bind(content);
-      content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table)').forEach(table => window.PlatformContentLayers.paginate(table));
+      content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table):not(.pgd-table)').forEach(table => window.PlatformContentLayers.paginate(table));
       backboneOperations.restoreBookmark(portraitFocus);
       return;
     }
@@ -2620,11 +2649,12 @@
     else if (activeAssetPortraitTab === "exposure") content.innerHTML = renderAssetPortraitExposure(device, model);
     else content.innerHTML = renderAssetPortraitOverview(device, model);
     content.querySelectorAll('.asset-portrait-pagination').forEach(pager => pager.remove());
-    window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id), alarmSource:gateway ? getGatewayAlarmSource(device) : undefined });
-    window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device));
+    window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id), alarmSource:activeAssetPortraitTab === "alerts" ? getAssetPortraitAlarmSource(device) : undefined });
+    window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device), getAssetPortraitAlarmChartOptions(device));
     window.PortraitAssetOverview.bind(content);
     window.PortraitAssetExposure.bind(content);
-    if (gateway) { window.PortraitGatewayOverview.bind(content); window.PortraitGatewayDetail.bind(content); }
+    if (gateway) window.PortraitGatewayOverview.bind(content);
+    window.PortraitGatewayDetail.bind(content);
     content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table):not(.pgo-alert-table):not(.pgd-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     if (activeAssetPortraitTab === "vulnerability") {
       renderAssetBaselineHistory(device);
@@ -2746,6 +2776,7 @@
     assetBaselineHistoryPage = 1;
     assetBaselineHistoryRenderedTaskId = "";
     assetPortraitDeviceId = device.id;
+    gatewayPortraitAlarmTab = alertId && window.PortraitGatewayData.isGateway(device) && !getGatewayPortraitData(device).alarms.some(alert => alert.id === alertId) ? "security" : "transmission";
     activeAssetPortraitTab = requestedTab;
     assetPortraitSelectedAlertId = requestedTab === "alerts" ? (alertId || "") : "";
     closeAssetBaselineConfirm(false);
@@ -3544,6 +3575,19 @@
         return;
       }
 
+      const gatewayAlarmTab = event.target.closest("[data-gateway-alarm-tab]");
+      if (gatewayAlarmTab) {
+        const device = deviceRegistry.get(assetPortraitDeviceId);
+        const next = gatewayAlarmTab.dataset.gatewayAlarmTab;
+        if (device && window.PortraitGatewayData.isGateway(device) && ["transmission", "security"].includes(next)) {
+          gatewayPortraitAlarmTab = next;
+          assetPortraitSelectedAlertId = "";
+          renderAssetPortrait(device);
+          document.querySelector('[data-gateway-alarm-tab="' + next + '"]')?.focus({ preventScroll:true });
+        }
+        return;
+      }
+
       const portraitModelSection = event.target.closest("[data-portrait-model-section]");
       if (portraitModelSection) {
         const content = document.querySelector("[data-asset-portrait-content]");
@@ -3791,6 +3835,13 @@
     });
 
     document.addEventListener("keydown", function (event) {
+      const gatewayAlarmTab = event.target.closest("[data-gateway-alarm-tab]");
+      if (gatewayAlarmTab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        const next = event.key === "Home" ? "transmission" : event.key === "End" ? "security" : gatewayAlarmTab.dataset.gatewayAlarmTab === "transmission" ? "security" : "transmission";
+        document.querySelector('[data-gateway-alarm-tab="' + next + '"]')?.click();
+        return;
+      }
       if (event.key === "Escape" && spaceAssetsFilterField) {
         event.preventDefault(); event.stopImmediatePropagation(); closeSpaceAssetFilter(true); return;
       }

@@ -93,7 +93,7 @@
   }
   function categoryOptions(value) { return '<option value="">全部类别</option>' + model.categories.map(item => '<option value="' + item.code + '"' + (value === item.code ? ' selected' : '') + '>' + item.label + '</option>').join(''); }
   function tag(value, kind) {
-    const css = kind === 'severity' ? { 紧急: 'danger', 重要: 'warning', 一般: 'info', 告知: 'success' }[value] : { 未确认: 'warning', 处置中: 'info', 处置完成: 'success' }[value];
+    const css = kind === 'severity' ? { 紧急: 'danger', 重要: 'warning', 一般: 'info', 告知: 'success', 紧急告警:'danger', 主要告警:'warning', 次要告警:'purple', 提示告警:'info', 未确定告警:'neutral', 清除告警:'success' }[value] : { 未确认: 'warning', 处置中: 'info', 处置完成: 'success' }[value];
     return '<span class="status-tag status-tag--' + (css || 'info') + '">' + esc(value) + '</span>';
   }
   function icon(action) {
@@ -308,7 +308,7 @@
   function focusAfter(trigger, ids) {
     if (trigger?.isConnected && !trigger.disabled && !trigger.closest('[hidden], [inert]')) { trigger.focus({ preventScroll: true }); return; }
     const button = Array.from(document.querySelectorAll('[data-unified-alert-action="detail"]')).find(node => ids.includes(node.dataset.alertId) && !node.closest('[hidden], [inert]'));
-    (button || document.querySelector('[data-alarm-search]'))?.focus({ preventScroll: true });
+    (button || document.querySelector('[data-alarm-filter], [data-alarm-search]'))?.focus({ preventScroll: true });
   }
   function openConfirm(values, trigger) {
     const ids = (Array.isArray(values) ? values : [values]).map(value => getAlert(value)).filter(alert => alert?.status === '未确认').map(alert => alert.id);
@@ -459,7 +459,7 @@
         })).sort((left, right) => {
           const field=headerFields.find(item=>item.key===state.sort.key);
           const isDate=field.kind==='date';
-          const ranks={紧急:4,重要:3,一般:2,告知:1};
+          const ranks={紧急:4,重要:3,一般:2,告知:1,紧急告警:4,主要告警:3,次要告警:2,提示告警:1};
           const a=isDate?timestamp(left[state.sort.key]):state.sort.key==='severity'?(ranks[left.severity]??null):fieldValue(left,state.sort.key,options.resolveAsset,true), b=isDate?timestamp(right[state.sort.key]):state.sort.key==='severity'?(ranks[right.severity]??null):fieldValue(right,state.sort.key,options.resolveAsset,true);
           const missingA=a==null||['未取得','—','——'].includes(a),missingB=b==null||['未取得','—','——'].includes(b);
           if(missingA!==missingB)return missingA?1:-1;

@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { inventory, escapeHtml } = window.SecurityMonitoringDemo;
+  const { escapeHtml } = window.SecurityMonitoringDemo;
   const model = window.PlatformProvinceAlarms;
   const ui = window.PlatformAlarmUI;
   const columnLabels=['','序号','开始时间','最新时间','告警名称','告警类型','描述','告警等级','发起资产','受影响资产','上报设备','采集设备','区域','安全区','处置状态','操作'];
@@ -8,9 +8,9 @@
   const columns=window.TableColumnControls.create(columnLabels.map((label,index)=>({label,controls:index>1&&index<15,filterKind:[2,3].includes(index)?'date':[4,5,7,10,11,12,13,14].includes(index)?'enum':'text',searchValue:row=>{const v=row[columnKeys[index]]||(index===8?row.sourceAsset:index===9?row.asset:null);return v&&typeof v==='object'?[v.name,v.id,v.ip,v.managementIp,v.networkInfo?.managementIp].filter(Boolean).join(' '):v;},sortable:[2,3,7].includes(index),sortValue:row=>index===7?({紧急:4,重要:3,一般:2,告知:1}[row.severity]??null):row[columnKeys[index]],value:row=>{
     const v=row[columnKeys[index]] || (index===8?row.sourceAsset:index===9?row.asset:null);
     return typeof v==='object'&&v ? v.networkInfo?.managementIp||v.managementIp||v.ip||v.name||'未取得' : v??'未取得';
-  }})));
+  }})), { defaultSort:{index:3,direction:'desc'} });
   function columnHeader(){return columns.header().replace('<th scope="col"></th>','<th scope="col"><input type="checkbox" data-alarm-select-page aria-label="选择当前页告警"></th>');}
-  const filterKeys = ['search', 'region', 'severity', 'status', 'category'];
+  const chartColumns = { region:12, severity:7, status:14, category:5 };
   const statusSeries = [
     { label: '未确认', color: 'var(--color-chart-orange)' },
     { label: '处置中', color: 'var(--color-chart-blue)' },
@@ -28,7 +28,6 @@
   };
   let alarms = [], pageSize = 20, page = 1, lastSignature = null, unavailable = false;
   const selected = new Set();
-  const control = key => document.querySelector('[data-alarm-' + key + ']');
   const percentage = count => (alarms.length ? count / alarms.length * 100 : 0).toFixed(1) + '%';
   function filterButton(key, value, count, content, className, style) {
     const label = key === 'category' ? model.categoryLabel(value) : key === 'region' ? alarms.find(alert => alert.siteId === value)?.siteLabel || value : value;
@@ -38,21 +37,22 @@
   function card(title, hint, body, foot) {
     return '<article class="alarm-summary-card"><header class="alarm-summary-head"><h3>' + title + '</h3><span>' + hint + '</span></header>' + body + '<footer class="alarm-summary-foot">' + foot + '</footer></article>';
   }
-  function renderRegionOptions() {
-    const select = control('region'), selected = select.value;
-    const selectedLabel = select.selectedOptions[0]?.textContent;
-    const regions = new Map(inventory.sites.map(site => [site.id, inventory.getSiteLabel(site)]));
-    alarms.forEach(alert => regions.set(alert.siteId, alert.siteLabel));
-    if (selected && !regions.has(selected)) regions.set(selected, selectedLabel || selected);
-    select.innerHTML = '<option value="">全部区域</option>' + Array.from(regions, ([id, label]) => '<option value="' + escapeHtml(id) + '">' + escapeHtml(label) + '</option>').join('');
-    select.value = selected;
+  function chartValue(key,value) {
+    return key === 'category' ? model.categoryLabel(value) : key === 'region' ? alarms.find(alert=>alert.siteId===value)?.siteLabel || value : value;
   }
   function syncChartFilters() {
     document.querySelectorAll('[data-alarm-chart-filter]').forEach(button => {
-      const active = control(button.dataset.alarmChartFilter).value === button.dataset.alarmChartValue;
+      const key=button.dataset.alarmChartFilter, chosen=columns.getFilter(chartColumns[key]);
+      const active=Array.isArray(chosen) && chosen.includes(chartValue(key,button.dataset.alarmChartValue));
       button.setAttribute('aria-pressed', String(active));
       button.disabled = Number(button.dataset.count) === 0 && !active;
     });
+  }
+  function renderConditions() {
+    const conditions=columns.conditions(), host=document.querySelector('[data-alarm-conditions]');
+    host.hidden=!conditions.length;
+    host.innerHTML=conditions.map(condition=>'<button type="button" data-alarm-clear-column="'+condition.index+'" aria-label="移除'+escapeHtml(condition.label)+'条件" title="'+escapeHtml(condition.label+'：'+condition.text)+'">'+escapeHtml(condition.label+'：'+condition.text)+' <span aria-hidden="true">×</span></button>').join('');
+    document.querySelector('[data-alarm-filter]').classList.toggle('is-active',!!conditions.length);
   }
   function renderOverview() {
     const overview = document.querySelector('[data-alarm-overview]');
@@ -89,10 +89,10 @@
     overview.setAttribute('aria-busy', 'false');
     const latest = alarms.reduce((time, alert) => alert.lastOccurredAt && alert.lastOccurredAt !== '未取得' && alert.lastOccurredAt > time ? alert.lastOccurredAt : time, '');
     document.querySelector('[data-alarm-latest]').textContent = '最近发现 ' + (latest || '未取得');
-    renderRegionOptions(); syncChartFilters();
+    syncChartFilters();
     if (focusedKey) {
       const replacement = Array.from(overview.querySelectorAll('[data-alarm-chart-filter]')).find(button => button.dataset.alarmChartFilter === focusedKey && button.dataset.alarmChartValue === focusedValue && !button.disabled);
-      (replacement || control(focusedKey)).focus({ preventScroll: true });
+      (replacement || document.querySelector('[data-alarm-filter]')).focus({ preventScroll: true });
     }
   }
   function syncSelection() {
@@ -120,14 +120,13 @@
   function renderRows() {
     const columnTable=document.querySelector('[data-alarm-table]');
     if(columnTable?.querySelector('thead')) columnTable.querySelector('thead').outerHTML=columnHeader();
-    columns.bind(columnTable,()=>{page=1;renderRows();});
+    columns.bind(columnTable,resetPageAndRender);
+    columns.bindToolbar(document.querySelector('[data-alarm-filter]'),columnTable,resetPageAndRender);
+    renderConditions();
     if (unavailable) { refresh(); return; }
-    const search = document.querySelector('[data-alarm-search]').value.trim().toLowerCase();
-    const severity = document.querySelector('[data-alarm-severity]').value;
-    const status = document.querySelector('[data-alarm-status]').value;
-    const category = document.querySelector('[data-alarm-category]').value;
-    const region = document.querySelector('[data-alarm-region]').value;
-    const visible = columns.apply(alarms.filter(alert => (!search || [alert.title, alert.siteLabel, alert.targetName, alert.id].some(value => value.toLowerCase().includes(search))) && (!region || alert.siteId === region) && (!severity || alert.severity === severity) && (!status || alert.status === status) && (!category || alert.categoryCode === category)));
+    const visible = columns.apply(alarms);
+    const visibleIds=new Set(visible.map(alert=>alert.id));
+    selected.forEach(id=>{if(!visibleIds.has(id))selected.delete(id);});
     const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
     page = Math.max(1, Math.min(page, totalPages));
     const start = (page - 1) * pageSize, rows = visible.slice(start, start + pageSize);
@@ -136,12 +135,12 @@
     syncSelection();
     syncChartFilters();
   }
-  function resetPageAndRender() { page = 1; renderRows(); document.querySelector('[data-alarm-scroll]').scrollTop = 0; }
-  function refresh() {
+  function resetPageAndRender() { selected.clear(); page = 1; renderRows(); document.querySelector('[data-alarm-scroll]').scrollTop = 0; }
+  function refresh(force = false) {
     try {
       const current = model.list();
       const signature = JSON.stringify(current.map(alert => [alert.id, ui.alarmCells(alert), alert.categoryCode, alert.siteId, alert.targetName, alert.occurrenceCount]));
-      if (signature === lastSignature) return;
+      if (force !== true && signature === lastSignature) return;
       alarms = current; unavailable = false;
       const available = new Set(alarms.map(alert => alert.id));
       selected.forEach(id => { if (!available.has(id)) selected.delete(id); });
@@ -171,8 +170,8 @@
       return;
     }
     // Locate the exact record, including records beyond the first page.
-    filterKeys.forEach(key => { control(key).value = ''; });
-    const index = alarms.findIndex(item => item.id === id);
+    columns.close(false); columns.reset(); selected.clear();
+    const index = columns.apply(alarms).findIndex(item => item.id === id);
     page = Math.max(1, Math.floor(index / pageSize) + 1);
     renderRows();
     const row = Array.from(document.querySelectorAll('[data-alarm-rows] [data-alarm-id]')).find(item => item.dataset.alarmId === id);
@@ -186,10 +185,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     const table = document.querySelector('[data-alarm-table]');
     table.innerHTML = ui.colgroupMarkup() + columnHeader() + '<tbody id="alarm-results" data-alarm-rows></tbody>';
-    document.querySelector('[data-alarm-category]').innerHTML = ui.categoryOptions('');
     refresh();
-    filterKeys.forEach(key => control(key).addEventListener(key === 'search' ? 'input' : 'change', resetPageAndRender));
-    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { columns.reset(); filterKeys.forEach(key => { control(key).value = ''; }); selected.clear(); resetPageAndRender(); });
+    document.querySelector('[data-alarm-reset]').addEventListener('click', () => { columns.close(false); columns.reset(); resetPageAndRender(); });
+    document.querySelector('[data-alarm-refresh]').addEventListener('click',()=>{columns.close(false);refresh(true);});
+    document.querySelector('[data-alarm-conditions]').addEventListener('click',event=>{const button=event.target.closest('[data-alarm-clear-column]');if(button){columns.setFilter(Number(button.dataset.alarmClearColumn),null);resetPageAndRender();document.querySelector('[data-alarm-filter]').focus({preventScroll:true});}});
     table.addEventListener('change', event => {
       if (event.target.matches('[data-alarm-select-page]')) {
         document.querySelectorAll('[data-alarm-select]').forEach(checkbox => {
@@ -205,8 +204,9 @@
     document.querySelector('[data-alarm-overview]').addEventListener('click', event => {
       if (event.target.closest('[data-alarm-retry]')) { refresh(); return; }
       const button = event.target.closest('[data-alarm-chart-filter]'); if (!button || button.disabled) return;
-      const select = control(button.dataset.alarmChartFilter), value = button.dataset.alarmChartValue;
-      select.value = select.value === value ? '' : value;
+      const key=button.dataset.alarmChartFilter,index=chartColumns[key],value=chartValue(key,button.dataset.alarmChartValue),chosen=columns.getFilter(index);
+      columns.close(false);
+      columns.setFilter(index,Array.isArray(chosen)&&chosen.length===1&&chosen[0]===value?null:[value]);
       resetPageAndRender();
     });
     const pagination = document.querySelector('[data-alarm-pagination]');

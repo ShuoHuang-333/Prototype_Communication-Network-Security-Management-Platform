@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>权限管理 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../system-management.css?v=20261029-1">
+  <link rel="stylesheet" href="permission-management.css?v=20261029-permission-1">
+</head>
+<body data-page-id="system-management.permission-management">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="sm-page permission-page" aria-label="权限管理">
+      <h1 class="visually-hidden">权限管理</h1>
+      <div class="permission-tabs" role="tablist" aria-label="权限管理视图">
+        <button type="button" id="permission-tab-role" role="tab" aria-selected="true" aria-controls="permission-panel" tabindex="0" data-permission-tab="role">角色权限</button>
+        <button type="button" id="permission-tab-user" role="tab" aria-selected="false" aria-controls="permission-panel" tabindex="-1" data-permission-tab="user">用户接口权限</button>
+        <button type="button" id="permission-tab-application" role="tab" aria-selected="false" aria-controls="permission-panel" tabindex="-1" data-permission-tab="application">应用接口权限</button>
+      </div>
+      <div class="permission-context"><p>当前账户角色：<strong data-permission-operator>局部系统管理A</strong></p><span class="permission-readonly" data-permission-readonly>只读</span></div>
+      <section class="permission-panel" id="permission-panel" role="tabpanel" aria-labelledby="permission-tab-role" data-permission-panel></section>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
+  <script defer src="../system-management-ui.js?v=20261029-1"></script>
+  <script defer src="../../../shared/system-management-users.js?v=20261029-users-1"></script>
+  <script defer src="permission-management-data.js?v=20261029-permission-1"></script>
+  <script defer src="permission-management.js?v=20261029-permission-1"></script>
+</body>
+</html>

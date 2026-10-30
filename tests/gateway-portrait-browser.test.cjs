@@ -29,7 +29,7 @@ const ok = (value, label) => { assert.ok(value, label); checks++; };
       }
       const modal = page.locator('[data-asset-portrait-modal]'), content = modal.locator('[data-asset-portrait-content]');
       await open(ids.gateway[0]);
-      eq(await modal.locator('[data-asset-portrait-tabs] button').allTextContents(), ['概览', '资产模型', '安全告警', '脆弱性分析', '物理连接', '性能分析'], width + ': six specialized tabs');
+      eq(await modal.locator('[data-asset-portrait-tabs] button').allTextContents(), ['概览', '资产模型', '安全告警', '基线核查', '物理连接', '性能分析'], width + ': six specialized tabs');
       ok(!/CPU|内存运行|磁盘运行|资产行为/.test(await modal.locator('[data-asset-portrait-sidebar]').innerText()), width + ': host resource and behavior panels removed');
       eq(await content.locator('.pgo-alert-total strong').innerText(), '6', width + ': default scoped week has six source alarms');
       eq(await content.locator('.pgo-alert-table th').count(), 7, width + ': overview preview has seven columns');
@@ -175,7 +175,7 @@ const ok = (value, label) => { assert.ok(value, label); checks++; };
       eq(await content.locator('.pgd-assessment-table tbody tr').count(),2,width + ': assessment filters apply to the selected dimension');
       await content.locator('[data-pgd-assessment-filter="4"]').click();
       for (const checkbox of await assessmentForm.locator('[name="choices"]').all()) await checkbox.uncheck();
-      await assessmentForm.locator('[name="choices"][value="待核验"]').check();
+      await assessmentForm.locator('[name="choices"][value="合格"]').check();
       await assessmentForm.locator('button[type="submit"]').click();
       eq(await content.locator('.pgd-assessment-table tbody tr').count(),1,width + ': assessment filters combine across columns');
       await content.locator('[data-pgd-assessment-filter="1"]').click();
@@ -213,7 +213,7 @@ const ok = (value, label) => { assert.ok(value, label); checks++; };
       }
       await modal.locator('[data-asset-portrait-close="button"]').click();
       await open(ids.gateway[1]);
-      eq(await modal.locator('[data-asset-portrait-tabs] button').allTextContents(), ['概览', '资产模型', '安全告警', '脆弱性分析', '物理连接', '性能分析'], width + ': OTN element also uses specialized tabs');
+      eq(await modal.locator('[data-asset-portrait-tabs] button').allTextContents(), ['概览', '资产模型', '安全告警', '基线核查', '物理连接', '性能分析'], width + ': OTN element also uses specialized tabs');
       await modal.locator('[data-asset-portrait-close="button"]').click();
       await open(ids.host);
       ok(await modal.locator('[data-asset-portrait-tab="behavior"]').isVisible(), width + ': hosts retain asset behavior');

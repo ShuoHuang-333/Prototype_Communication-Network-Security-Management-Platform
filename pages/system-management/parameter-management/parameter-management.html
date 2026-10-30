@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>参数管理 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261029-3">
+  <link rel="stylesheet" href="../system-management.css?v=20261029-1">
+  <link rel="stylesheet" href="parameter-management.css?v=20261029-1">
+</head>
+<body data-page-id="system-management.parameter-management">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="sm-page parameter-page" aria-label="参数管理">
+      <nav class="parameter-sidebar" aria-label="参数管理功能目录">
+        <button class="parameter-menu-item is-active" type="button" aria-current="page" data-parameter-current><span>参数管理</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>USB接入白名单</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>告警缺陷设置</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>同步规则设置</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>告警流向规则设置</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>运维配置</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>告警配置</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>全部核查项</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>平台提醒设置</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>左侧树设置</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>设备策略管理</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>风险隐患管理</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>处置方案</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>应急预案</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>自定义页面</button>
+        <button class="parameter-menu-item" type="button" data-parameter-unavailable>业务申请单</button>
+      </nav>
+      <section class="sm-workspace parameter-workspace" aria-label="网关机组参数列表">
+        <div class="sm-toolbar">
+          <div class="sm-toolbar-group"><button type="button" class="button-primary" data-parameter-add>新增</button></div>
+          <div class="sm-toolbar-group">
+            <button type="button" class="button-secondary" data-parameter-refresh><span data-parameter-icon="refresh" aria-hidden="true"></span>刷新</button>
+            <button type="button" class="button-secondary" data-parameter-reset><span data-parameter-icon="reset" aria-hidden="true"></span>重置</button>
+            <button type="button" class="button-secondary" data-parameter-filter aria-expanded="false" aria-controls="parameter-filter-menu"><span data-parameter-icon="filter" aria-hidden="true"></span>筛选</button>
+          </div>
+        </div>
+        <div class="sm-table-scroll" data-parameter-scroll>
+          <table class="sm-table parameter-table" data-parameter-table aria-label="网关机组参数" tabindex="-1"><tbody></tbody></table>
+        </div>
+        <nav class="sm-pagination content-pagination" data-parameter-pagination aria-label="参数列表分页"></nav>
+      </section>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
+  <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
+  <script defer src="../../../shared/table-column-controls.js?v=20261029-3"></script>
+  <script defer src="../system-management-ui.js?v=20261029-1"></script>
+  <script defer src="parameter-management.js?v=20261029-1"></script>
+</body>
+</html>

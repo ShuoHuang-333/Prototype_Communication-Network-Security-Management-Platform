@@ -97,18 +97,24 @@ const alarm = await setup(files.alarm, { 'communication-security-alarm-actions-v
 try {
   const { win, $, $$, click, change, esc, errors } = alarm;
   equal(win.PlatformProvinceAlarms.get(chosenId).status, '处置完成', 'a new page instance preserves workflow state by global alarm ID');
+  function chooseCategory(code) {
+    click('[data-alarm-table] [data-tcc-filter="5"]');
+    const form=$('form.table-header-filter-panel');
+    form.querySelectorAll('[name="choices"]').forEach(input=>{input.checked=input.value===win.PlatformProvinceAlarms.categoryLabel(code);});
+    form.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
+  }
   const counts = [];
   for (const category of win.PlatformProvinceAlarms.categories) {
-    change('[data-alarm-category]', category.code);
+    chooseCategory(category.code);
     check($$('[data-alarm-rows] tr').every(row => win.PlatformProvinceAlarms.get(row.dataset.alarmId).categoryCode === category.code), category.label + ' filter preserves business ownership');
     counts.push(win.PlatformProvinceAlarms.list({ categoryCode: category.code }).length);
   }
   equal(counts.reduce((sum, value) => sum + value, 0), win.PlatformProvinceAlarms.list().length, 'category totals sum once across the platform');
-  change('[data-alarm-category]', 'architecture');
+  chooseCategory('architecture');
   const row = $('[data-alarm-rows] tr'); check(row.textContent.includes('域') || row.textContent.includes('边界'), 'central architecture rows identify their non-asset target');
   click(row.querySelector('[data-alarm-open]'));
   check($('[data-alarm-detail]').textContent.includes('规则编号') && $('[data-alarm-detail]').textContent.includes('对象类型'), 'central details disclose rule and target scope');
-  esc(); equal($('[data-alarm-category]').value, 'architecture', 'detail close retains the category filter');
+  esc(); check($('[data-alarm-conditions]').textContent.includes(win.PlatformProvinceAlarms.categoryLabel('architecture')), 'detail close retains the category filter');
   const backboneRecord = { id: 'check-1', assetId: 'backbone-router-core-a', CIID: 'H94-01', CHECKITEMNAME: '敏感服务运行情况', JUDGE: '经确认的适用判定条件', PARSE: '配置不符合核查要求', IP: '10.250.40.10', applicable: true, applicability: '已核验适用于当前路由器', ISCHECK: 2, CTIME: '2026-10-13 12:00:00' };
   const savedBackbone = { version: 1, baselines: [{ ...backboneRecord, id: 'not-applicable', assetId: 'backbone-router-core-b', applicable: false }, { ...backboneRecord, id: 'manual-review', assetId: 'backbone-router-fuzhou-pe-a', ISCHECK: 3 }, backboneRecord] };
   win.localStorage.setItem('network-backbone-topology-business-v1', JSON.stringify(savedBackbone));

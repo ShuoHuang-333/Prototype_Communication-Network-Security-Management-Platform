@@ -8,6 +8,19 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let checks = 0;
 const eq = (actual, expected, label) => { assert.deepEqual(actual, expected, label); checks++; };
 const ok = (actual, label) => { assert.ok(actual, label); checks++; };
+// Every entry page must request the same versioned menu configuration, so a
+// cached pre-feature configuration cannot keep new entries unavailable.
+{
+  const files = ['index.html', ...fs.readdirSync(path.join(root, 'pages'), { recursive: true }).filter(file => file.endsWith('.html')).map(file => path.join('pages', file))];
+  let expectedConfig;
+  for (const file of files) {
+    const html = fs.readFileSync(path.join(root, file), 'utf8');
+    const src = /<script\b[^>]*src="[^"]*shared\/(navigation\.config\.js[^"\s]*)"/.exec(html)?.[1];
+    ok(src && /^navigation\.config\.js\?v=[A-Za-z0-9-]+$/.test(src), file + ' requests versioned navigation configuration');
+    expectedConfig ||= src;
+    eq(src, expectedConfig, file + ' uses the shared menu configuration version');
+  }
+}
 const scripts = ['shared/navigation.config.js', 'shared/navigation-shell.js'];
 const pageId = 'security-overview.network-architecture';
 const key = 'platform-open-functions-v1:/';

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用户管理 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261029-3">
+  <link rel="stylesheet" href="../system-management.css?v=20261029-1">
+  <link rel="stylesheet" href="user-management.css?v=20261029-1">
+</head>
+<body data-page-id="system-management.user-management">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="page-content sm-page um-page" aria-label="用户管理">
+      <h1 class="visually-hidden">用户管理</h1>
+      <section class="sm-workspace um-workspace" aria-label="用户列表">
+        <div class="sm-toolbar">
+          <div class="sm-toolbar-group">
+            <button type="button" class="button-primary" data-user-create>新建</button>
+            <button type="button" class="button-secondary um-delete" data-user-batch="delete" disabled>删除</button>
+            <button type="button" class="button-secondary" data-user-batch="enable" disabled>启用</button>
+            <button type="button" class="button-secondary" data-user-batch="disable" disabled>停用</button>
+            <span class="um-selection" data-user-selection aria-live="polite"></span>
+          </div>
+          <div class="sm-toolbar-group">
+            <button type="button" class="button-secondary" data-user-refresh>刷新</button>
+            <button type="button" class="button-secondary" data-user-reset>重置</button>
+            <button type="button" class="button-secondary" data-user-filter aria-expanded="false">筛选</button>
+          </div>
+        </div>
+        <div class="sm-table-scroll" data-user-scroll>
+          <table class="sm-table um-table" data-user-table aria-label="用户列表">
+            <colgroup><col class="um-col-select"><col class="um-col-number"><col class="um-col-account"><col class="um-col-name"><col class="um-col-department"><col class="um-col-phone"><col class="um-col-role"><col class="um-col-whitelist"><col class="um-col-login-ip"><col class="um-col-certificate"><col class="um-col-status"><col class="um-col-time"><col class="um-col-time"><col class="um-col-actions"></colgroup>
+            <tbody></tbody>
+          </table>
+        </div>
+        <nav class="sm-pagination content-pagination" data-user-pagination aria-label="用户列表分页"></nav>
+      </section>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
+  <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
+  <script defer src="../../../shared/table-column-controls.js?v=20261029-3"></script>
+  <script defer src="../system-management-ui.js?v=20261029-1"></script>
+  <script defer src="../../../shared/system-management-users.js?v=20261029-users-1"></script>
+  <script defer src="user-management.js?v=20261029-users-1"></script>
+</body>
+</html>

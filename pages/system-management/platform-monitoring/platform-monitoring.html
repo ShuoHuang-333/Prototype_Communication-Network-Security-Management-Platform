@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>平台监控 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261029-3">
+  <link rel="stylesheet" href="../system-management.css?v=20261029-1">
+  <link rel="stylesheet" href="platform-monitoring.css?v=20261029-1">
+</head>
+<body data-page-id="system-management.platform-monitoring">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="platform-monitor-page" aria-label="平台监控">
+      <div class="pm-tabs-line">
+        <div class="pm-tabs" role="tablist" aria-label="平台监控视图">
+          <button type="button" role="tab" id="monitor-tab-global" aria-controls="monitor-panel-global" aria-selected="true" tabindex="0" data-monitor-tab="global">全局监视</button>
+          <button type="button" role="tab" id="monitor-tab-application" aria-controls="monitor-panel-application" aria-selected="false" tabindex="-1" data-monitor-tab="application">应用监视</button>
+          <button type="button" role="tab" id="monitor-tab-process" aria-controls="monitor-panel-process" aria-selected="false" tabindex="-1" data-monitor-tab="process">进程监视</button>
+          <button type="button" role="tab" id="monitor-tab-service" aria-controls="monitor-panel-service" aria-selected="false" tabindex="-1" data-monitor-tab="service">服务监视</button>
+          <button type="button" role="tab" id="monitor-tab-components" aria-controls="monitor-panel-components" aria-selected="false" tabindex="-1" data-monitor-tab="components">基础组件监视</button>
+        </div>
+        <button type="button" class="pm-help" data-monitor-help aria-label="平台监控帮助" title="帮助">?</button>
+      </div>
+      <section class="pm-view pm-global" role="tabpanel" id="monitor-panel-global" aria-labelledby="monitor-tab-global" data-monitor-panel="global"></section>
+      <section class="pm-view pm-list" role="tabpanel" id="monitor-panel-application" aria-labelledby="monitor-tab-application" data-monitor-panel="application" hidden></section>
+      <section class="pm-view pm-list" role="tabpanel" id="monitor-panel-process" aria-labelledby="monitor-tab-process" data-monitor-panel="process" hidden></section>
+      <section class="pm-view pm-list" role="tabpanel" id="monitor-panel-service" aria-labelledby="monitor-tab-service" data-monitor-panel="service" hidden></section>
+      <section class="pm-view pm-components" role="tabpanel" id="monitor-panel-components" aria-labelledby="monitor-tab-components" data-monitor-panel="components" hidden></section>
+    </main>
+  </div></div></div>
+  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
+  <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
+  <script defer src="../../../shared/table-column-controls.js?v=20261029-3"></script>
+  <script defer src="../system-management-ui.js?v=20261029-1"></script>
+  <script defer src="platform-monitoring-data.js?v=20261029-1"></script>
+  <script defer src="platform-monitoring.js?v=20261029-1"></script>
+</body>
+</html>
