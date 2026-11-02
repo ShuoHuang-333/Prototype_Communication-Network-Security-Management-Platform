@@ -480,3 +480,9 @@
 .baseline-monitor-page .baseline-vulnerability-dialog { width: 980px; max-height: 820px; }
 .baseline-vuln-library__updated, .baseline-vuln-library__status { margin-left: 12px; color: var(--color-text-secondary); }
 .baseline-vuln-library__status { color: var(--color-success); }
+
+/* 保存周期前的确认 */
+.baseline-monitor-page .baseline-schedule-confirm { width: 520px; }
+.baseline-schedule-confirm .content-dialog__body p { margin: 0 0 12px; }
+.baseline-schedule-confirm .content-dialog__body p:last-child { margin-bottom: 0; }
+.baseline-schedule-confirm__actions { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--color-divider); }

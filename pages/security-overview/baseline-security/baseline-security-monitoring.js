@@ -355,6 +355,8 @@
     });
   }
 
+  let pendingSchedule = null;
+
   function saveSchedule(event) {
     event.preventDefault();
     const status = document.querySelector("[data-schedule-status]");
@@ -371,8 +373,26 @@
       }
       next[kind] = { frequency: frequency, customDays: frequency === "custom" ? customDays : Number(frequency) };
     }
-    governance.schedules = next;
-    const saved = governanceStore.write(governance);
+    status.textContent = "";
+    pendingSchedule = next;
+    document.querySelector("[data-schedule-confirm-baseline]").textContent = "基线核查：每 " + next.baseline.customDays + " 天";
+    document.querySelector("[data-schedule-confirm-vulnerability]").textContent = "漏洞扫描：每 " + next.vulnerability.customDays + " 天";
+    const dialog = document.querySelector("[data-schedule-confirm]");
+    layers.open(dialog, { trigger: document.querySelector('[data-schedule-form] button[type="submit"]'), focus: dialog.querySelector('[data-schedule-confirm-save]'), onClose: closeScheduleConfirmation });
+  }
+
+  function closeScheduleConfirmation() {
+    pendingSchedule = null;
+    layers.close(document.querySelector("[data-schedule-confirm]"));
+  }
+
+  function confirmSchedule() {
+    if (!pendingSchedule) return;
+    const updated = Object.assign({}, governance, { schedules: pendingSchedule });
+    const saved = governanceStore.write(updated);
+    if (saved) governance = updated;
+    closeScheduleConfirmation();
+    const status = document.querySelector("[data-schedule-status]");
     status.textContent = saved ? "周期设置已保存" : "周期设置保存失败，请重试";
     status.classList.toggle("is-error", !saved);
   }
@@ -539,6 +559,8 @@
     renderVulnerabilityLibrary();
     showView("baseline");
     document.querySelector("[data-schedule-form]").addEventListener("submit", saveSchedule);
+    document.querySelectorAll("[data-schedule-cancel]").forEach(node => node.addEventListener("click", closeScheduleConfirmation));
+    document.querySelector("[data-schedule-confirm-save]").addEventListener("click", confirmSchedule);
     document.querySelectorAll("[data-schedule-select]").forEach(select => select.addEventListener("change", function () { syncScheduleControl(select.dataset.scheduleSelect); }));
     document.querySelectorAll("[data-baseline-view]").forEach(button => button.addEventListener("click", function () { closeVulnerabilityDetail(); showView(button.dataset.baselineView); }));
     document.querySelector(".baseline-view-tabs").addEventListener("keydown", function (event) {

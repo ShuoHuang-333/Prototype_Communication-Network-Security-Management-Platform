@@ -5397,3 +5397,6 @@
 .page-network-architecture .compliance-summary.is-clear .compliance-summary__icon { background: var(--color-success); }
 .page-network-architecture .compliance-empty { display: grid; place-items: center; min-height: 180px; color: var(--color-text-secondary); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .page-network-architecture .management-backbone__label, .page-network-architecture .management-backbone__chevron { transition: none; } .page-network-architecture .overview-issues-drawer .compliance-panel { animation: none; } }
+.page-network-architecture .asset-portrait-assessment-actions section > strong { font-size:13px; line-height:20px; }
+.page-network-architecture .asset-portrait-assessment-actions section > button { justify-self:start; color:var(--color-on-primary); background:var(--color-primary); border-color:var(--color-primary); font-size:12px; }
+.page-network-architecture .asset-portrait-assessment-actions section > small { font-size:11px; }

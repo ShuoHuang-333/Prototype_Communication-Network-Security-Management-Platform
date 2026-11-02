@@ -123,6 +123,30 @@ const ok=(value,label)=>{assert.ok(value,label);checks++;};
     await content.locator('[data-pgd-assessment-filter="4"]').click();
     eq(await content.locator('[data-pgd-assessment-form] [name="choices"]').evaluateAll(nodes=>nodes.map(node=>node.value)),['合格','不合格'],width+': binary result filter for '+asset.type);
     await content.locator('[data-pgd-assessment-close]').click();
+    if(asset.type==='网管终端') {
+     eq(await content.locator('[data-asset-baseline-time]').innerText(),'核查时间：—',width+': no completed baseline time');
+     await content.locator('[data-pgd-assessment-tab="vulnerability"]').click();
+     eq(await content.locator('.pgd-assessment-table th').allTextContents(),['序号','漏洞编号','漏洞名称','漏洞简短描述','漏洞详细描述','危险级别','修复建议'],width+': vulnerability columns');
+     eq(await content.locator('[data-pgd-size]').inputValue(),'20',width+': vulnerability pagination');
+     ok((await content.locator('.pgd-assessment-table tbody').innerText()).includes('暂无漏洞扫描结果'),width+': empty before scan');
+     await content.locator('[data-portrait-vulnerability-scan]').click();
+     ok((await modal.locator('[data-asset-baseline-confirm-message]').innerText()).includes('漏洞扫描'),width+': scoped scan confirmation');
+     await modal.locator('[data-asset-baseline-submit]').click();
+     await page.waitForFunction(id=>{const task=SecurityScanTasks.latest({type:'vulnerability',scope:'asset',siteId:'ningde',assetId:id},true);return !!task && document.querySelector('[data-asset-scan-time]')?.textContent.includes('2026');},asset.id,{timeout:7000});
+     eq(await content.locator('[data-pgd-assessment-tab="vulnerability"]').getAttribute('aria-pressed'),'true',width+': selected result remains after completion');
+     eq(await content.locator('.pgd-assessment-table th').count(),7,width+': columns remain after completion');
+     const expectedScan=await page.evaluate(id=>{const asset=PlatformSiteInventory.getSiteAssets(PlatformSiteInventory.sites.find(s=>s.id==='ningde')).find(a=>a.id===id);const task=SecurityScanTasks.latest({type:'vulnerability',scope:'asset',siteId:'ningde',assetId:id},true);return PlatformBaselineChecks.scanAsset(asset,task.id).findings.map(f=>f.id);},asset.id);
+     const scanIds=await content.locator('.pgd-assessment-table tbody tr').evaluateAll(rows=>rows.filter(row=>row.cells.length===7).map(row=>row.cells[1].textContent));
+     eq(scanIds,expectedScan,width+': scan results come from current asset');
+     await content.locator('[data-pgd-assessment-filter="4"]').click();
+     eq(await content.locator('[data-pgd-assessment-form] [name="choices"]').evaluateAll(nodes=>nodes.map(node=>node.value)),['低','中','高','未取得'],width+': level filter');
+     await content.locator('[data-pgd-assessment-close]').click();
+     await content.locator('[data-pgd-assessment-filter="0"]').click();
+     await content.locator('[data-pgd-assessment-form] [name="keyword"]').fill('not-found');
+     await content.locator('[data-pgd-assessment-form]').evaluate(form=>form.requestSubmit());
+     eq(await content.locator('.pgd-assessment-table tbody td[colspan]').getAttribute('colspan'),'7',width+': searched empty retains columns');
+     await content.locator('[data-pgd-assessment-tab="baseline"]').click();
+    }
     if(width===1920 && asset.type==='网关网元')await page.screenshot({path:path.join(__dirname,'../outputs/资产画像基线核查结果校正.png')});
     if(asset.type!=='网关网元'){
      await modal.locator('[data-asset-portrait-tab="alerts"]').click();

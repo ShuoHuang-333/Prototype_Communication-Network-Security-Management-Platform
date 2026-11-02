@@ -301,3 +301,6 @@
 .pgd-pm-table { min-width:2050px; }
 .pgd-table th .table-header-button { width:24px; height:26px; padding:3px; }
 .pgd-table th .table-header-actions { gap:2px; }
+.pgd-assessment-tabs { display:flex; gap:8px; padding:8px 12px; border-bottom:1px solid var(--color-divider); }
+.pgd-assessment-tabs button { padding:6px 12px; border:1px solid var(--color-border); border-radius:4px; background:var(--color-surface); color:var(--color-text-secondary); cursor:pointer; }
+.pgd-assessment-tabs button[aria-pressed="true"] { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }

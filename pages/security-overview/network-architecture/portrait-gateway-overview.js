@@ -35,9 +35,10 @@
     const assessment = options.assessmentMarkup || options.routerAssessment;
     if (typeof assessment === 'string' && assessment) return '<div class="pao-assessment-override">' + assessment + '</div>';
     const rows = options.assessmentColumns.apply((options.rows || []).slice().sort((a,b)=>Number(a[4]==='合格')-Number(b[4]==='合格'))).map((row, index) => ({ row, index })).slice(0, 3);
-    const summary = '<div class="pao-vulnerability-top"><div class="pao-radar">' + (options.vulnerabilityRadar || '') + '<div class="pao-radar-score"><strong>' + esc(options.score ?? '未取得') + '</strong><span>综合评分</span></div></div><div class="pao-dimensions">' + (options.dimensions || []).slice(0, 6).map((d, i) => dimension(d, i, id)).join('') + '</div></div>';
-    const table = '<div class="pao-assessment-scroll"><table class="pao-assessment-table"><colgroup><col style="width:24%"><col style="width:30%"><col style="width:46%"></colgroup>' + options.assessmentColumns.header() + '<tbody>' + (rows.map(({ row }) => '<tr class="' + (row[4] === '合格' ? 'is-pass' : 'is-review') + '">' + [row[0], row[1], row[3]].map(value => '<td><span class="pao-assessment-text" tabindex="0" title="' + esc(value || '未取得') + '">' + esc(value || '未取得') + '</span></td>').join('') + '</tr>').join('') || '<tr><td colspan="3" class="pao-assessment-empty">暂无评估记录</td></tr>') + '</tbody></table></div>';
-    return panel('脆弱性评估', summary + table, 'pao-vulnerability');
+    const baseline = options.baseline || { items: [], passed: 0, failed: 0, rate: null };
+    const summary = '<div class="pao-baseline-summary"><div><strong>' + (baseline.rate == null ? '—' : esc(baseline.rate.toFixed(1)) + '%') + '</strong><span>基线项合规率</span></div><div><strong>' + baseline.items.length + '</strong><span>适用项</span></div><div><strong>' + baseline.passed + '</strong><span>合格项</span></div><div><strong>' + baseline.failed + '</strong><span>不合规项</span></div></div>';
+    const table = '<div class="pao-assessment-scroll"><table class="pao-assessment-table"><colgroup><col style="width:24%"><col style="width:30%"><col style="width:46%"></colgroup>' + options.assessmentColumns.header() + '<tbody>' + (rows.map(({ row }) => '<tr class="' + (row[4] === '合格' ? 'is-pass' : 'is-review') + '">' + [row[0], row[1], row[3]].map(value => '<td><span class="pao-assessment-text" tabindex="0" title="' + esc(value || '未取得') + '">' + esc(value || '未取得') + '</span></td>').join('') + '</tr>').join('') || '<tr><td colspan="3" class="pao-assessment-empty">暂无基线核查记录</td></tr>') + '</tbody></table></div>';
+    return panel('基线核查', summary + table, 'pao-vulnerability');
   }
   function alarmRows(alerts) {
     return alerts.map(alert => {
@@ -87,7 +88,7 @@
     const alerts = (data.alarms || []).slice(), id = 'pgo-' + (++serial);
     const state = { data, alerts, anchor: alerts.map(alert => dateKey(alert.occurredAt)).filter(Boolean).sort().at(-1) || '', period: 'week', start: '', end: '', showCustom: false, performancePeriod: options.performancePeriod === '15m' ? '15m' : '24h' };
     state.columns=window.TableColumnControls.create(['告警级别','告警对象类型','告警设备名称','告警原因','告警类型','告警产生时间','告警描述'].map((label,index)=>({label,filterKind:index===5?'date':[0,1,3,4].includes(index)?'enum':'text',sortable:[0,5].includes(index),sortValue:row=>index===0?({'紧急告警':4,'主要告警':3,'次要告警':2,'提示告警':1}[row.sourceSeverity]??null):row.occurredAt,value:row=>[row.sourceSeverity,row.objectType,row.deviceName,row.reason||row.title,row.categoryLabel,row.occurredAt,row.description][index]})));
-    options.assessmentColumns=window.TableColumnControls.create(['评估项','风险项','安全风险分析'].map((label,index)=>({label,filterKind:index===0?'enum':'text',value:row=>row[[0,1,3][index]]})));state.options=options;
+    options.assessmentColumns=window.TableColumnControls.create(['核查维度','基线项','当前配置'].map((label,index)=>({label,filterKind:index===0?'enum':'text',value:row=>row[[0,1,3][index]]})));state.options=options;
     pending.set(id, state);
     return '<div class="pao-dashboard pgo-dashboard" data-pgo-view="' + id + '"><div class="pao-main">' + (options.spaceMarkup || panel('网络空间图', '', 'pao-space-empty')) + '<section class="asset-portrait-panel pao-panel pgo-alerts" data-pgo-alerts>' + alertsMarkup(state) + '</section></div><div class="pao-side">' + vulnerability(options, id) + '<section class="asset-portrait-panel pao-panel pgo-performance" data-pgo-performance>' + performanceMarkup(state) + '</section>' + physical(data) + '</div></div>';
   }

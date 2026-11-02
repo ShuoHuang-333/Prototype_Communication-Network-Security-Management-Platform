@@ -95,3 +95,8 @@
 .pao-date-panel input[type="date"] { width:100%; }
 .pao-date-panel [data-pao-date-error] { flex:1; font-size:12px; line-height:18px; }
 .pao-dashboard button:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+
+.pao-baseline-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:18px 12px; }
+.pao-baseline-summary > div { display:grid; gap:8px; text-align:center; padding:10px 4px; border:1px solid var(--color-divider); border-radius:4px; background:var(--color-surface-subtle); }
+.pao-baseline-summary strong { color:var(--color-primary); font-size:20px; }
+.pao-baseline-summary span { color:var(--color-text-secondary); font-size:12px; }

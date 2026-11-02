@@ -67,14 +67,14 @@ function expectedRange(alerts, start, end) {
     }
     async function checkComposition(label, router = false) {
       eq(await overview.locator('.asset-portrait-panel').count(), 5, label + ': overview contains exactly the five requested panels');
-      eq(await overview.locator('.asset-portrait-panel > header h3').allTextContents(), ['网络空间图', '安全告警', router ? '安全评估' : '脆弱性评估', '暴露面', '资产管控'], label + ': all five panel roles remain explicit');
+      eq(await overview.locator('.asset-portrait-panel > header h3').allTextContents(), ['网络空间图', '安全告警', router ? '安全评估' : '基线核查', '暴露面', '资产管控'], label + ': all five panel roles remain explicit');
       eq(await overview.locator('.pao-control-body').evaluate(node => node.innerHTML.trim()), '', label + ': asset-control body is truly empty');
       eq(await overview.locator('.pao-control-body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)', label + ': empty asset-control body remains white');
       ok(await overview.locator('.asset-portrait-panel').evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundColor === 'rgb(255, 255, 255)')), label + ': overview cards retain the platform white surface');
       ok(await overview.evaluate(node => node.scrollWidth <= node.clientWidth + 1), label + ': overview does not create a horizontal overflow outside its own cards');
       if (!router) {
-        eq(await overview.locator('.pao-dimension').count(), 6, label + ': six assessment dimensions are shown');
-        ok(await overview.locator('.pao-dimension svg text').evaluateAll(nodes => nodes.every(node => /分$/.test(node.textContent) && !/[项个]$/.test(node.textContent))), label + ': dimension numbers are explicitly scores rather than risk counts');
+        eq(await overview.locator('.pao-baseline-summary span').allTextContents(), ['基线项合规率', '适用项', '合格项', '不合规项'], label + ': baseline summary uses item counts');
+        eq(await overview.locator('.pao-assessment-table th').allTextContents(), ['核查维度', '基线项', '当前配置'], label + ': baseline item fields');
       }
       eq(await overview.locator('.pao-exposure-metric--protocols strong').innerText(), '未取得', label + ': missing application-protocol evidence is preserved');
     }
@@ -86,6 +86,8 @@ function expectedRange(alerts, start, end) {
     }
     for (const id of [targetIds.bastion, 'ningde-asset-terminal-01']) {
       await openAsset(id); await checkComposition(id); await checkSidebar(id);
+      const baselineExpected = await page.evaluate(assetId => { const site = PlatformSiteInventory.sites.find(item => item.id === 'ningde'); const asset = PlatformSiteInventory.getSiteAssets(site).find(item => item.id === assetId); const task = SecurityScanTasks.latest({type:'baseline',scope:'site',siteId:site.id}, true); const r = PlatformBaselineChecks.checkAsset(asset, task ? task.id : 0); return [r.rate == null ? '—' : r.rate.toFixed(1) + '%', String(r.items.length), String(r.passed), String(r.failed)]; }, id);
+      eq(await overview.locator('.pao-baseline-summary strong').allTextContents(), baselineExpected, id + ': summary matches this asset baseline results');
       let alerts = await sourceAlerts(id);
       const anchor = alerts.map(timeOf).filter(Boolean).sort().at(-1)?.slice(0, 10);
       ok(alerts.every(alert => alert.assetIds.includes(id)), id + ': source query has explicit asset association');
