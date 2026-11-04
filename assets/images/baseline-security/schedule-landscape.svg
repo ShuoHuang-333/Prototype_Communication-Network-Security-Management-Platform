@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 76" fill="none">
+  <defs>
+    <linearGradient id="hill" x1="0" y1="40" x2="1120" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#8cddd2" stop-opacity=".12"/><stop offset=".35" stop-color="#77d2c8" stop-opacity=".34"/><stop offset="1" stop-color="#a6dce0" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mist"><stop stop-color="#d6f4ed" stop-opacity="0"/><stop offset=".3" stop-color="#b8e9e2" stop-opacity=".5"/><stop offset="1" stop-color="#e3f4f6" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M0 60C108 68 157-8 254 5s102 63 180 42S521 19 594 32s93 46 164 29S850 8 941 20s120 51 179 40v16H0Z" fill="url(#mist)"/>
+  <path d="M0 70c72-5 107-2 172-24s83-11 143 10 92-9 151-18 95 18 152 24 97-23 157-17 72 26 141 22 136-25 204-17v26H0Z" fill="url(#hill)"/>
+  <path d="M132 76c74-18 101-38 149-28s78 24 137 28H132Z" fill="#92d8ce" fill-opacity=".22"/>
+  <g stroke="#73bfb5" stroke-width="1.5" stroke-linejoin="round" opacity=".55">
+    <path d="m351 76 15-65h10l15 65m-31-40h22m-19-12h16m-20 28h26m-28 13h32M355 76l29-24-21-16 16-12-13-13m25 65-29-24 21-16-17-12 10-13M362 12l-8 8h34l-8-8M362 27l-15 9h48l-15-9M366 11V5h10v6"/>
+    <path d="m347 36-2 5m50-5 2 5m-43-21-2 4m36-4 2 4M346 37c-35 15-59 16-93 4m143-4c19 13 33 16 48 13M352 21c-37 8-59 10-89 1m127-1c23 17 39 18 58 17" stroke-width="1"/>
+    <path d="m419 76 9-39h6l9 39m-19-24h14m-12-8h10m-14 18h18m-20 14 18-24-12-8 8-7m9 39-19-24 12-8-8-7m-4 2-7 6h28l-7-6" stroke-width="1.1"/>
+  </g>
+</svg>

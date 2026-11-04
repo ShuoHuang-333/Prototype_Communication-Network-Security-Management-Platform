@@ -32,6 +32,28 @@
   let nodeSortDescending = false;
   const baselineFieldLabels = { site: "所属节点", type: "设备类型", state: "核查结果", search: "设备名称" };
   const detailColumns = window.TableColumnControls.create(core.getDetailColumnDefinitions());
+  const vulnerabilityCve = item => item.cve || (/^CVE-\d{4}-\d+$/i.test(item.id || "") ? item.id : "");
+  const vulnerabilityLevel = item => item.level || item.severity || "--";
+  // Front-end catalog records, independently constructed for this interface.
+  const vulnerabilityCatalogDetails = {
+    "VUL-HOST-1": { cve: "CVE-2025-900001", level: "高危", cvss: 8.1, software: "服务器操作系统", description: "系统组件存在安全更新缺失，可能使设备暴露于已知攻击风险。", publishedAt: "2025-03-12 09:00:00", updatedAt: "2025-04-02 10:30:00" },
+    "VUL-HOST-2": { cve: "CVE-2025-900002", level: "中危", cvss: 6.5, software: "远程管理组件", description: "远程管理组件版本存在安全风险，可能影响管理接口的访问控制。", publishedAt: "2025-04-18 10:00:00", updatedAt: "2025-05-06 14:20:00" },
+    "VUL-NET-1": { cve: "CVE-2025-900003", level: "中危", cvss: 5.8, software: "设备管理服务", description: "设备管理服务组件存在版本风险，可能影响管理面的安全性。", publishedAt: "2025-05-10 08:30:00", updatedAt: "2025-06-02 11:00:00" },
+    "VUL-NET-2": { cve: "CVE-2025-900004", level: "高危", cvss: 7.5, software: "网络设备固件", description: "设备固件缺少安全更新，可能受到针对管理服务的攻击。", publishedAt: "2025-06-15 09:20:00", updatedAt: "2025-07-01 16:10:00" },
+    "VUL-SEC-1": { cve: "CVE-2025-900005", level: "中危", cvss: 6.2, software: "安全设备管理组件", description: "安全设备管理组件存在版本风险，可能影响管理接口的安全性。", publishedAt: "2025-07-08 13:00:00", updatedAt: "2025-07-23 09:40:00" },
+    "VUL-SEC-2": { cve: "CVE-2025-900006", level: "低危", cvss: 3.7, software: "安全检测组件", description: "检测组件存在安全更新缺失，可能影响组件的稳定运行。", publishedAt: "2025-08-11 15:30:00", updatedAt: "2025-08-26 10:15:00" }
+  };
+  const vulnerabilityColumns = window.TableColumnControls.create([
+    { label: "CVE编号", value: item => vulnerabilityCve(item) || "--", filterKind: "text" },
+    { label: "漏洞名称", value: item => item.title || "--", filterKind: "text" },
+    { label: "级别", value: vulnerabilityLevel, filterKind: "enum" },
+    { label: "CVSS得分", key: "cvss", kind: "number", filterKind: false, sortable: true },
+    { label: "软件名称", value: item => item.software || "--", filterKind: "text" },
+    { label: "漏洞描述", value: item => item.description || "--", filterKind: "text" },
+    { label: "解决办法", value: item => item.suggestion || "--", filterKind: "text" },
+    { label: "漏洞公开时间", key: "publishedAt", filterKind: "date", sortable: true },
+    { label: "漏洞更新时间", key: "updatedAt", filterKind: "date", sortable: true }
+  ]);
 
   const familyLabels = {
     server: "网管服务器", terminal: "网管终端", firewall: "防火墙", encryption: "纵向加密装置",
@@ -95,19 +117,18 @@
     const donut = document.querySelector("[data-compliance-donut]");
     const compliantAngle = rate === null ? 0 : rate * 3.6;
     donut.style.background = checked > 0
-      ? "conic-gradient(var(--color-success) 0deg " + compliantAngle + "deg, var(--color-error) " + compliantAngle + "deg 360deg)"
+      ? "conic-gradient(from 0deg, var(--baseline-emerald, var(--color-success)) 0deg " + compliantAngle + "deg, var(--baseline-red, var(--color-error)) " + compliantAngle + "deg 360deg)"
       : "conic-gradient(var(--color-divider) 0deg 360deg)";
     donut.innerHTML = '<span><strong>' + rateLabel + '</strong><small>按项合规率</small></span>';
     donut.setAttribute("aria-label", "全省基线按项合规率 " + rateLabel);
     document.querySelector("[data-overview-checked]").textContent = records.length.toLocaleString("zh-CN") + " 台资产";
-    document.querySelector("[data-overview-item-total]").textContent = total.items.toLocaleString("zh-CN") + " 项";
     document.querySelector("[data-compliance-legend]").innerHTML = [
-      ["is-pass", "合格", total.passed], ["is-fail", "不合格", total.failed]
+      ["is-pass", "合规", total.passed], ["is-fail", "不合规", total.failed]
     ].map(function (item) { return '<div class="' + item[0] + '"><span><i class="baseline-legend-dot ' + item[0] + '"></i>' + item[1] + '</span><strong>' + item[2].toLocaleString("zh-CN") + ' <small>项</small></strong></div>'; }).join("");
 
     const assetCount = records.length;
     const distribution = [
-      ["is-pass", "全部合格", total.passAssets], ["is-fail", "存在不合规", total.failAssets]
+      ["is-pass", "合规", total.passAssets], ["is-fail", "不合规", total.failAssets]
     ];
     document.querySelector("[data-overview-asset-total]").textContent = assetCount.toLocaleString("zh-CN") + " 台资产";
     document.querySelector("[data-asset-stacked]").innerHTML = distribution.map(function (item) {
@@ -115,9 +136,9 @@
       return '<span class="baseline-asset-stacked__segment ' + item[0] + '" style="width:' + width + '%" title="' + item[1] + ' ' + item[2] + ' 台"></span>';
     }).join("");
     document.querySelector("[data-asset-legend]").innerHTML = distribution.map(function (item) {
-      const share = percent(item[2], assetCount);
-      return '<div class="' + item[0] + '"><span><i class="baseline-legend-dot ' + item[0] + '"></i>' + item[1] + '</span><strong>' + item[2].toLocaleString("zh-CN") + ' <small>台</small></strong><small class="baseline-asset-share">占资产总数 ' + (share === null ? '—' : share.toFixed(1) + '%') + '</small></div>';
+      return '<div class="' + item[0] + '"><span><i class="baseline-legend-dot ' + item[0] + '"></i>' + item[1] + '</span><strong>' + item[2].toLocaleString("zh-CN") + ' <small>台</small></strong></div>';
     }).join("");
+    document.querySelector("[data-asset-percentages]").innerHTML = distribution.map(function (item) { const share = percent(item[2], assetCount); return '<span>' + item[1] + ' ' + (share === null ? '—' : share.toFixed(1) + '%') + '</span>'; }).join("");
     document.querySelector("[data-asset-stacked]").setAttribute("aria-label", distribution.map(item => item[1] + " " + item[2] + " 台").join("，"));
     const notApplicable = document.querySelector("[data-asset-not-applicable]");
     notApplicable.hidden = total.notApplicableAssets === 0;
@@ -148,11 +169,17 @@
     if (!host) return;
     const assets = allAssets();
     const labels = {host:'主机', switch:'交换机', encryption:'纵向加密装置', firewall:'防火墙'};
+    const icons = {
+      host: '<rect x="3" y="3" width="18" height="6" rx="1.5"/><rect x="3" y="15" width="18" height="6" rx="1.5"/><path d="M7 6h.01M7 18h.01M11 6h6M11 18h6M7 9v6m10-6v6"/>',
+      switch: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h2m3 0h2m3 0h2M6 14h2m3 0h2m3 0h2M6 19v2m12-2v2"/>',
+      encryption: '<rect x="4" y="9" width="16" height="12" rx="1.5"/><path d="M8 9V6a4 4 0 0 1 8 0v3m-4 4v4m-2-2h4"/>',
+      firewall: '<path d="M2 3h12v6H2zM2 15h6v6H2zm0-6h6v6H2zm6 0h7m-7 6h5M8 3v6m10-1 5 2v5c0 3-3 5-5 6-2-1-5-3-5-6v-5l5-2Z"/><path d="m16 14 2 2 3-4"/>'
+    };
     host.innerHTML = '<span class="baseline-object-counts__label">核查对象</span>' + Object.entries(labels).map(([category,label]) => {
       const count = records.filter(record => core.supportFor(record.asset).category === category).length;
       const allSwitches = category === 'switch' ? assets.filter(asset => familyFor(asset) === 'switch').length : 0;
       const title = category === 'switch' ? '已适配 ' + count + ' / ' + allSwitches + ' 台；仅支持已适配的厂家、型号' : label + '，共 ' + count + ' 台';
-      return '<button type="button" class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"><span>' + label + '</span><strong>' + count + '</strong><span>台</span>' + (category === 'switch' ? '<small> / ' + allSwitches + ' 台已适配</small>' : '') + '</button>';
+      return '<button type="button" class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[category] + '</svg><span>' + label + '</span><strong>' + count + '</strong><span>台</span>' + (category === 'switch' ? '<small>已适配 / 共 ' + allSwitches + ' 台</small>' : '') + '</button>';
     }).join('') + '<span class="baseline-object-count__note">数据库服务器、路由器不支持核查</span>';
   }
 
@@ -172,7 +199,7 @@
       const share = percent(issue.assets.size, records.length) || 0;
       const explanation = '影响资产占比：' + issue.assets.size + ' ÷ 全省 ' + records.length + ' 台资产 = ' + share.toFixed(1) + '%';
       return '<li class="baseline-common-issues__item" data-common-issue-id="' + escapeHtml(issue.id) + '" style="--affected-share:' + share + '%" title="' + escapeHtml(explanation) + '" aria-label="' + escapeHtml(issue.name + '，' + explanation) + '"><span class="baseline-common-issues__rank">' + String(index + 1).padStart(2, "0") + '</span><div class="baseline-common-issues__label"><span>' + escapeHtml(issue.name) + '</span></div><strong>' + issue.assets.size + '<small> 台</small></strong><span class="baseline-common-issues__share">' + share.toFixed(1) + '%</span></li>';
-    }).join("") : '<li class="baseline-common-issues__empty">' + (records.some(record => record.items.length) ? '未发现不合格基线项' : '暂无适用基线项') + '</li>';
+    }).join("") : '<li class="baseline-common-issues__empty">' + (records.some(record => record.items.length) ? '未发现不合规基线项' : '暂无适用基线项') + '</li>';
   }
 
   function baselineOptions(field) {
@@ -411,27 +438,19 @@
     status.classList.toggle("is-error", !saved);
   }
 
-  function formatTime(value) {
-    return value || "尚未更新";
-  }
-
   function renderVulnerabilityLibrary() {
-    const query = document.querySelector("[data-vuln-library-search]").value.trim().toLowerCase();
-    const family = document.querySelector("[data-vuln-library-family]").value;
-    const library = governance.vulnerability;
-    document.querySelector("[data-vuln-library-version]").textContent = "版本 " + library.version;
-    document.querySelector("[data-vuln-library-updated]").textContent = "更新于 " + formatTime(library.updatedAt);
-    const familySelect = document.querySelector("[data-vuln-library-family]");
-    if (familySelect.options.length <= 1) {
-      familySelect.innerHTML += allFamilies().map(function (item) { return '<option value="' + escapeHtml(item) + '">' + escapeHtml(familyDisplay(item)) + '</option>'; }).join("");
-    }
-    const rows = library.items.filter(function (item) {
-      return (!query || (item.id + " " + item.title).toLowerCase().includes(query)) && (!family || (item.applicableFamilies || []).includes(family));
-    });
+    const items = governance.vulnerability.items.map(item => Object.assign({}, vulnerabilityCatalogDetails[item.id] || {}, item));
+    const summary = [["漏洞总数", items.length], ...["高危", "中危", "低危", "信息"].map(label => [label, items.filter(item => vulnerabilityLevel(item) === label).length]), ...(items.some(item => vulnerabilityLevel(item) === "--") ? [["--", items.filter(item => vulnerabilityLevel(item) === "--").length]] : [])];
+    document.querySelector("[data-vuln-library-summary]").innerHTML = summary.map(([label, count]) => '<span>' + escapeHtml(label) + ' <strong>' + count + '</strong></span>').join("");
+    const rows = vulnerabilityColumns.apply(items);
+    const table = document.querySelector("[data-vuln-library-table]");
+    table.querySelector("thead").outerHTML = vulnerabilityColumns.header();
+    vulnerabilityColumns.bind(table, renderVulnerabilityLibrary);
+    const display = value => escapeHtml(value == null || value === "" ? "--" : String(value));
     document.querySelector("[data-vuln-library-rows]").innerHTML = rows.length ? rows.map(function (item) {
-      return '<tr><td>' + escapeHtml(item.id) + '</td><td class="monitor-asset-name">' + escapeHtml(item.title) + '</td><td>' + escapeHtml(applicableTypes(item)) + '</td><td>' + escapeHtml(item.suggestion) + '</td></tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="4">当前筛选条件下没有漏洞规则。</td></tr>';
-    layers.paginate(document.querySelector("[data-vuln-library-table]"), { label: "漏洞库分页" }).update(true);
+      return '<tr><td>' + display(vulnerabilityCve(item)) + '</td><td class="monitor-asset-name">' + display(item.title) + '</td><td>' + display(vulnerabilityLevel(item)) + '</td><td>' + display(item.cvss) + '</td><td>' + display(item.software) + '</td><td>' + display(item.description) + '</td><td>' + display(item.suggestion) + '</td><td>' + display(item.publishedAt) + '</td><td>' + display(item.updatedAt) + '</td></tr>';
+    }).join("") : '<tr><td class="monitor-empty" colspan="9">当前筛选条件下没有漏洞记录。</td></tr>';
+    layers.paginate(table, { label: "漏洞库分页" }).update(true);
   }
 
   function ruleRows() {
@@ -508,18 +527,15 @@
     const coverage = percent(checked, total);
     const rateLabel = rate === null ? "—" : rate.toFixed(1) + "%";
     const angle = rate === null ? 0 : rate * 3.6;
-    const chart = checked ? "conic-gradient(var(--color-success) 0deg " + angle + "deg, var(--color-error) " + angle + "deg 360deg)" : "var(--color-divider)";
+    const chart = checked ? "conic-gradient(from 0deg, var(--baseline-emerald, var(--color-success)) 0deg " + angle + "deg, var(--color-error) " + angle + "deg 360deg)" : "var(--color-divider)";
     const counters = [["", "全部适用", total, "is-all"], ["pass", "合格", active.passed, "is-pass"], ["fail", "不合格", active.failed, "is-fail"]];
     const metrics = counters.map(function (item) {
       return '<button type="button" class="baseline-detail-metric ' + item[3] + '" data-baseline-detail-filter="' + item[0] + '" aria-pressed="false" aria-label="查看' + item[1] + '基线项，共 ' + item[2] + ' 项"' + (item[2] ? '' : ' disabled') + '><span class="baseline-detail-metric__label">' + item[1] + '</span><span class="baseline-detail-metric__value"><strong>' + item[2] + '</strong><small>项</small></span></button>';
     }).join("");
-    const versions = Array.from(new Set(active.items.map(item => item.version || "未记录"))).join("、") || "未记录";
-    const batch = active.checkTask && active.checkTask.id ? String(active.checkTask.id) : "未记录";
     const coverageLabel = coverage === null ? "暂无适用项" : coverage.toFixed(1) + "%";
     document.querySelector("[data-baseline-detail-state]").innerHTML = resultTag(active.state, total ? resultLabels[active.state] : "未配置适用项");
     document.querySelector("[data-baseline-summary]").innerHTML =
-      '<div class="baseline-result__main"><div class="baseline-result__compliance"><div class="baseline-result__donut" style="background:' + chart + '" role="img" aria-label="基线合规率 ' + rateLabel + '" title="合规率 = 合格项 ÷ 全部适用项"><span><strong>' + rateLabel + '</strong><small>合格 ÷ 全部适用</small></span></div></div><div class="baseline-result__overview"><div class="baseline-detail-metrics">' + metrics + '</div><div class="baseline-result__coverage"><div><span>已核查 <strong>' + checked + ' / ' + total + '</strong> 项</span><span>核查覆盖率 <strong>' + coverageLabel + '</strong></span></div><div class="baseline-result__coverage-track" role="img" aria-label="核查覆盖率 ' + coverageLabel + '"><span style="width:' + (coverage || 0) + '%"></span></div></div></div></div>' +
-      '<dl class="baseline-result__meta"><div><dt>最近核查时间</dt><dd>' + escapeHtml(checkCompletionTime(active.checkTask)) + '</dd></div><div><dt>任务批次</dt><dd class="baseline-result__batch" title="' + escapeHtml(batch) + '">' + escapeHtml(batch) + '</dd></div><div><dt>适用规则版本</dt><dd title="' + escapeHtml(versions) + '">' + escapeHtml(versions) + '</dd></div></dl>';
+      '<div class="baseline-result__main"><div class="baseline-result__compliance"><div class="baseline-result__donut" style="background:' + chart + '" role="img" aria-label="基线合规率 ' + rateLabel + '" title="合规率 = 合格项 ÷ 全部适用项"><span><strong>' + rateLabel + '</strong><small>合格 ÷ 全部适用</small></span></div></div><div class="baseline-result__overview"><div class="baseline-detail-metrics">' + metrics + '</div><div class="baseline-result__coverage"><div><span>已核查 <strong>' + checked + ' / ' + total + '</strong> 项</span><span>核查覆盖率 <strong>' + coverageLabel + '</strong></span></div><div class="baseline-result__coverage-track" role="img" aria-label="核查覆盖率 ' + coverageLabel + '"><span style="width:' + (coverage || 0) + '%"></span></div></div></div></div>';
   }
 
   function renderDetail() {
@@ -688,9 +704,7 @@
       if (replacement) replacement.focus({ preventScroll: true });
     });
 
-    document.querySelector("[data-vuln-library-search]").addEventListener("input", renderVulnerabilityLibrary);
-    document.querySelector("[data-vuln-library-family]").addEventListener("change", renderVulnerabilityLibrary);
-    document.querySelector("[data-vuln-library-reset]").addEventListener("click", function () { document.querySelector("[data-vuln-library-search]").value = ""; document.querySelector("[data-vuln-library-family]").value = ""; renderVulnerabilityLibrary(); });
+    document.querySelector("[data-vuln-library-reset]").addEventListener("click", function () { vulnerabilityColumns.reset(); renderVulnerabilityLibrary(); });
     document.querySelector("[data-vuln-library-update]").addEventListener("click", updateVulnerabilityLibrary);
   });
 }());

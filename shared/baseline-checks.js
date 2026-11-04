@@ -38,6 +38,30 @@
     networkRules[2], networkRules[3]
   ];
 
+  // 按规则提供可操作的核查说明；仅供前端展示，不是设备采集证据。
+  const ruleGuidance = {
+    C01: ['为每名管理员分配独立账号，停用共用账号并复核权限。', '查看管理账号清单及使用人映射，核对是否存在多人共用账号。'],
+    C02: ['将管理入口访问范围收敛至授权管理网段，移除宽泛放行规则。', '检查管理接口访问控制配置，逐项比对授权网段。'],
+    C03: ['启用操作日志记录与上送，配置审计服务器地址并检查连通性。', '检查日志策略及目标地址，核对操作记录是否留存并上送。'],
+    C04: ['配置受控时间同步源并启用同步，校准设备时间。', '检查时间同步配置及同步状态，核对时间源是否受控。'],
+    H01: ['按单位口令策略配置最小长度、字符组合和更换要求。', '查看系统口令策略，核对长度及复杂度要求是否启用。'],
+    H02: ['确认业务依赖后停用非必要服务并关闭对应端口。', '检查运行服务及监听端口清单，与业务授权清单比对。'],
+    H03: ['安装并启用适用的恶意代码防护组件，检查策略与更新状态。', '查看防护组件运行状态、策略及最近更新时间。'],
+    H04: ['启用登录失败事件审计并配置日志留存及上送。', '检查审计策略和登录失败日志，核对上送配置。'],
+    N01: ['启用加密管理协议，确认业务影响后关闭明文管理入口。', '检查管理协议配置及监听端口，确认明文入口是否关闭。'],
+    N02: ['使用设备支持的安全版本，限制访问源并更新认证配置。', '检查 SNMP 版本、认证方式和访问源限制。'],
+    N03: ['按管理业务需求收敛源地址、目的地址和服务端口。', '检查管理面访问规则，与授权管理范围逐项比对。'],
+    N04: ['配置定期备份与安全存储，验证备份文件可恢复。', '查看备份任务配置、执行记录及备份文件保存情况。'],
+    F01: ['梳理边界访问需求，收敛规则中的源、目的和服务范围。', '检查边界策略配置，与审批的业务访问需求比对。'],
+    F02: ['复核临时策略有效期，停用或清理已过期策略。', '查看临时策略及有效期，核对是否存在过期未清理项。'],
+    F03: ['为关键策略启用命中和拒绝日志，并配置日志留存。', '检查关键策略的日志选项及日志记录情况。'],
+    E01: ['核实设备身份并更新异常或即将失效的认证证书。', '查看证书有效期、主体信息和设备身份是否匹配。'],
+    E02: ['按授权对端和业务范围调整加密通道策略。', '检查加密通道的对端及业务配置，核对授权清单。'],
+    E03: ['关闭非必要管理接口，限制管理源地址。', '检查管理接口及访问控制配置，核对开放范围。'],
+    S01: ['按设备职责启用适用的检测或审计策略。', '检查检测及审计策略的启用状态和适用范围。'],
+    S02: ['检查更新源与更新任务，恢复规则或特征的受控更新。', '查看规则更新配置、执行状态及最近更新时间。']
+  };
+
   const hostFindings = [
     { id: "VUL-HOST-1", title: "操作系统安全更新缺失", suggestion: "核对设备版本和补丁计划，评估后安排更新。" },
     { id: "VUL-HOST-2", title: "远程管理组件版本风险", suggestion: "核对组件版本及厂商公告，确认适用的修复措施。" }  ];
@@ -135,7 +159,8 @@
       return rule.enabled !== false && Array.isArray(rule.applicableFamilies) && rule.applicableFamilies.includes(family);
     }).map(function (rule) {
       const fallback = getRuleCatalog().find(function (item) { return item.id === rule.id; });
-      return Object.assign({}, fallback || {}, rule);
+      const guidance = ruleGuidance[rule.id];
+      return Object.assign({}, fallback || {}, guidance ? { remediation: guidance[0], method: guidance[1] } : {}, rule);
     });
   }
 
@@ -173,8 +198,8 @@
   ]);
 
   // One field contract for monitoring and portrait check details. Missing source
-  // fields stay missing; a rule requirement is not an observed configuration,
-  // remediation command, or detection method.
+  // fields stay missing when no guidance is configured; descriptions do not
+  // represent collected device evidence.
   function detailText(item, fields) {
     for (const field of fields) {
       const value = item && item[field];

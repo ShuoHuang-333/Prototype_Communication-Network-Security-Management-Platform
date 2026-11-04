@@ -28,48 +28,37 @@ typography:
   fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif'
   page-title:
     fontSize: "24px"
-    lineHeight: "32px"
     fontWeight: 600
   section-title:
     fontSize: "16px"
-    lineHeight: "24px"
     fontWeight: 600
   body-md:
     fontSize: "14px"
-    lineHeight: "22px"
     fontWeight: 400
   body-md-medium:
     fontSize: "14px"
-    lineHeight: "22px"
     fontWeight: 500
   body-sm:
     fontSize: "12px"
-    lineHeight: "20px"
     fontWeight: 400
   number-lg:
     fontSize: "16px"
-    lineHeight: "24px"
     fontWeight: 600
   caption:
     fontSize: "12px"
-    lineHeight: "20px"
     fontWeight: 400
 rounded:
   sm: "4px"
   md: "6px"
   lg: "8px"
 spacing:
-  unit: "8px"
   page-padding: "24px"
-  card-gap: "16px"
-  control-gap: "8px"
 canvas:
   design-width: "1920px"
   design-height: "1080px"
   shared-header-height: "84px"
   min-scale: 0.68
 elevation:
-  card: "none"
   modal: "0 8px 24px rgba(16, 42, 39, 0.16)"
 ---
 
@@ -79,18 +68,17 @@ elevation:
 
 本系统面向电力通信网安全监测，采用浅色、稳重、信息密度较高的企业级管理平台风格。
 
-原型的视觉识别来自深青绿色顶部导航、白色内容卡片、浅灰冷色页面背景和克制的状态色。页面应让用户优先识别设备、告警、拓扑、图表和表格数据，而不是被装饰性视觉效果吸引。
+原型的视觉识别来自深青绿色顶部导航、白色内容卡片、浅灰冷色页面背景和状态色。
 
 统一原则如下：
 
 - 平台原型的设计基准为 `1920px × 1080px`；其中公共顶部菜单栏固定占用 `1920px × 84px`，用于展示平台名称、一级菜单和图标等信息。每个页面都必须复用这部分样式，并将其作为公共组件维护。
 - 主操作、选中态和关键导航使用 `primary` 深青绿色；蓝色不作为全局主色。
 - 页面背景使用 `page-background`，内容区域和卡片使用 `surface` 白色，形成清晰的层级。
-- 使用 8px 间距基线和 24px 页面网格；图表卡片之间固定保持 16px 间距。
 - 通过标题、数据、状态、操作四类层级组织内容；不得用颜色代替文字、图标或结构信息。
 - 如果平台涉及到湖北、湖南、浙江、西藏、河北、上海、北京等定制化首页只替换地区数据、地图和必要文案，不能各自重新定义颜色、字体、圆角或交互状态。
 
-整体信息密度可以较高，但必须通过明确的层级、留白和卡片分区保持可读性。数据密集区域优先保证扫描效率，装饰元素只在不影响业务信息的前提下使用。
+整体信息密度可以较高，通过明确的层级、留白和卡片分区保持可读性。
 
 ## Colors
 
@@ -122,16 +110,16 @@ elevation:
 ### 字体与层级
 
 - 中文优先使用微软雅黑；在 macOS、Linux 或容器环境中依次回退到苹方、思源黑体/Noto Sans CJK SC 和系统无衬线字体。
-- 页面标题使用 `24px / 32px / 600`，用于页面级标题或重要模块标题。
-- 区块标题使用 `16px / 24px / 600`，用于卡片标题、分组标题和导航标题。
-- 正文和表格使用 `14px / 22px / 400`；需要强调的字段使用同字号 `500`，不要仅靠放大字号制造强调。
-- 辅助说明、时间、标签和表格注释使用 `12px / 20px / 400`。
-- 关键统计数字使用 `16px / 24px / 600`；数字、IP、端口、设备编号和时间建议启用等宽数字或 `font-variant-numeric: tabular-nums`，确保列对齐。
+- 页面标题字号使用 `24px`、字重 `600`，用于页面级标题或重要模块标题。
+- 区块标题字号使用 `16px`、字重 `600`，用于卡片标题、分组标题和导航标题。
+- 正文和表格字号使用 `14px`、字重 `400`；需要强调的字段使用同字号、字重 `500`，不要仅靠放大字号制造强调。
+- 辅助说明、时间、标签和表格注释字号使用 `12px`、字重 `400`。
+- 关键统计数字字号使用 `16px`、字重 `600`；数字、IP、端口、设备编号和时间建议启用等宽数字或 `font-variant-numeric: tabular-nums`，确保列对齐。
 
 ### 排版约束
 
 - 正文默认左对齐；表格中的数字、数量、百分比、时间和状态值按字段类型统一对齐，不要在同一列混用对齐方式。
-- 行高优先使用 token，不得写成 `14px、20px、22px` 这类无法执行的组合；字号和行高必须分别声明。
+- 行高、段落间距及组件间距根据字号、内容密度与视觉参考确定，不规定固定像素值。
 - 业务数据区域不得小于 `12px`；常规操作、表格正文和设备名称不得小于 `14px`。
 - 中英文、数字与单位之间保持一致的空格策略；长设备名、告警描述和表格单元格允许换行，不要用溢出截断隐藏关键内容。
 

@@ -5400,3 +5400,7 @@
 .page-network-architecture .asset-portrait-assessment-actions section > strong { font-size:13px; line-height:20px; }
 .page-network-architecture .asset-portrait-assessment-actions section > button { justify-self:start; color:var(--color-on-primary); background:var(--color-primary); border-color:var(--color-primary); font-size:12px; }
 .page-network-architecture .asset-portrait-assessment-actions section > small { font-size:11px; }
+
+.page-network-architecture .asset-assessment-progress { display:flex; align-items:center; gap:6px; width:100%; min-width:0; }
+.page-network-architecture .asset-assessment-progress progress { flex:1; min-width:0; height:8px; accent-color:var(--color-primary); }
+.page-network-architecture .asset-assessment-progress b { color:var(--color-primary); font-size:12px; font-variant-numeric:tabular-nums; }
