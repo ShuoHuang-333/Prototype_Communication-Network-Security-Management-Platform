@@ -59,6 +59,56 @@
     switch: commonRules.concat(networkRules),
     gateway: commonRules.concat(networkRules)
   };
+
+  // Configured front-end compatibility scope, not a vendor-certified support
+  // statement. Identity must come from the asset, never a type-wide fallback.
+  const supportedSwitchModels = Object.freeze([
+    Object.freeze({ vendor: '华为', model: 'S5735-L24T4S-A1' })
+  ]);
+  function identityText() {
+    for (const value of arguments) {
+      if (typeof value !== 'string' || !value.trim() || ['未取得', '—', '未知'].includes(value.trim())) continue;
+      return value.trim();
+    }
+    return '';
+  }
+  function canonicalVendor(value) {
+    const key = value.toLocaleLowerCase().replace(/[\s.,，。]/g, '');
+    return ['华为', '华为技术有限公司', 'huawei', 'huaweitechnologiescoltd'].includes(key) ? '华为' : value;
+  }
+  function canonicalSwitchModel(value) {
+    return value.trim().replace(/[‐‑‒–—−]/g, '-').replace(/\s*(?:接入交换机|交换机)$/, '').trim().replace(/\s+/g, '').toUpperCase();
+  }
+  function switchIdentity(asset) {
+    const info = asset && asset.deviceInfo || {};
+    return {
+      vendor: canonicalVendor(identityText(info.vendor, info.manufacturer, asset && asset.vendor, asset && asset.manufacturer)),
+      model: canonicalSwitchModel(identityText(info.model, info.productName, asset && asset.model, asset && asset.productName))
+    };
+  }
+  function isDatabaseServer(asset) {
+    if (!asset) return false;
+    if (asset.isDatabaseServer === true || asset.databaseServer === true) return true;
+    if (typeof asset.type === 'string' && /数据库/.test(asset.type) && /服务器|主机/.test(asset.type) && !/审计/.test(asset.type)) return true;
+    const roles = [asset.type, asset.baselineCategory, asset.assetRole, asset.role].concat(Array.isArray(asset.roles) ? asset.roles : []);
+    return roles.some(value => typeof value === 'string' && ['database', 'databaseserver', 'dbserver', '数据库', '数据库服务器', '数据库主机'].includes(value.trim().toLocaleLowerCase().replace(/[\s_-]/g, '')));
+  }
+  function supportFor(asset) {
+    if (isDatabaseServer(asset)) return { supported: false, reason: '数据库服务器暂不支持基线核查', category: 'database' };
+    const type = asset && typeof asset.type === 'string' ? asset.type : '';
+    if (!type) return { supported: false, reason: '设备类型未取得', category: 'unsupported' };
+    const family = familyFor(asset);
+    if (family === 'router') return { supported: false, reason: '路由器暂不支持基线核查', category: 'router' };
+    if (family === 'switch') {
+      const identity = switchIdentity(asset);
+      if (!identity.vendor || !identity.model) return { supported: false, reason: '交换机厂商或型号未取得', category: 'switch' };
+      const supported = supportedSwitchModels.some(entry => entry.vendor === identity.vendor && canonicalSwitchModel(entry.model) === identity.model);
+      return { supported: supported, reason: supported ? '' : '该交换机厂商型号暂不支持基线核查', category: 'switch' };
+    }
+    if (family === 'server' || family === 'terminal') return { supported: true, reason: '', category: 'host' };
+    if (family === 'encryption' || family === 'firewall') return { supported: true, reason: '', category: family };
+    return { supported: false, reason: '该设备类型暂不支持基线核查', category: 'unsupported' };
+  }
   function getRuleCatalog() {
     const catalog = new Map();
     Object.entries(rulesByFamily).forEach(function ([family, rules]) {
@@ -77,6 +127,7 @@
     } catch (_) { return null; }
   }
   function rulesFor(asset) {
+    if (!supportFor(asset).supported) return [];
     const family = familyFor(asset);
     const managed = storedRules();
     const source = managed || getRuleCatalog();
@@ -89,6 +140,7 @@
   }
 
   function checkAsset(asset, round) {
+    const support = supportFor(asset);
     const seed = seedFor(asset.id + ":baseline:" + round);
     const items = rulesFor(asset).map(function (rule, index) {
       const marker = (seed + index * 11) % 23;
@@ -98,7 +150,7 @@
     const passed = items.filter(function (item) { return item.status === "pass"; }).length;
     const failed = items.filter(function (item) { return item.status === "fail"; }).length;
     const rate = passed + failed ? Math.round(passed / (passed + failed) * 1000) / 10 : null;
-    return { asset: asset, items: items, passed: passed, failed: failed, pending: 0, rate: rate, state: !items.length ? "na" : (failed ? "fail" : "pass") };
+    return { asset: asset, items: items, passed: passed, failed: failed, pending: 0, rate: rate, state: !items.length ? "na" : (failed ? "fail" : "pass"), support: support };
   }
 
   function scanAsset(asset, round) {
@@ -119,6 +171,43 @@
     { id: 'failed-desc', label: '不合规项由高到低' },
     { id: 'failed-asc', label: '不合规项由低到高' }
   ]);
+
+  // One field contract for monitoring and portrait check details. Missing source
+  // fields stay missing; a rule requirement is not an observed configuration,
+  // remediation command, or detection method.
+  function detailText(item, fields) {
+    for (const field of fields) {
+      const value = item && item[field];
+      if (value !== undefined && value !== null && String(value).trim() !== '') return String(value);
+    }
+    return '未取得';
+  }
+  function detailStatusLabel(item) {
+    return item && item.status === 'pass' ? '合格' : item && item.status === 'fail' ? '不合格' : '—';
+  }
+  function detailCellValues(item) {
+    return [
+      detailText(item, ['name']),
+      detailText(item, ['group']),
+      detailStatusLabel(item),
+      detailText(item, ['summary', 'expected']),
+      detailText(item, ['checkpointResult', 'observation']),
+      detailText(item, ['remediation', 'repairSuggestion']),
+      detailText(item, ['method', 'detectionMethod'])
+    ];
+  }
+  function getDetailColumnDefinitions() {
+    return [
+      { label: '序号', controls: false },
+      { label: '检查项名称', key: 'name', value: item => detailCellValues(item)[0], filterKind: 'enum', sortable: true },
+      { label: '检查项类型', key: 'group', value: item => detailCellValues(item)[1], filterKind: 'enum' },
+      { label: '核查项状态', key: 'status', value: detailStatusLabel, filterKind: 'enum', sortable: true, kind: 'number', sortValue: item => item.status === 'fail' ? 0 : item.status === 'pass' ? 1 : null },
+      { label: '核查项简述', key: 'summary', value: item => detailCellValues(item)[3], filterKind: 'text' },
+      { label: '检查点结果', key: 'checkpointResult', value: item => detailCellValues(item)[4], filterKind: 'text' },
+      { label: '修复建议', key: 'remediation', value: item => detailCellValues(item)[5], filterKind: 'text' },
+      { label: '检测方法', key: 'method', value: item => detailCellValues(item)[6], filterKind: 'text' }
+    ];
+  }
   function nullableCompare(left, right, descending) {
     const l = Number.isFinite(left), r = Number.isFinite(right);
     if (!l || !r) return l === r ? 0 : l ? -1 : 1;
@@ -159,5 +248,5 @@
     });
     return Array.from(catalog.values());
   }
-  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels });
+  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels, getDetailColumnDefinitions, detailStatusLabel, detailCellValues, supportFor, supportedSwitchModels, switchIdentity });
 }());

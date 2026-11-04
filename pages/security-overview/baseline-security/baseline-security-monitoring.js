@@ -1,5 +1,11 @@
 (function () {
   "use strict";
+  // Province-wide monitoring has one address; normalize old node bookmarks in place.
+  const pageUrl = new URL(window.location.href);
+  if (pageUrl.searchParams.has("site")) {
+    pageUrl.searchParams.delete("site");
+    window.history.replaceState(window.history.state, "", pageUrl.href);
+  }
   const demo = window.SecurityMonitoringDemo;
   const { inventory, escapeHtml, familyFor } = demo;
   const layers = window.PlatformContentLayers;
@@ -25,14 +31,7 @@
   let baselineFilterTrigger = null;
   let nodeSortDescending = false;
   const baselineFieldLabels = { site: "所属节点", type: "设备类型", state: "核查结果", search: "设备名称" };
-  const detailColumns = window.TableColumnControls.create([
-    {label:"序号",controls:false},
-    {label:"核查维度",key:"group",filterKind:"enum"},
-    {label:"基线项",key:"name",filterKind:"enum"},
-    {label:"核查要求",key:"expected",filterKind:"text"},
-    {label:"当前配置",key:"observation",filterKind:"text"},
-    {label:"结果",value:item=>item.status === "pass" ? "合格" : "不合格",filterKind:"enum"}
-  ]);
+  const detailColumns = window.TableColumnControls.create(core.getDetailColumnDefinitions());
 
   const familyLabels = {
     server: "网管服务器", terminal: "网管终端", firewall: "防火墙", encryption: "纵向加密装置",
@@ -50,7 +49,7 @@
   function rebuildBaselineRecords() {
     records = inventory.sites.flatMap(function (site) {
       const task = completedSiteTask("baseline", site.id);
-      return inventory.getSiteAssets(site).map(function (asset) {
+      return inventory.getSiteAssets(site).filter(asset => core.supportFor(asset).supported).map(function (asset) {
         return Object.assign(checkAsset(asset, task ? task.id : 0), { checkTask: task });
       });
     });
@@ -140,7 +139,21 @@
       const selected = baselineFilters.site.includes(node.id);
       return '<button type="button" class="baseline-node-chart__row' + (selected ? ' is-active' : '') + '" data-node-filter="' + escapeHtml(node.id) + '" aria-pressed="' + String(selected) + '" aria-label="筛选 ' + escapeHtml(node.label) + '，合规率 ' + label + '"><span class="baseline-node-chart__rank" aria-hidden="true">' + String(index + 1).padStart(2, '0') + '</span><span class="baseline-node-chart__name">' + escapeHtml(node.label) + '</span><span class="baseline-node-chart__track"><i style="width:' + (node.rate || 0) + '%"></i></span><strong>' + label + '</strong></button>';
     }).join("");
+    renderObjectCounts();
     renderCommonIssues();
+  }
+
+  function renderObjectCounts() {
+    const host = document.querySelector('[data-baseline-object-counts]');
+    if (!host) return;
+    const assets = allAssets();
+    const labels = {host:'主机', switch:'交换机', encryption:'纵向加密装置', firewall:'防火墙'};
+    host.innerHTML = '<span class="baseline-object-counts__label">核查对象</span>' + Object.entries(labels).map(([category,label]) => {
+      const count = records.filter(record => core.supportFor(record.asset).category === category).length;
+      const allSwitches = category === 'switch' ? assets.filter(asset => familyFor(asset) === 'switch').length : 0;
+      const title = category === 'switch' ? '已适配 ' + count + ' / ' + allSwitches + ' 台；仅支持已适配的厂家、型号' : label + '，共 ' + count + ' 台';
+      return '<button type="button" class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"><span>' + label + '</span><strong>' + count + '</strong><span>台</span>' + (category === 'switch' ? '<small> / ' + allSwitches + ' 台已适配</small>' : '') + '</button>';
+    }).join('') + '<span class="baseline-object-count__note">数据库服务器、路由器不支持核查</span>';
   }
 
   function renderCommonIssues() {
@@ -326,8 +339,9 @@
     return familyAssetTypes(family).join(" / ") || familyLabels[family] || family;
   }
 
-  function applicableTypes(rule) {
-    return Array.from(new Set((rule.applicableFamilies || []).flatMap(familyAssetTypes))).join("、") || "未设置";
+  function applicableTypes(rule, baselineOnly) {
+    const assets = baselineOnly ? allAssets().filter(asset => core.supportFor(asset).supported) : allAssets();
+    return Array.from(new Set(assets.filter(asset => (rule.applicableFamilies || []).includes(familyFor(asset))).map(asset => asset.type))).join("、") || "未设置";
   }
 
   function allFamilies() {
@@ -425,6 +439,7 @@
     const family = document.querySelector("[data-rule-family]").value;
     const state = document.querySelector("[data-rule-state]").value;
     return governance.rules.filter(function (rule) {
+      if (!allAssets().some(asset => core.supportFor(asset).supported && (rule.applicableFamilies || []).includes(familyFor(asset)))) return false;
       return (!query || (rule.id + " " + rule.name).toLowerCase().includes(query)) && (!family || (rule.applicableFamilies || []).includes(family)) && (!state || (state === "enabled" ? rule.enabled !== false : rule.enabled === false));
     }).sort(function (left, right) { return left.id.localeCompare(right.id, "zh-CN", { numeric: true }); });
   }
@@ -432,7 +447,7 @@
   function renderRuleLibrary() {
     const familySelect = document.querySelector("[data-rule-family]");
     if (familySelect.options.length <= 1) {
-      familySelect.innerHTML += allFamilies().map(function (family) { return '<option value="' + escapeHtml(family) + '">' + escapeHtml(familyDisplay(family)) + '</option>'; }).join("");
+      familySelect.innerHTML += allFamilies().filter(family => allAssets().some(asset => familyFor(asset) === family && core.supportFor(asset).supported)).map(function (family) { return '<option value="' + escapeHtml(family) + '">' + escapeHtml(familyDisplay(family)) + '</option>'; }).join("");
     }
     const visible = ruleRows();
     ruleTotalPages = Math.max(1, Math.ceil(visible.length / rulePageSize));
@@ -448,7 +463,7 @@
     jump.max = ruleTotalPages;
     jump.disabled = visible.length === 0;
     document.querySelector("[data-rule-rows]").innerHTML = page.length ? page.map(function (rule) {
-      return '<tr data-rule-row="' + escapeHtml(rule.id) + '"><td>' + escapeHtml(rule.id) + '</td><td>' + escapeHtml(rule.group) + '</td><td class="monitor-asset-name">' + escapeHtml(rule.name) + '</td><td>' + escapeHtml(applicableTypes(rule)) + '</td><td>' + escapeHtml(rule.version || "1.0.0") + '</td><td>' + (rule.enabled === false ? '<span class="status-tag status-tag--warning">已停用</span>' : '<span class="status-tag status-tag--success">已启用</span>') + '</td><td class="baseline-rule-actions"><button type="button" class="monitor-link" data-rule-action="toggle" data-rule-id="' + escapeHtml(rule.id) + '">' + (rule.enabled === false ? "启用" : "停用") + '</button></td></tr>';
+      return '<tr data-rule-row="' + escapeHtml(rule.id) + '"><td>' + escapeHtml(rule.id) + '</td><td>' + escapeHtml(rule.group) + '</td><td class="monitor-asset-name">' + escapeHtml(rule.name) + '</td><td>' + escapeHtml(applicableTypes(rule, true)) + '</td><td>' + escapeHtml(rule.version || "1.0.0") + '</td><td>' + (rule.enabled === false ? '<span class="status-tag status-tag--warning">已停用</span>' : '<span class="status-tag status-tag--success">已启用</span>') + '</td><td class="baseline-rule-actions"><button type="button" class="monitor-link" data-rule-action="toggle" data-rule-id="' + escapeHtml(rule.id) + '">' + (rule.enabled === false ? "启用" : "停用") + '</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="7">当前筛选条件下没有规则。</td></tr>';
   }
 
@@ -536,10 +551,11 @@
     const table = document.querySelector('.monitor-table--baseline-items');
     table.querySelector('thead').innerHTML = detailColumns.header().replace(/^<thead>|<\/thead>$/g, '');
     document.querySelector("[data-baseline-items]").innerHTML = items.length ? items.map(function (item, index) {
-      return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.group) + '</td><td class="monitor-asset-name">' + escapeHtml(item.name) + '</td><td>' + escapeHtml(item.expected) + '</td><td>' + escapeHtml(item.observation) + '</td><td>' + resultTag(item.status) + '</td></tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="6">' + (active.items.length ? "该筛选条件下没有基线项。" : "当前设备没有已启用的适用基线项。") + '</td></tr>';
+      const values = core.detailCellValues(item);
+      return '<tr><td>' + (index + 1) + '</td>' + values.map((value, column) => '<td>' + (column === 2 && ['pass', 'fail'].includes(item.status) ? resultTag(item.status) : escapeHtml(value)) + '</td>').join('') + '</tr>';
+    }).join("") : '<tr><td class="monitor-empty" colspan="8">' + (active.items.length ? "该筛选条件下没有基线项。" : "当前设备没有已启用的适用基线项。") + '</td></tr>';
     document.querySelector("[data-baseline-item-count]").textContent = "显示 " + items.length + " / " + active.items.length + " 项";
-    const result = detailColumns.getFilter(5) || [];
+    const result = detailColumns.getFilter(3) || [];
     document.querySelectorAll("[data-baseline-detail-filter]").forEach(function (button) { const code = button.dataset.baselineDetailFilter; button.setAttribute("aria-pressed", String(code ? result.length === 1 && result[0] === (code === 'pass' ? '合格' : '不合格') : result.length === 0)); });
     const conditions = detailColumns.conditions(), host = document.querySelector('[data-baseline-detail-conditions]');
     host.hidden = !conditions.length;
@@ -550,6 +566,12 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    document.querySelector('[data-baseline-object-counts]')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-baseline-object-category]');
+      if (!button) return;
+      baselineFilters.type = [...new Set(records.filter(record => core.supportFor(record.asset).category === button.dataset.baselineObjectCategory).map(record => record.asset.type))];
+      showView('baseline'); renderOverview(); resetBaselinePage();
+    });
     renderBaselineHeaders();
     renderSites();
     loadScheduleForm();
@@ -627,7 +649,7 @@
       const button = event.target.closest("[data-baseline-detail-filter]");
       if (!button || button.disabled) return;
       const code = button.dataset.baselineDetailFilter;
-      detailColumns.close(false); detailColumns.setFilter(5, code ? [code === 'pass' ? '合格' : '不合格'] : undefined);
+      detailColumns.close(false); detailColumns.setFilter(3, code ? [code === 'pass' ? '合格' : '不合格'] : undefined);
       renderItems();
     });
     document.querySelector("[data-vulnerability-search]").addEventListener("input", renderVulnerabilityRows);

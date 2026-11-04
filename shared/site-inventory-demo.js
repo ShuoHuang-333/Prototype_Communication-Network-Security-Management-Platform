@@ -40,11 +40,13 @@
     node("gateway-otn-01", "gateway", "OTN 网关网元 01", "网关网元", "gateway-otn", 1570, 116, 130),
     node("gateway-sdh-02", "gateway", "SDH 网关网元 02", "网关网元", "gateway-sdh", 1414, 246, 130),
     node("gateway-otn-02", "gateway", "OTN 网关网元 02", "网关网元", "gateway-otn", 1570, 246, 130),
-    node("operations-switch", "operations", "终端接入交换机", "交换机", "switch", 148, 452, 136, 82),
-    node("service-access-01", "service", "服务器接入交换机 A", "交换机", "switch", 504, 378, 160, 74),
-    node("service-access-02", "service", "服务器接入交换机 B", "交换机", "switch", 744, 378, 160, 74),
+    // Explicit front-end identity configuration, reusing the existing portrait
+    // model. Other switch identities remain unknown; never infer them by type.
+    { ...node("operations-switch", "operations", "终端接入交换机", "交换机", "switch", 148, 452, 136, 82), vendor: "华为", model: "S5735-L24T4S-A1" },
+    { ...node("service-access-01", "service", "服务器接入交换机 A", "交换机", "switch", 504, 378, 160, 74), vendor: "华为", model: "S5735-L24T4S-A1" },
+    { ...node("service-access-02", "service", "服务器接入交换机 B", "交换机", "switch", 744, 378, 160, 74), vendor: "华为", model: "S5735-L24T4S-A1" },
     node("service-switch", "service", "服务器汇聚交换机", "交换机", "switch", 624, 470, 164, 74),
-    node("platform-switch", "platform", "平台接入交换机", "交换机", "switch", 1120, 452, 144, 82),
+    { ...node("platform-switch", "platform", "平台接入交换机", "交换机", "switch", 1120, 452, 144, 82), vendor: "华为", model: "S5735-L24T4S-A1" },
     node("gateway-switch-01", "gateway", "SDH 接入交换机", "交换机", "switch", 1414, 378, 140, 74),
     node("gateway-switch-02", "gateway", "OTN 接入交换机", "交换机", "switch", 1570, 378, 140, 74),
     node("gateway-switch-core", "gateway", "网元汇聚交换机", "交换机", "switch", 1492, 470, 144, 74),

@@ -9,24 +9,26 @@
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261030-baseline-controls-3">
+  <link rel="stylesheet" href="baseline-security-monitoring.css?v=20261103-baseline-layout-1">
 </head>
 <body data-page-id="security-overview.baseline-security">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
     <header id="app-header"></header>
     <main class="page-content monitor-page baseline-monitor-page" aria-label="基线安全监测">
-      <header class="baseline-page-context"><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>基线安全监测</nav></header>
-
       <section class="panel-card baseline-schedule" aria-labelledby="baseline-schedule-title">
-        <div class="baseline-schedule__title"><h2 id="baseline-schedule-title">核查周期</h2></div>
+        <div class="baseline-schedule__title"><span class="baseline-schedule__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 3 3 5-5"/></svg></span><h2 id="baseline-schedule-title">核查周期</h2></div>
+        <div class="baseline-schedule__actions">
         <form class="baseline-schedule__form" data-schedule-form>
           <label>基线核查 <select data-schedule-select="baseline"><option value="3">每 3 天</option><option value="7">每 7 天</option><option value="15">每 15 天</option><option value="30">每 30 天</option><option value="custom">自定义</option></select><input type="number" min="1" max="365" step="1" data-schedule-custom="baseline" aria-label="基线核查自定义天数" hidden><span data-schedule-custom-unit="baseline" hidden>天</span></label>
           <label>漏洞扫描 <select data-schedule-select="vulnerability"><option value="3">每 3 天</option><option value="7">每 7 天</option><option value="15">每 15 天</option><option value="30">每 30 天</option><option value="custom">自定义</option></select><input type="number" min="1" max="365" step="1" data-schedule-custom="vulnerability" aria-label="漏洞扫描自定义天数" hidden><span data-schedule-custom-unit="vulnerability" hidden>天</span></label>
           <button type="submit" class="button-primary">保存计划</button><span class="baseline-schedule__status" data-schedule-status aria-live="polite"></span>
         </form>
+        <button type="button" class="button-secondary baseline-task-open" data-baseline-tasks-open><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 3h8v4H8zM8 12h8M8 16h5"/></svg>核查任务</button>
+        </div>
       </section>
 
       <section class="baseline-overview" aria-labelledby="baseline-overview-title">
-        <h2 class="baseline-overview__heading" id="baseline-overview-title">全省核查情况</h2>
+        <div class="baseline-overview__head"><h2 class="baseline-overview__heading" id="baseline-overview-title">全省核查情况</h2><div class="baseline-object-counts" data-baseline-object-counts aria-label="核查对象及数量"></div></div>
         <div class="baseline-overview__grid">
           <article class="panel-card baseline-overview-card baseline-overview-card--compliance" aria-labelledby="compliance-title">
             <header><h3 id="compliance-title"><span class="baseline-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 20 6v6c0 4-4 7-8 9-4-2-8-5-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg></span>全省基线合规率</h3><span data-overview-checked>—</span></header>
@@ -97,7 +99,7 @@
           <article class="panel-card baseline-identity" aria-labelledby="baseline-identity-title"><header class="monitor-card-head"><h3 id="baseline-identity-title">资产信息</h3><span class="status-tag status-tag--info" data-baseline-type-badge></span></header><div data-baseline-identity></div></article>
           <article class="panel-card baseline-result" aria-labelledby="baseline-result-title"><header class="monitor-card-head"><h3 id="baseline-result-title">本次核查概况</h3><span data-baseline-detail-state></span></header><div data-baseline-summary></div></article>
         </div>
-        <section class="panel-card baseline-items-card" aria-labelledby="baseline-items-title"><header class="monitor-card-head"><div><h3 id="baseline-items-title">全部适用基线项</h3><p>按设备类型展示核查要求、当前配置及判定结果。</p></div><div class="baseline-items-card__controls"><span class="monitor-result-count" data-baseline-item-count aria-live="polite"></span><button type="button" class="button-secondary" data-baseline-items-reset>重置</button></div></header><div class="baseline-active-conditions" data-baseline-detail-conditions aria-live="polite" hidden></div><div class="monitor-table-scroll"><table class="monitor-table monitor-table--baseline-items"><thead><tr><th scope="col">序号</th><th scope="col">核查维度</th><th scope="col">基线项</th><th scope="col">核查要求</th><th scope="col">当前配置</th><th scope="col">结果</th></tr></thead><tbody data-baseline-items></tbody></table></div></section>
+        <section class="panel-card baseline-items-card" aria-labelledby="baseline-items-title"><header class="monitor-card-head"><div><h3 id="baseline-items-title">全部适用基线项</h3><p>查看检查项、核查结论、修复建议与检测方法。</p></div><div class="baseline-items-card__controls"><span class="monitor-result-count" data-baseline-item-count aria-live="polite"></span><button type="button" class="button-secondary" data-baseline-items-reset>重置</button></div></header><div class="baseline-active-conditions" data-baseline-detail-conditions aria-live="polite" hidden></div><div class="monitor-table-scroll"><table class="monitor-table monitor-table--baseline-items"><thead><tr><th scope="col">序号</th><th scope="col">检查项名称</th><th scope="col">检查项类型</th><th scope="col">核查项状态</th><th scope="col">核查项简述</th><th scope="col">检查点结果</th><th scope="col">修复建议</th><th scope="col">检测方法</th></tr></thead><tbody data-baseline-items></tbody></table></div></section>
       </div></section></div>
       <div class="content-layer" data-vulnerability-drawer hidden><div class="content-layer__backdrop" data-vulnerability-close="backdrop"></div><section class="content-dialog baseline-vulnerability-dialog" role="dialog" aria-modal="true" aria-labelledby="vulnerability-detail-title"><header class="content-dialog__header"><div><p>漏洞扫描 / <span data-vulnerability-detail-site></span></p><h3 id="vulnerability-detail-title" data-vulnerability-detail-title>扫描结果</h3></div><button type="button" class="content-dialog__close" data-vulnerability-close="button" aria-label="关闭漏洞扫描详情">×</button></header><div class="content-dialog__body alarm-drawer__body" data-vulnerability-detail></div></section></div>
     </main>
@@ -107,7 +109,7 @@
   <script defer src="../../../shared/content-layers.js?v=20261030-filter-escape-1"></script>
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>
-  <script defer src="../monitoring-demo.js"></script>
+  <script defer src="../monitoring-demo.js?v=20261104-baseline-url-1"></script>
   <script defer src="../../../shared/baseline-checks.js?v=20261030-baseline-controls-3"></script>
   <script defer src="../../../shared/baseline-governance.js"></script>
   <script defer src="../../../shared/attack-events.js?v=20261027-alarm-detail-3"></script>
@@ -115,6 +117,7 @@
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
   <script defer src="../../../shared/table-column-controls.js?v=20261030-baseline-controls-3"></script>
   <script defer src="../../../shared/alarm-ui.js?v=20261027-alarm-detail-3"></script>
-  <script defer src="baseline-security-monitoring.js?v=20261030-schedule-confirm"></script>
+  <script defer src="../../../shared/baseline-task-ui.js?v=20261103-baseline-tasks-1"></script>
+  <script defer src="baseline-security-monitoring.js?v=20261104-baseline-url-1"></script>
 </body>
 </html>

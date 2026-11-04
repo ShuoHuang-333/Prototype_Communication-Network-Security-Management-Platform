@@ -85,7 +85,14 @@
     }}));
     state.columns=window.TableColumnControls.create([{label:'序号',controls:false},...columns]); return state.columns;
   }
-  function bindColumns(view,state){ if(state.type==='physical'||state.type==='performance')columnController(state).bind(view.querySelector('.pgd-table'),()=>{state.page=1;repaintTable(view,state);}); }
+  function baselineColumnController(state) {
+    if (!state.baselineColumns) state.baselineColumns = window.TableColumnControls.create(window.PlatformBaselineChecks.getDetailColumnDefinitions());
+    return state.baselineColumns;
+  }
+  function bindColumns(view,state){
+    if(state.type==='physical'||state.type==='performance') columnController(state).bind(view.querySelector('.pgd-table'),()=>{state.page=1;repaintTable(view,state);});
+    if(state.type==='assessment' && state.assessmentTab !== 'vulnerability') baselineColumnController(state).bind(view.querySelector('.pgd-assessment-table'),()=>{state.page=1;repaintTable(view,state);});
+  }
   function physicalTable(state) {
     const rows = columnController(state).apply(physicalRows(state)), pagination = pager(state, rows.length, '物理连接'), start = (state.page - 1) * state.size;
     const physical = state.data.physical || {}, asset = state.data.asset || state.data.identity || {};
@@ -201,17 +208,21 @@
     const body = rows.slice(start, start + state.size).map((row, offset) => '<tr><td>' + (start + offset + 1) + '</td><td><span class="pgd-monitor-name">' + esc(known(row.point || row.name)) + '</span><span class="pgd-layer">' + esc(known(row.layer)) + '</span></td><td>' + esc(known(row.board)) + '</td><td>' + esc(known(row.peer)) + '</td>' + ['cv', 'es', 'ses', 'uas', 'bbe'].map(key => '<td class="pgd-numeric' + ((key === 'es' || key === 'ses') && Number(row[key]?.[index]) > 0 ? ' pgd-numeric--warning' : '') + '">' + esc(known(row[key]?.[index])) + '</td>').join('') + '<td class="pgd-numeric">' + decimal(row.rx) + '</td><td class="pgd-numeric">' + decimal(row.tx) + '</td><td class="pgd-numeric">' + ratio(row.tsUsed, row.tsCap) + '</td><td>' + status(resultName[row.result] || row.result) + '</td></tr>').join('') || '<tr><td colspan="13">' + empty(state.result ? '没有符合条件的性能记录' : '未取得性能明细') + '</td></tr>';
     return '<div class="pgd-table-scroll"><table class="pgd-table pgd-pm-table" aria-label="性能明细">' + columnController(state).header() + '<tbody>' + body + '</tbody></table></div>' + pagination;
   }
-  const assessmentColumns = [
-    { label:'评估维度', kind:'enum' }, { label:'风险项', kind:'text' }, { label:'评估要求', kind:'enum' },
-    { label:'安全风险分析', kind:'text' }, { label:'评估结果', kind:'enum', choices:['合格','不合格'] }
-  ];
   const vulnerabilityColumns = [
     {label:'漏洞编号',kind:'text'}, {label:'漏洞名称',kind:'text'}, {label:'漏洞简短描述',kind:'text'},
     {label:'漏洞详细描述',kind:'text'}, {label:'危险级别',kind:'enum',choices:['低','中','高','未取得']}, {label:'修复建议',kind:'text'}
   ];
-  const activeAssessmentColumns = state => state.assessmentTab === 'vulnerability' ? vulnerabilityColumns : assessmentColumns;
-  const activeAssessmentRows = state => state.assessmentTab === 'vulnerability' ? array(state.data.vulnerabilities) : array(state.data.rows);
+  const activeAssessmentColumns = () => vulnerabilityColumns;
+  const activeAssessmentRows = state => array(state.data.vulnerabilities);
+  function baselineAssessmentTable(state) {
+    const core = window.PlatformBaselineChecks, controller = baselineColumnController(state);
+    const rows = controller.apply(array(state.data.baselineItems)), pagination = pager(state, rows.length, '基线核查明细'), start = (state.page - 1) * state.size;
+    const body = rows.slice(start, start + state.size).map((item, index) => '<tr data-portrait-baseline-item="' + esc(item.id || start + index) + '"><td>' + (start + index + 1) + '</td>' + core.detailCellValues(item).map((value, cell) => '<td>' + (cell === 2 ? '<span class="asset-portrait-result ' + (item.status === 'pass' ? 'is-pass' : item.status === 'fail' ? 'is-fail' : '') + '">' + esc(value) + '</span>' : esc(value)) + '</td>').join('') + '</tr>').join('') || '<tr><td colspan="8">' + empty(state.data.baselineUnsupportedReason || '当前条件下没有基线核查记录') + '</td></tr>';
+    const chips = controller.conditions().map(condition => '<button type="button" data-pgd-baseline-remove="' + condition.index + '">' + esc(condition.label + '：' + condition.text) + ' ×</button>').join('');
+    return '<div class="pgd-assessment-conditions"><span>核查项明细</span>' + chips + '<button type="button" data-pgd-baseline-reset>重置</button></div><div class="pgd-table-scroll"><table class="pgd-table asset-portrait-table pgd-assessment-table pgd-baseline-table" aria-label="基线核查明细"><colgroup>' + [56,200,130,145,260,260,260,260].map(width => '<col style="width:' + width + 'px">').join('') + '</colgroup>' + controller.header() + '<tbody>' + body + '</tbody></table></div>' + pagination;
+  }
   function assessmentTable(state) {
+    if (state.assessmentTab !== 'vulnerability') return baselineAssessmentTable(state);
     const columns = activeAssessmentColumns(state);
     const rows = activeAssessmentRows(state).filter(row => columns.every((column,index) => {
       const value = state.filters[index];
@@ -268,10 +279,12 @@
       view.addEventListener('click', event => {
         const target = event.target.closest('button'); if (!target) return;
         if (target.hasAttribute('data-pgd-assessment-tab')) {
-          closeAssessment(false); state.assessmentTab = target.dataset.pgdAssessmentTab; state.filters = {}; state.page = 1;
+          closeAssessment(false); state.baselineColumns?.close(false); state.assessmentTab = target.dataset.pgdAssessmentTab; state.filters = {}; state.page = 1;
           view.querySelectorAll('[data-pgd-assessment-tab]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pgdAssessmentTab === state.assessmentTab)));
           repaintTable(view,state); return;
         }
+        if (target.hasAttribute('data-pgd-baseline-remove')) { baselineColumnController(state).setFilter(Number(target.dataset.pgdBaselineRemove), undefined); state.page = 1; repaintTable(view, state); return; }
+        if (target.hasAttribute('data-pgd-baseline-reset')) { baselineColumnController(state).reset(); state.page = 1; repaintTable(view, state); return; }
         if (target.hasAttribute('data-pgd-assessment-filter')) {
           const index = Number(target.dataset.pgdAssessmentFilter), column = activeAssessmentColumns(state)[index], form = view.querySelector('[data-pgd-assessment-form]');
           if (!form.hidden && state.filterField === index) { closeAssessment(); return; }
@@ -332,5 +345,5 @@
       }
     });
   }
-  window.PortraitGatewayDetail = Object.freeze({ renderModel: data => create('model', data), renderPhysical: data => create('physical', data), renderPerformance: data => create('performance', data), renderAssessment: (rows, options = {}) => create('assessment',{...options,rows:array(rows).map(row => row.map((value,index) => index === 4 && !['合格','不合格'].includes(value) ? null : value))}), renderPhysicalSidebar, renderPerformanceSidebar, bind });
+  window.PortraitGatewayDetail = Object.freeze({ renderModel: data => create('model', data), renderPhysical: data => create('physical', data), renderPerformance: data => create('performance', data), renderAssessment: (rows, options = {}) => create('assessment',{...options,baselineItems:array(options.baselineItems),rows:array(rows)}), renderPhysicalSidebar, renderPerformanceSidebar, bind });
 }());

@@ -304,3 +304,11 @@
 .pgd-assessment-tabs { display:flex; gap:8px; padding:8px 12px; border-bottom:1px solid var(--color-divider); }
 .pgd-assessment-tabs button { padding:6px 12px; border:1px solid var(--color-border); border-radius:4px; background:var(--color-surface); color:var(--color-text-secondary); cursor:pointer; }
 .pgd-assessment-tabs button[aria-pressed="true"] { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }
+
+/* Reference check-item fields keep readable widths inside the portrait canvas. */
+.page-network-architecture .pgd-baseline-table { min-width:1571px; width:1571px; }
+.page-network-architecture .pgd-baseline-table td { vertical-align:top; white-space:normal; overflow-wrap:anywhere; line-height:1.65; }
+.portrait-baseline-support-reason { margin:8px 0; padding:8px 12px; border-left:3px solid var(--color-warning); background:var(--color-surface-subtle); color:var(--color-text-secondary); font-size:14px; line-height:1.6; }
+.asset-portrait-assessment-actions button:disabled { cursor:not-allowed; opacity:.55; }
+
+.portrait-baseline-scope-note { margin:8px 0; color:var(--color-text-secondary); font-size:12px; line-height:1.6; }

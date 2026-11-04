@@ -4,7 +4,7 @@
   // These records and operations are local to this static page. See the handoff
   // document for source tables, fixture provenance, and integration boundaries.
   const STORAGE_KEY = "network-backbone-topology-business-v1";
-  const RULE_NOTE = "规范中没有路由器核查项，本页参照第5部分表H.94的交换机核查项设计；核查前需确认对当前路由器的适用性。";
+  const RULE_NOTE = "平台不支持路由器基线核查。";
   const RULES = [
     { id: "H94-01", name: "敏感服务运行情况", requirement: "判断ftp，http服务是否开启", judge: "输出结果不包含关键字enable，核查通过" },
     { id: "H94-02", name: "SNMP版本", requirement: "检查SNMP版本", judge: "结果包含关键字v2或v3，核查通过" },
@@ -108,6 +108,7 @@
     return state.baselines.slice().reverse().find(function (record) { return record.assetId === device.id && record.CIID === ruleId; });
   }
   function baselineSummary(device) {
+    if (!window.PlatformBaselineChecks?.supportFor?.(device)?.supported) return { pass: 0, fail: 0, review: 0, pending: 0, checked: 0, rate: "—", supported: false };
     const records = RULES.map(function (rule) { return latestBaseline(device, rule.id); }).filter(Boolean);
     const pass = records.filter(function (record) { return String(record.ISCHECK) === "1"; }).length;
     const fail = records.filter(function (record) { return String(record.ISCHECK) === "2"; }).length;
@@ -206,7 +207,7 @@
       const peer = deviceById(link.sourceId === device.id ? link.targetId : link.sourceId);
       return [link.label, peer ? peer.name : "未取得", "逻辑连线", "未取得", confirmed("link", link.id) ? "已确认" : "待确认"];
     });
-    return '<div class="topology-business-router-view">' + metrics([["资产角色", device.routerRole, device.plane], ["关联连线", related.length, "当前拓扑记录"], ["基线已核查", summary.checked + " / " + RULES.length, "按项核验"], ["不合规项", summary.fail || (summary.checked ? "0" : "—"), summary.checked ? "仅统计已有核查结果" : "尚无核查结果"]]) +
+    return '<div class="topology-business-router-view">' + metrics([["资产角色", device.routerRole, device.plane], ["关联连线", related.length, "当前拓扑记录"], ["基线核查", "暂不可用", "不支持路由器"], ["不合规项", summary.fail || (summary.checked ? "0" : "—"), summary.checked ? "仅统计已有核查结果" : "尚无核查结果"]]) +
       '<div class="topology-business-grid">' + panel("空间关系", table("router-relations", ["连接名称", "关联资产", "关系类型", "两端接口", "确认状态"], relationRows, "暂无关联连线记录。"), "连接证据") +
       panel("安全评估", notice(RULE_NOTE) + fields([["已核查项目合规率", "", summary.rate], ["待核查", "", summary.pending + " 项"], ["需人工确认", "", summary.review + " 项"], ["漏洞扫描结果", "", "未取得"], ["弱口令扫描结果", "", "未取得"]]) + '<div class="topology-business-actions"><button type="button" data-router-open="vulnerability" data-router-id="' + escape(device.id) + '">查看核查与证据</button></div>') +
       panel("运行状态", fields([["在线状态", "ONLINE_STATUS"], ["总CPU使用率", "TOTAL_CPU_RATE"], ["总内存使用率", "TOTAL_MEM_RATE"], ["网络异常", "NETWORK_ERR"]])) +
@@ -230,26 +231,9 @@
       notice("路由器继承基础资产，并包含一份硬件、系统软件、网络和应用对象；组件标识需要结合资产标识进行关联。") + '<div class="topology-business-grid">' + blocks + '</div>' + network;
   }
   function renderRisk(device) {
-    const summary = baselineSummary(device);
-    const tabs = subnav([["baseline", "基线核查"], ["vulnerabilities", "漏洞"], ["passwords", "弱口令"], ["history", "核查历史"]], riskTab, "data-router-risk-tab");
-    let content;
-    if (riskTab === "baseline") {
-      content = panel("核查项与证据", table("router-baseline", ["序号", "核查项", "配置要求", "判定依据", "评估结果", "核查时间", "操作"], RULES, "", function (rule, index) {
-        const record = latestBaseline(device, rule.id);
-        return '<td>' + (index + 1) + '</td><td><strong>' + escape(rule.name) + '</strong><small>' + escape(rule.id) + '</small></td><td>' + escape(rule.requirement) + '</td><td>' + escape(rule.judge) + '</td><td>' + resultBadge(record) + '</td><td>' + escape(record ? displayTime(record.CTIME) : "未核查") + '</td><td><button type="button" class="topology-business-link" data-router-rule="' + escape(rule.id) + '">核查 / 查看证据</button></td>';
-      }), "参照交换机 · H.94");
-    } else if (riskTab === "vulnerabilities") {
-      content = panel("漏洞明细", table("router-vulnerabilities", [["CVE编号", "CVETAG"], ["漏洞名称", "NODENAME"], ["影响版本", "VERSION"], ["服务 / 端口", "SERVICE_NAME / PORT"], ["危险级别", "RISKLEVEL"], ["CVSS得分", "CVSSSCORE"], ["修复建议", "REPAIRADVICE"], ["修复状态", "REPAIR_STATUS"], ["扫描时间", "FINDTIME"]], [], "尚未取得漏洞扫描结果，无法判断当前资产是否存在漏洞。"), "表211");
-    } else if (riskTab === "passwords") {
-      content = panel("弱口令明细", table("router-passwords", [["用户名", "NAME"], ["备注", "DESCRIPTION"], ["扫描时间", "CTIME"]], [], "尚未取得弱口令扫描结果。"), "表213");
-    } else {
-      const records = state.baselines.filter(function (record) { return record.assetId === device.id; }).slice().reverse();
-      content = panel("核查历史", table("router-baseline-history", ["核查项", "核查结果", "核查时间", "结果来源", "操作"], records, "当前资产尚无核查历史。", function (record) {
-        return '<td>' + escape(record.CHECKITEMNAME) + '</td><td>' + resultBadge(record) + '</td><td>' + escape(displayTime(record.CTIME)) + '</td><td>人工核验</td><td><button type="button" class="topology-business-link" data-router-evidence="' + escape(record.id) + '">查看证据</button></td>';
-      }));
-    }
-    return '<div class="topology-business-router-view">' + notice(RULE_NOTE) + metrics([["核查项总数", RULES.length, "交换机核查项"], ["已核查", summary.checked, "合规与不合规"], ["不合规", summary.fail || (summary.checked ? "0" : "—"), "已有核查记录"], ["已核查项目合规率", summary.rate, "合规 /（合规＋不合规）"]]) +
-      '<div class="topology-business-toolbar"><span>待核查 ' + summary.pending + ' 项 · 需人工确认 ' + summary.review + ' 项</span><div><button type="button" data-router-baseline-start>核查当前资产</button><button type="button" data-router-export-baseline>导出核查记录</button></div></div>' + tabs + content + '</div>';
+    return '<div class="topology-business-router-view">' + notice(RULE_NOTE) +
+      '<div class="topology-business-toolbar"><span>基线核查暂不可用</span><button type="button" data-router-baseline-start disabled title="平台不支持路由器基线核查">核查当前资产</button></div>' +
+      panel("核查明细", window.PortraitGatewayDetail.renderAssessment([], { baselineItems: [], baselineUnsupportedReason: RULE_NOTE, vulnerabilities: [], scanCompleted: false })) + '</div>';
   }
   function renderExposure(device) {
     const current = EXPOSURE_TABLES[exposureTab];
@@ -320,6 +304,7 @@
   }
   function openOperation(kind, assetId, trigger, options) {
     if (!bridge.isBackbone()) return;
+    if (kind === "baseline" && !window.PlatformBaselineChecks?.supportFor?.(deviceById(assetId))?.supported) { bridge.toast(RULE_NOTE); return; }
     closeOperation(false);
     operation = Object.assign({ kind: kind, assetId: assetId || "", returnTarget: trigger || document.activeElement, tab: "nodes", search: "", status: "pending", selected: new Set(), stage: 0, completed: false, startedAt: null }, options || {});
     operation.returnBookmark = focusBookmark(operation.returnTarget);
@@ -572,6 +557,7 @@
       '<label class="is-wide topology-business-check"><input name="applicable" type="checkbox"' + (values.applicable ? ' checked' : '') + '><span>已核验该交换机核查项对当前路由器适用</span></label></form>';
   }
   function saveBaseline() {
+    if (!window.PlatformBaselineChecks?.supportFor?.(deviceById(operation?.assetId))?.supported) { operationStatus(RULE_NOTE); return; }
     const device = deviceById(operation.assetId);
     const form = operationHost().querySelector("[data-business-baseline-form]");
     if (!device || !form) return;

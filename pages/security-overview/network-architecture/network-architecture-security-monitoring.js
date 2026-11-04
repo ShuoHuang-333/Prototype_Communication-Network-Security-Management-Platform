@@ -206,6 +206,7 @@
   let pendingAssetTaskType = "baseline";
   let assetAssessmentTab = "baseline";
   let renderedAssetScanId = "";
+  let renderedAssetBaselineResultId = "";
   let assetBaselineHistoryPage = 1;
   let assetBaselineHistoryRenderedTaskId = "";
   let portraitAlertConfirmReturnTarget = null;
@@ -308,7 +309,7 @@
         software: "传输网元管理软件 V1"
       };
     }
-    if (type === "网管服务器" || type === "服务器") {
+    if (type === "网管服务器" || type === "服务器" || type === "数据库服务器") {
       return { key: "server", typeCode: "7101", standardType: "服务器", model: "主机（HOST_ASSET）", vendor: "浪潮", product: "NF5280M6 机架式服务器", software: "银河麒麟高级服务器操作系统 V10" };
     }
     if (type === "网管终端") {
@@ -321,7 +322,8 @@
       return { key: "router", typeCode: "7201", standardType: "路由器", model: "路由器（ROUTE_ASSET）", vendor: "华为", product: "NE40E-X8A 核心路由器", software: "VRP V8" };
     }
     if (type === "交换机") {
-      return { key: "switch", typeCode: "7202", standardType: "交换机", model: "交换机（SW_ASSET）", vendor: "华为", product: "S5735-L24T4S-A1 接入交换机", software: "VRP V8" };
+      const identity = window.PlatformBaselineChecks.switchIdentity(device);
+      return { key: "switch", typeCode: "7202", standardType: "交换机", model: "交换机（SW_ASSET）", vendor: identity.vendor || "未取得", product: identity.model || "未取得", software: device.deviceInfo?.software || device.software || "未取得" };
     }
     if (type === "纵向加密装置") {
       return { key: "vertical-encryption", typeCode: "7302", standardType: "纵向加密装置", model: "纵向加密认证装置（VEAD_ASSET）", vendor: "北京科东", product: "纵向加密认证装置 V3", software: "纵向加密应用 V3.3" };
@@ -523,12 +525,12 @@
       tableSource: tableSource
     };
 
-    device.deviceInfo = {
+    device.deviceInfo = Object.assign({}, device.deviceInfo, {
       assetId: assetId,
       vendor: meta.vendor,
       model: meta.product,
       location: device.site + " · " + getDomainLabel(device.domain)
-    };
+    });
     device.networkInfo = {
       managementIp: managementIp,
       subnet: "10." + siteOctet + "." + domainOctet + ".0/24",
@@ -1184,6 +1186,7 @@
     const managementIp = "10." + siteOctet + ".30." + hostOctet;
     const assetId = "7401350100" + String(seed % 1000000).padStart(6, "0");
     const device = {
+      ...template,
       id: site.id + "-asset-" + template.id,
       siteId: site.id,
       site: getSiteLabel(site),
@@ -1202,8 +1205,8 @@
       isGatewayElement: gatewayElement,
       deviceInfo: {
         assetId: assetId,
-        vendor: "华为",
-        model: "OptiX OSN 1800 网元",
+        vendor: template.vendor || (gatewayElement ? "华为" : "未取得"),
+        model: template.model || (gatewayElement ? "OptiX OSN 1800 网元" : "未取得"),
         location: getSiteLabel(site) + " · " + getDomainLabel(template.domain)
       },
       networkInfo: {
@@ -1963,7 +1966,7 @@
     document.querySelectorAll('.primary-dropdown__item[href]').forEach(function (link) {
       if (!/\/(baseline-security|operation-security|network-attack)\//.test(link.pathname)) return;
       const url = new URL(link.href);
-      if (topology.siteType === "backbone") url.searchParams.delete("site");
+      if (/\/baseline-security\//.test(url.pathname) || topology.siteType === "backbone") url.searchParams.delete("site");
       else url.searchParams.set("site", topology.id);
       link.href = url.href;
     });
@@ -2463,8 +2466,10 @@
       protocols:"未取得"
     };
     const siteTask = device.domain === "backbone" ? null : scanTasks.latest({ type:"baseline", scope:"site", siteId:device.siteId }, true);
-    const baseline = device.domain === "backbone" ? null : window.PlatformBaselineChecks.checkAsset(device, siteTask ? siteTask.id : 0);
+    const baseline = device.domain === "backbone" ? null : assetBaselineRecord(device);
     const baselineRows = baseline ? baseline.items.map(item => [item.group, item.name, "", item.observation, item.status === "pass" ? "合格" : "不合格"]) : [];
+    const support = portraitBaselineSupport(device);
+    if (!support.supported) assessmentMarkup = portraitPanel("基线核查", '<p class="portrait-baseline-support-reason">' + escapeHtml(support.reason) + '</p>', "asset-portrait-panel--overview-vulnerability");
     const options = { device:device, spaceMarkup:spaceMarkup, baseline:baseline, rows:baselineRows, alerts:alerts, exposure:exposure, assessmentMarkup:assessmentMarkup };
     if (window.PortraitGatewayData.isGateway(device)) options.data = getGatewayPortraitData(device);
     return window.PortraitGatewayData.isGateway(device) ? window.PortraitGatewayOverview.render(options) : window.PortraitAssetOverview.render(options);
@@ -2511,19 +2516,6 @@
       (gateway && gatewayPortraitAlarmTab === "transmission" ? window.PortraitTransmissionAlarms.render(getGatewayPortraitData(device), { getRecords:chartOptions.getRecords }) : window.PlatformAlarmUI.viewMarkup(query)) + '</div></div>';
   }
 
-  function getVulnerabilityRows(device, alertCount) {
-    return [
-      ["系统配置", "系统配置不合规", "必检项", "未发现不合规配置", "合格"],
-      ["系统配置", "策略配置不合规", "必检项", "未发现不合规策略", "合格"],
-      ["漏洞风险", "存在安全漏洞", "必检项", alertCount ? "关联告警需进一步核验" : "未发现安全风险漏洞", alertCount ? null : "合格"],
-      ["口令强度", "存在弱口令", "必检项", "未发现弱口令配置", "合格"],
-      ["自主可控", "设备可控性", "非必检", device.deviceInfo.vendor + "设备", "合格"],
-      ["运行情况", "设备发生离线", "必检项", device.status === "离线" || device.onlineStatus === "离线" ? "设备当前处于离线状态" : "设备当前处于在线状态", device.status === "离线" || device.onlineStatus === "离线" ? "不合格" : "合格"],
-      ["运行情况", "设备运行异常", "非必检", device.status === "告警" ? "存在关联告警，建议核查" : "设备运行状态正常", device.status === "告警" ? null : "合格"],
-      ["安全防护", "安全监测覆盖", "非必检", "已纳入安全监测平台", "合格"]
-    ];
-  }
-
   function getAssetPortraitScore(device, alerts) {
     return Math.max(68, 92 - alerts.length * 8 - (device.status === "告警" ? 4 : 0));
   }
@@ -2542,7 +2534,8 @@
   function renderAssetBaselineHistory(device) {
     const host = document.querySelector("[data-asset-baseline-history]");
     if (!host || !device || activeAssetPortraitTab !== "vulnerability") return;
-    const records = scanTasks.list(assetBaselineTaskQuery(device), true);
+    const support = portraitBaselineSupport(device);
+    const records = support.supported ? scanTasks.list(assetBaselineTaskQuery(device), true) : [];
     const newestId = records.length ? records[0].id : "";
     if (newestId !== assetBaselineHistoryRenderedTaskId) assetBaselineHistoryPage = 1;
     assetBaselineHistoryRenderedTaskId = newestId;
@@ -2557,8 +2550,21 @@
     }).join("");
     host.innerHTML = records.length ?
       '<ul class="asset-portrait-history">' + rows + '</ul><div class="asset-portrait-history-pagination"><span>共 ' + records.length + ' 条 · 第 ' + assetBaselineHistoryPage + ' / ' + pages + ' 页</span><div><button type="button" data-asset-baseline-history-page="' + (assetBaselineHistoryPage - 1) + '"' + (assetBaselineHistoryPage === 1 ? ' disabled' : '') + '>上一页</button><button type="button" data-asset-baseline-history-page="' + (assetBaselineHistoryPage + 1) + '"' + (assetBaselineHistoryPage === pages ? ' disabled' : '') + '>下一页</button></div></div>' :
-      '<div class="asset-portrait-history-empty">暂无基线核查记录。完成一次核查后将在这里留痕。</div>';
+      '<div class="asset-portrait-history-empty">' + escapeHtml(support.supported ? '暂无基线核查记录。完成一次核查后将在这里留痕。' : support.reason) + '</div>';
 
+  }
+
+  function portraitBaselineSupport(device) {
+    return window.PlatformBaselineChecks.supportFor?.(device) || { supported: false, reason: "未取得核查支持信息" };
+  }
+
+  function assetBaselineRecord(device) {
+    const support = portraitBaselineSupport(device);
+    if (!support.supported) return { asset: device, items: [], passed: 0, failed: 0, rate: null, state: "na", checkTask: null };
+    const assetTask = scanTasks.latest(assetBaselineTaskQuery(device), true);
+    const siteTask = scanTasks.latest({ type: "baseline", scope: "site", siteId: device.siteId }, true);
+    const task = [assetTask, siteTask].filter(Boolean).sort((a, b) => (b.startedAt + b.durationMs) - (a.startedAt + a.durationMs))[0] || null;
+    return Object.assign(window.PlatformBaselineChecks.checkAsset(device, task ? task.id : 0), { checkTask: task });
   }
 
   function renderAssetPortraitVulnerability(device, model) {
@@ -2569,7 +2575,9 @@
       ["系统配置", 92], ["运行情况", device.status === "告警" ? 76 : 90], ["安全防护", 86],
       ["口令强度", 88], ["自主可控", 84], ["漏洞风险", alerts.length ? 72 : 91]
     ];
-    const rows = getVulnerabilityRows(device, alerts.length);
+    const support = portraitBaselineSupport(device), baseline = assetBaselineRecord(device);
+    const rows = [];
+    renderedAssetBaselineResultId = baseline.checkTask?.id || "";
     const scan = scanTasks.latest({ type:"vulnerability", scope:"asset", siteId:device.siteId, assetId:device.id }, true);
     renderedAssetScanId = scan ? scan.id : "";
     const findings = scan ? window.PlatformBaselineChecks.scanAsset(device, scan.id).findings : [];
@@ -2577,9 +2585,9 @@
     return '<div class="asset-portrait-vulnerability-view">' +
       '<section class="asset-portrait-baseline-task" data-asset-baseline-task role="group" aria-label="当前资产基线核查进度" hidden></section>' +
       portraitPanel("评估维度", renderPortraitRadar(dimensions, false), "asset-portrait-panel--dimension") +
-      portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><div class="asset-portrait-assessment-actions"><section><strong>基线核查</strong><button type="button" data-portrait-baseline-check>核查当前资产</button><small data-asset-baseline-time>核查时间：—</small></section><section><strong>漏洞扫描</strong><button type="button" data-portrait-vulnerability-scan>扫描当前资产</button><small data-asset-scan-time>扫描时间：—</small></section></div></div>') +
+      portraitPanel("安全评估", '<div class="asset-portrait-security-score"><div class="asset-portrait-score-gauge" style="--score:' + score + '"><strong>' + score + '</strong><span>安全评分</span></div><p>' + (score >= 85 ? "资产安全性较高" : "资产存在待核验事项") + '</p><div class="asset-portrait-assessment-actions"><section><strong>基线核查</strong><button type="button" data-portrait-baseline-check' + (support.supported ? '' : ' disabled title="' + escapeHtml(support.reason) + '"') + '>核查当前资产</button>' + (support.supported ? '' : '<small class="portrait-baseline-support-reason">' + escapeHtml(support.reason) + '</small>') + '<small data-asset-baseline-time>核查时间：—</small></section><section><strong>漏洞扫描</strong><button type="button" data-portrait-vulnerability-scan>扫描当前资产</button><small data-asset-scan-time>扫描时间：—</small></section></div></div>') +
       portraitPanel("历史评估", '<div class="asset-portrait-history-content" data-asset-baseline-history></div>', "asset-portrait-panel--history") +
-      portraitPanel("评估明细", window.PortraitGatewayDetail.renderAssessment(rows, { vulnerabilities: vulnerabilities, scanCompleted: !!scan, initialTab: assetAssessmentTab }), "asset-portrait-panel--wide asset-portrait-panel--table") +
+      portraitPanel("评估明细", window.PortraitGatewayDetail.renderAssessment(rows, { baselineItems: baseline.items, baselineUnsupportedReason: support.supported ? "" : support.reason, vulnerabilities: vulnerabilities, scanCompleted: !!scan, initialTab: assetAssessmentTab }), "asset-portrait-panel--wide asset-portrait-panel--table") +
     '</div>';
   }
 
@@ -2618,6 +2626,7 @@
       window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
       window.PortraitCharts.bindAlarmSummary(content, getPortraitDeviceAlerts(device), getAssetPortraitAlarmChartOptions(device));
       window.PortraitAssetOverview.bind(content);
+      window.PortraitGatewayDetail.bind(content);
     window.PortraitAssetExposure.bind(content);
       content.querySelectorAll('table:not(.pb-table):not(.pao-assessment-table):not(.pae-table):not(.pgd-table)').forEach(table => window.PlatformContentLayers.paginate(table));
       backboneOperations.restoreBookmark(portraitFocus);
@@ -2658,12 +2667,15 @@
     const query = assetBaselineTaskQuery(device);
     const scanQuery = { type:"vulnerability", scope:"asset", siteId:device.siteId, assetId:device.id };
     const scan = scanTasks.latest(scanQuery), completedScan = scanTasks.latest(scanQuery, true);
-    const completedBaseline = scanTasks.latest(query, true);
+    const support = portraitBaselineSupport(device);
+    const completedBaseline = support.supported ? assetBaselineRecord(device).checkTask : null;
     const baselineTime = document.querySelector('[data-asset-baseline-time]'), scanTime = document.querySelector('[data-asset-scan-time]');
     if (baselineTime) baselineTime.textContent = '核查时间：' + (completedBaseline ? formatAssetBaselineTime(completedBaseline.startedAt + completedBaseline.durationMs) : '—');
     if (scanTime) scanTime.textContent = scan && !scanTasks.progress(scan).done ? '扫描中' : '扫描时间：' + (completedScan ? formatAssetBaselineTime(completedScan.startedAt + completedScan.durationMs) : '—');
     if ((completedScan ? completedScan.id : '') !== renderedAssetScanId) { renderAssetPortrait(device); return; }
-    const task = scanTasks.latest(query);
+    const latestResultId = assetBaselineRecord(device).checkTask?.id || "";
+    if (latestResultId !== renderedAssetBaselineResultId) { renderAssetPortrait(device); return; }
+    const task = support.supported ? scanTasks.latest(query) : null;
     const lastCompleted = scanTasks.latest(query, true);
     if ((lastCompleted ? lastCompleted.id : "") !== assetBaselineHistoryRenderedTaskId) renderAssetBaselineHistory(device);
     host.hidden = !task;
@@ -2677,7 +2689,7 @@
   function openAssetBaselineConfirm(trigger, type = "baseline") {
     const device = deviceRegistry.get(assetPortraitDeviceId);
     const popover = document.querySelector("[data-asset-baseline-confirm]");
-    if (!device || !popover) return;
+    if (!device || !popover || (type === "baseline" && !portraitBaselineSupport(device).supported)) return;
     pendingAssetBaselineDeviceId = device.id;
     pendingAssetTaskType = type;
     popover.querySelector("#asset-baseline-confirm-title").textContent = type === "baseline" ? "基线核查确认" : "漏洞扫描确认";
@@ -2700,9 +2712,12 @@
     const device = deviceRegistry.get(pendingAssetBaselineDeviceId);
     if (!device) { closeAssetBaselineConfirm(false); return; }
     const type = pendingAssetTaskType;
+    if (type === "baseline" && !portraitBaselineSupport(device).supported) { closeAssetBaselineConfirm(false); return; }
+    const totalUnits = type === "baseline" ? window.PlatformBaselineChecks.rulesFor(device).length : scanTasks.BASELINE_ITEM_COUNT;
+    if (!totalUnits) { closeAssetBaselineConfirm(false); showToast("当前资产没有已启用的适用核查项"); return; }
     scanTasks.start({
       type: type, scope: "asset", siteId: device.siteId, siteLabel: device.site,
-      assetId: device.id, assetName: device.name, totalUnits: scanTasks.BASELINE_ITEM_COUNT,
+      assetId: device.id, assetName: device.name, totalUnits: totalUnits,
       unitLabel: "项", score: getAssetPortraitScore(device, getPortraitDeviceAlerts(device))
     });
     closeAssetBaselineConfirm();
@@ -2978,7 +2993,7 @@
     ];
     return '<div class="space-portrait-overview">' +
       spaceOverviewPanel("网络空间图", window.PortraitTopologyPreview.renderSpace(window.NetworkTopology.getScene()), "space-portrait-overview__map", "topology") +
-      spaceOverviewPanel("基线核查", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + (baseline.rate === null ? "—" : baseline.rate.toFixed(1) + "%") + '</strong><span>基线项合规率</span></div></div><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + spaceOverviewIcon(row[2]) + row[0] + '</span><strong>' + row[1] + (row[0] === "存在不合规资产" ? ' 台' : ' 项') + '</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk", "shield") +
+      spaceOverviewPanel("基线核查", '<div class="space-portrait-risk-head">' + spacePortraitIcon("shield", "") + '<div><strong>' + (baseline.rate === null ? "—" : baseline.rate.toFixed(1) + "%") + '</strong><span>基线项合规率</span></div></div><p class="portrait-baseline-scope-note">已纳入核查 ' + baseline.includedAssets + ' 台 · 未纳入核查 ' + baseline.excludedAssets + ' 台</p><ul class="space-portrait-risk-list">' + riskItems.map(function (row) { return '<li><span>' + spaceOverviewIcon(row[2]) + row[0] + '</span><strong>' + row[1] + (row[0] === "存在不合规资产" ? ' 台' : ' 项') + '</strong></li>'; }).join("") + '</ul>', "space-portrait-overview__risk", "shield") +
       spaceOverviewPanel("安全告警", '<div class="space-portrait-overview-alarm-body"><div class="space-portrait-overview-alarm-total">' + spaceOverviewIcon("bell") + '<strong>' + snapshot.alerts.length + '</strong><span>告警总数</span></div><ul class="space-portrait-recent-alerts">' + (snapshot.alerts.length ? snapshot.alerts.slice(0, 5).map(function (alert) { return '<li><span class="asset-portrait-level is-' + getPortraitSeverity(alert).key + '">' + getPortraitSeverity(alert).label + '</span><span>' + escapeHtml(alert.title) + '</span></li>'; }).join("") : '<li class="is-empty">暂无安全告警</li>') + '</ul></div>', "space-portrait-overview__alerts", "bell") +
       spaceOverviewPanel("暴露面", '<div class="space-portrait-exposure">' + spaceOverviewMetric("开放端口", snapshot.assets.length * 2, "ports") + spaceOverviewMetric("网络访问可达域", domainKeys.length, "topology") + spaceOverviewMetric("异常外设接入", 0, "peripheral") + spaceOverviewMetric("应用协议类型", 3, "protocol") + '</div>', "space-portrait-overview__exposure", "ports") +
       spaceOverviewPanel("资产管控", '<div class="space-portrait-control-body"></div>', "space-portrait-overview__control", "control") +
