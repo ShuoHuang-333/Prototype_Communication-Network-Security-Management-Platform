@@ -114,17 +114,13 @@
     const checked = total.passed + total.failed;
     const rate = percent(total.passed, checked);
     const rateLabel = rate === null ? "—" : rate.toFixed(1) + "%";
-    const donut = document.querySelector("[data-compliance-donut]");
-    const compliantAngle = rate === null ? 0 : rate * 3.6;
-    donut.style.background = checked > 0
-      ? "conic-gradient(from 0deg, var(--baseline-emerald, var(--color-success)) 0deg " + compliantAngle + "deg, var(--baseline-red, var(--color-error)) " + compliantAngle + "deg 360deg)"
-      : "conic-gradient(var(--color-divider) 0deg 360deg)";
-    donut.innerHTML = '<span><strong>' + rateLabel + '</strong><small>按项合规率</small></span>';
-    donut.setAttribute("aria-label", "全省基线按项合规率 " + rateLabel);
-    document.querySelector("[data-overview-checked]").textContent = records.length.toLocaleString("zh-CN") + " 台资产";
+    document.querySelector("[data-compliance-rate-value]").textContent = rateLabel;
+    document.querySelector("[data-compliance-rate]").setAttribute("aria-label", "全省基线按项合规率 " + rateLabel);
     document.querySelector("[data-compliance-legend]").innerHTML = [
       ["is-pass", "合规", total.passed], ["is-fail", "不合规", total.failed]
-    ].map(function (item) { return '<div class="' + item[0] + '"><span><i class="baseline-legend-dot ' + item[0] + '"></i>' + item[1] + '</span><strong>' + item[2].toLocaleString("zh-CN") + ' <small>项</small></strong></div>'; }).join("");
+    ].map(function (item) {
+      return '<div class="' + item[0] + '"><span><i class="baseline-legend-dot ' + item[0] + '"></i>' + item[1] + '</span><strong>' + item[2].toLocaleString("zh-CN") + ' <small>项</small></strong></div>';
+    }).join("") + '<div class="is-assets"><span><i class="baseline-legend-dot is-assets"></i>核查资产</span><strong><span data-overview-checked>' + records.length.toLocaleString("zh-CN") + '</span> <small>台</small></strong></div>';
 
     const assetCount = records.length;
     const distribution = [
@@ -167,7 +163,6 @@
   function renderObjectCounts() {
     const host = document.querySelector('[data-baseline-object-counts]');
     if (!host) return;
-    const assets = allAssets();
     const labels = {host:'主机', switch:'交换机', encryption:'纵向加密装置', firewall:'防火墙'};
     const icons = {
       host: '<rect x="3" y="3" width="18" height="6" rx="1.5"/><rect x="3" y="15" width="18" height="6" rx="1.5"/><path d="M7 6h.01M7 18h.01M11 6h6M11 18h6M7 9v6m10-6v6"/>',
@@ -177,9 +172,8 @@
     };
     host.innerHTML = '<span class="baseline-object-counts__label">核查对象</span>' + Object.entries(labels).map(([category,label]) => {
       const count = records.filter(record => core.supportFor(record.asset).category === category).length;
-      const allSwitches = category === 'switch' ? assets.filter(asset => familyFor(asset) === 'switch').length : 0;
-      const title = category === 'switch' ? '已适配 ' + count + ' / ' + allSwitches + ' 台；仅支持已适配的厂家、型号' : label + '，共 ' + count + ' 台';
-      return '<button type="button" class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[category] + '</svg><span>' + label + '</span><strong>' + count + '</strong><span>台</span>' + (category === 'switch' ? '<small>已适配 / 共 ' + allSwitches + ' 台</small>' : '') + '</button>';
+      const title = label + '，共 ' + count + ' 台';
+      return '<button type="button" class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[category] + '</svg><span>' + label + '</span><strong>' + count + '</strong><span>台</span></button>';
     }).join('') + '<span class="baseline-object-count__note">数据库服务器、路由器不支持核查</span>';
   }
 
