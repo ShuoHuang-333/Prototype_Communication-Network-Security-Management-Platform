@@ -25,6 +25,8 @@
   let baselinePageSize = 20;
   let baselineTotalPages = 1;
   let baselineReturnFocus = null;
+  let baselineTaskReturn = null;
+  let assetHistory = [];
   const baselineFilters = { site: [], type: [], state: [], search: "" };
   let baselineSort = "failed-desc";
   let baselineFilterField = "";
@@ -32,6 +34,18 @@
   let nodeSortDescending = false;
   const baselineFieldLabels = { site: "所属节点", type: "设备类型", state: "核查结果", search: "设备名称" };
   const detailColumns = window.TableColumnControls.create(core.getDetailColumnDefinitions());
+  const executionLabels = { success: "核查成功", failed: "核查失败", running: "核查中" };
+  const historyColumns = window.TableColumnControls.create([
+    { label: "序号", controls: false },
+    { label: "任务名称／编号", value: row => (row.task.name || "基线核查") + " " + row.task.id, filterKind: "text" },
+    { label: "下发时间", value: row => formatCheckTime(row.task.dispatchedAt), filterKind: "date", sortable: true },
+    { label: "执行状态", value: row => executionLabels[row.device.status], filterKind: "enum" },
+    { label: "核查项数", value: row => row.record.taskResultEmpty ? null : row.record.items.length, kind: "number", filterKind: false, sortable: true },
+    { label: "合格项数", value: row => row.record.taskResultEmpty ? null : row.record.passed, kind: "number", filterKind: false, sortable: true },
+    { label: "不合格项数", value: row => row.record.taskResultEmpty ? null : row.record.failed, kind: "number", filterKind: false, sortable: true },
+    { label: "合规率", value: row => percent(row.record.passed, row.record.passed + row.record.failed), kind: "number", filterKind: false, sortable: true },
+    { label: "操作", controls: false }
+  ], { defaultSort: { index: 2, direction: "desc" } });
   const vulnerabilityCve = item => item.cve || (/^CVE-\d{4}-\d+$/i.test(item.id || "") ? item.id : "");
   const vulnerabilityLevel = item => item.level || item.severity || "--";
   // Front-end catalog records, independently constructed for this interface.
@@ -126,7 +140,6 @@
     const distribution = [
       ["is-pass", "合规", total.passAssets], ["is-fail", "不合规", total.failAssets]
     ];
-    document.querySelector("[data-overview-asset-total]").textContent = assetCount.toLocaleString("zh-CN") + " 台资产";
     document.querySelector("[data-asset-stacked]").innerHTML = distribution.map(function (item) {
       const width = assetCount ? item[2] / assetCount * 100 : 0;
       return '<span class="baseline-asset-stacked__segment ' + item[0] + '" style="width:' + width + '%" title="' + item[1] + ' ' + item[2] + ' 台"></span>';
@@ -150,7 +163,7 @@
     document.querySelector("[data-overview-node-count]").textContent = bySite.length + " 个节点";
     document.querySelector("[data-node-sort-label]").textContent = nodeSortDescending ? "高→低" : "低→高";
     document.querySelector("[data-node-sort]").setAttribute("aria-pressed", String(nodeSortDescending));
-    document.querySelector("[data-node-sort]").setAttribute("aria-label", "切换为节点合规率" + (nodeSortDescending ? "由低到高" : "由高到低"));
+    document.querySelector("[data-node-sort]").setAttribute("aria-label", "切换为区域合规率" + (nodeSortDescending ? "由低到高" : "由高到低"));
     document.querySelector("[data-node-chart]").innerHTML = bySite.map(function (node, index) {
       const label = node.rate === null ? "—" : node.rate.toFixed(1) + "%";
       const selected = baselineFilters.site.includes(node.id);
@@ -434,8 +447,6 @@
 
   function renderVulnerabilityLibrary() {
     const items = governance.vulnerability.items.map(item => Object.assign({}, vulnerabilityCatalogDetails[item.id] || {}, item));
-    const summary = [["漏洞总数", items.length], ...["高危", "中危", "低危", "信息"].map(label => [label, items.filter(item => vulnerabilityLevel(item) === label).length]), ...(items.some(item => vulnerabilityLevel(item) === "--") ? [["--", items.filter(item => vulnerabilityLevel(item) === "--").length]] : [])];
-    document.querySelector("[data-vuln-library-summary]").innerHTML = summary.map(([label, count]) => '<span>' + escapeHtml(label) + ' <strong>' + count + '</strong></span>').join("");
     const rows = vulnerabilityColumns.apply(items);
     const table = document.querySelector("[data-vuln-library-table]");
     table.querySelector("thead").outerHTML = vulnerabilityColumns.header();
@@ -507,10 +518,9 @@
     return '<span class="status-tag ' + meta[1] + '">' + escapeHtml(label || meta[0]) + '</span>';
   }
 
-  function checkCompletionTime(task) {
-    if (!task || !Number.isFinite(task.startedAt) || !Number.isFinite(task.durationMs) || task.durationMs < 0) return "未记录";
-    const date = new Date(task.startedAt + task.durationMs);
-    if (!Number.isFinite(date.getTime())) return "未记录";
+  function formatCheckTime(value) {
+    const date = new Date(value == null || value === "" ? NaN : value);
+    if (!Number.isFinite(date.getTime())) return "未取得";
     return date.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).replaceAll("/", "-");
   }
 
@@ -518,27 +528,65 @@
     const total = active.items.length;
     const checked = active.passed + active.failed;
     const rate = percent(active.passed, checked);
-    const coverage = percent(checked, total);
     const rateLabel = rate === null ? "—" : rate.toFixed(1) + "%";
     const angle = rate === null ? 0 : rate * 3.6;
     const chart = checked ? "conic-gradient(from 0deg, var(--baseline-emerald, var(--color-success)) 0deg " + angle + "deg, var(--color-error) " + angle + "deg 360deg)" : "var(--color-divider)";
-    const counters = [["", "全部适用", total, "is-all"], ["pass", "合格", active.passed, "is-pass"], ["fail", "不合格", active.failed, "is-fail"]];
+    const counters = [["", "核查项数", total, "is-all"], ["pass", "合格", active.passed, "is-pass"], ["fail", "不合格", active.failed, "is-fail"]];
     const metrics = counters.map(function (item) {
-      return '<button type="button" class="baseline-detail-metric ' + item[3] + '" data-baseline-detail-filter="' + item[0] + '" aria-pressed="false" aria-label="查看' + item[1] + '基线项，共 ' + item[2] + ' 项"' + (item[2] ? '' : ' disabled') + '><span class="baseline-detail-metric__label">' + item[1] + '</span><span class="baseline-detail-metric__value"><strong>' + item[2] + '</strong><small>项</small></span></button>';
+      const value = active.taskResultEmpty ? "—" : item[2];
+      return '<button type="button" class="baseline-detail-metric ' + item[3] + '" data-baseline-detail-filter="' + item[0] + '" aria-pressed="false" aria-label="' + item[1] + '基线项，共 ' + value + ' 项"' + (item[2] ? '' : ' disabled') + '><span class="baseline-detail-metric__label">' + item[1] + '</span><span class="baseline-detail-metric__value"><strong>' + value + '</strong><small>项</small></span></button>';
     }).join("");
-    const coverageLabel = coverage === null ? "暂无适用项" : coverage.toFixed(1) + "%";
-    document.querySelector("[data-baseline-detail-state]").innerHTML = resultTag(active.state, total ? resultLabels[active.state] : "未配置适用项");
     document.querySelector("[data-baseline-summary]").innerHTML =
-      '<div class="baseline-result__main"><div class="baseline-result__compliance"><div class="baseline-result__donut" style="background:' + chart + '" role="img" aria-label="基线合规率 ' + rateLabel + '" title="合规率 = 合格项 ÷ 全部适用项"><span><strong>' + rateLabel + '</strong><small>合格 ÷ 全部适用</small></span></div></div><div class="baseline-result__overview"><div class="baseline-detail-metrics">' + metrics + '</div><div class="baseline-result__coverage"><div><span>已核查 <strong>' + checked + ' / ' + total + '</strong> 项</span><span>核查覆盖率 <strong>' + coverageLabel + '</strong></span></div><div class="baseline-result__coverage-track" role="img" aria-label="核查覆盖率 ' + coverageLabel + '"><span style="width:' + (coverage || 0) + '%"></span></div></div></div></div>';
+      '<div class="baseline-result__main"><div class="baseline-result__compliance"><div class="baseline-result__donut" style="background:' + chart + '" role="img" aria-label="基线合规率 ' + rateLabel + '" title="合规率 = 合格项 ÷ 核查项数"><span><strong>' + rateLabel + '</strong><small>合格 ÷ 核查项数</small></span></div></div><div class="baseline-result__overview"><div class="baseline-detail-metrics">' + metrics + '</div></div></div>';
+  }
+
+  function resultForDevice(device) {
+    const items = device.status === "success" && Array.isArray(device.result?.items) ? device.result.items : [];
+    const passed = items.filter(item => item.status === "pass").length;
+    const failed = items.filter(item => item.status === "fail").length;
+    const emptyMessages = {
+      success: "尚未取得本次任务的核查结果。",
+      failed: "本次设备核查失败，暂无核查结果。",
+      running: "本次设备正在核查中，暂无核查结果。"
+    };
+    return {
+      asset: device.asset, items, passed, failed,
+      state: items.length ? (failed ? "fail" : "pass") : "na",
+      taskExecutionStatus: device.status,
+      taskExecutionLabel: executionLabels[device.status],
+      taskResultEmpty: !items.length,
+      emptyMessage: emptyMessages[device.status]
+    };
+  }
+
+  function openTaskResult(device, executionLabel, trigger, onReturn) {
+    active = resultForDevice(device);
+    baselineReturnFocus = trigger;
+    baselineTaskReturn = onReturn;
+    detailColumns.close(false);
+    detailColumns.reset();
+    renderDetail();
   }
 
   function renderDetail() {
     if (!active) return;
     const asset = active.asset;
-    const domain = window.PlatformSiteInventory.getDomainLabel(asset.domain);
+    const domain = asset.domain ? window.PlatformSiteInventory.getDomainLabel(asset.domain) : "未取得";
+    const back = document.querySelector('button[data-baseline-back]');
+    back.className = baselineTaskReturn ? "button-secondary baseline-dialog-back" : "content-dialog__close";
+    back.textContent = baselineTaskReturn ? "← 返回" : "×";
+    back.setAttribute("aria-label", baselineTaskReturn ? "返回核查任务详情" : "关闭基线核查详情");
     document.querySelector("[data-baseline-position]").textContent = asset.site + " / " + domain;
     document.querySelector("[data-baseline-type-badge]").textContent = asset.type;
-    document.querySelector("[data-baseline-identity]").innerHTML = '<h4 class="baseline-identity__name">' + escapeHtml(asset.name) + '</h4><dl class="monitor-dl"><dt>资产编号</dt><dd class="baseline-identity__id">' + escapeHtml(asset.id || "未记录") + '</dd><dt>所属节点</dt><dd>' + escapeHtml(asset.site) + '</dd><dt>所属安全域</dt><dd>' + escapeHtml(domain) + '</dd><dt>资产来源</dt><dd>网络拓扑资产清单</dd></dl>';
+    const ip = asset.networkInfo?.managementIp || asset.ip || asset.ipAddress || "未取得";
+    const model = asset.deviceInfo?.model || asset.model || asset.productName || "未取得";
+    document.querySelector("[data-baseline-identity]").innerHTML = '<h4 class="baseline-identity__name">' + escapeHtml(asset.name) + '</h4><dl class="monitor-dl"><dt>资产IP</dt><dd>' + escapeHtml(ip) + '</dd><dt>型号</dt><dd>' + escapeHtml(model) + '</dd><dt>所属节点</dt><dd>' + escapeHtml(asset.site) + '</dd><dt>所属安全域</dt><dd>' + escapeHtml(domain) + '</dd></dl>';
+    assetHistory = window.PlatformBaselineTaskUI.readTasks().flatMap(task =>
+      task.deviceResults.filter(device => device.assetId === asset.id).map(device => ({ task, device, record: resultForDevice(device) }))
+    ).map((row, index) => ({ ...row, id: String(index) }));
+    historyColumns.reset();
+    renderAssetHistory();
+    selectDetailTab("results");
     renderDetailSummary();
     renderItems();
     layers.open(document.querySelector('[data-baseline-detail]'), { trigger: baselineReturnFocus, onClose: closeBaselineDetail, focus: document.querySelector('button[data-baseline-back]') });
@@ -546,8 +594,16 @@
 
   function closeBaselineDetail() {
     detailColumns.close(false);
+    historyColumns.close(false);
     const wasOpen = !document.querySelector('[data-baseline-detail]').hidden;
-    layers.close(document.querySelector('[data-baseline-detail]'));
+    const onReturn = baselineTaskReturn;
+    baselineTaskReturn = null;
+    layers.close(document.querySelector('[data-baseline-detail]'), !onReturn);
+    if (wasOpen && onReturn) {
+      baselineReturnFocus = null;
+      onReturn();
+      return;
+    }
     if (wasOpen && baselineReturnFocus && !baselineReturnFocus.isConnected) {
       const replacement = Array.from(document.querySelectorAll('[data-baseline-open]')).find(button => active && button.dataset.baselineOpen === active.asset.id);
       (replacement || document.querySelector('[data-baseline-header-filter="search"]')).focus({ preventScroll: true });
@@ -555,15 +611,20 @@
     baselineReturnFocus = null;
   }
 
+  function baselineItemRows(items, emptyMessage) {
+    return items.length ? items.map(function (item, index) {
+      const values = core.detailCellValues(item);
+      return '<tr><td>' + (index + 1) + '</td>' + values.map((value, column) => '<td>' + (column === 2 && ['pass', 'fail'].includes(item.status) ? resultTag(item.status) : escapeHtml(value)) + '</td>').join('') + '</tr>';
+    }).join("") : '<tr><td class="monitor-empty" colspan="8">' + escapeHtml(emptyMessage) + '</td></tr>';
+  }
+
   function renderItems() {
     if (!active) return;
     const items = detailColumns.apply(active.items);
     const table = document.querySelector('.monitor-table--baseline-items');
     table.querySelector('thead').innerHTML = detailColumns.header().replace(/^<thead>|<\/thead>$/g, '');
-    document.querySelector("[data-baseline-items]").innerHTML = items.length ? items.map(function (item, index) {
-      const values = core.detailCellValues(item);
-      return '<tr><td>' + (index + 1) + '</td>' + values.map((value, column) => '<td>' + (column === 2 && ['pass', 'fail'].includes(item.status) ? resultTag(item.status) : escapeHtml(value)) + '</td>').join('') + '</tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="8">' + (active.items.length ? "该筛选条件下没有基线项。" : "当前设备没有已启用的适用基线项。") + '</td></tr>';
+    document.querySelector("[data-baseline-items]").innerHTML = baselineItemRows(items,
+      active.items.length ? "该筛选条件下没有基线项。" : (active.emptyMessage || "当前设备没有已启用的适用基线项。"));
     document.querySelector("[data-baseline-item-count]").textContent = "显示 " + items.length + " / " + active.items.length + " 项";
     const result = detailColumns.getFilter(3) || [];
     document.querySelectorAll("[data-baseline-detail-filter]").forEach(function (button) { const code = button.dataset.baselineDetailFilter; button.setAttribute("aria-pressed", String(code ? result.length === 1 && result[0] === (code === 'pass' ? '合格' : '不合格') : result.length === 0)); });
@@ -575,7 +636,101 @@
     table.parentElement.scrollTop = 0;
   }
 
+  function selectDetailTab(view) {
+    detailColumns.close(false);
+    historyColumns.close(false);
+    document.querySelectorAll("[data-baseline-detail-tab]").forEach(button => {
+      const selected = button.dataset.baselineDetailTab === view;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    document.getElementById("baseline-detail-results-panel").hidden = view !== "results";
+    document.getElementById("baseline-detail-history-panel").hidden = view !== "history";
+  }
+
+  function renderAssetHistory() {
+    const table = document.querySelector(".baseline-history-table");
+    const rows = historyColumns.apply(assetHistory);
+    table.querySelector("thead").innerHTML = historyColumns.header().replace(/^<thead>|<\/thead>$/g, "");
+    table.querySelector("tbody").innerHTML = rows.length ? rows.map((row, index) => {
+      const record = row.record;
+      const number = value => record.taskResultEmpty ? "—" : value;
+      const rate = percent(record.passed, record.passed + record.failed);
+      const statusClass = { success: "success", failed: "danger", running: "warning" }[row.device.status];
+      return '<tr><td>' + (index + 1) + '</td><td><strong>' + escapeHtml(row.task.name || "基线核查") + '</strong><small>' + escapeHtml(row.task.id) + '</small></td>' +
+        '<td>' + escapeHtml(formatCheckTime(row.task.dispatchedAt)) + '</td><td><span class="status-tag status-tag--' + statusClass + '">' + executionLabels[row.device.status] + '</span></td>' +
+        '<td>' + number(record.items.length) + '</td><td>' + number(record.passed) + '</td><td>' + number(record.failed) + '</td><td>' + (rate === null ? "—" : rate.toFixed(1) + "%") + '</td>' +
+        '<td><button type="button" class="monitor-link" data-baseline-history-result="' + row.id + '">查看结果</button></td></tr>';
+    }).join("") : '<tr><td colspan="9" class="monitor-empty">' + (assetHistory.length ? "当前条件下没有历史核查记录" : "暂无历史核查记录") + '</td></tr>';
+    historyColumns.bind(table, renderAssetHistory);
+    layers.paginate(table, { label: "历史核查情况分页" }).update(true);
+  }
+
+  function openHistoryResult(row, trigger) {
+    historyColumns.close(false);
+    const record = row.record;
+    const rate = percent(record.passed, record.passed + record.failed);
+    const metrics = [
+      ["执行状态", executionLabels[row.device.status]],
+      ["核查项数", record.taskResultEmpty ? "—" : record.items.length],
+      ["合格项数", record.taskResultEmpty ? "—" : record.passed],
+      ["不合格项数", record.taskResultEmpty ? "—" : record.failed],
+      ["合规率", rate === null ? "—" : rate.toFixed(1) + "%"]
+    ];
+    const pane = layers.openInline("历史核查详情", [
+      '<div class="baseline-history-context"><strong>' + escapeHtml(active.asset.name) + '</strong>',
+      '<span>' + escapeHtml((row.task.name || "基线核查") + " ／ " + row.task.id) + '</span>',
+      '<span>下发时间 ' + escapeHtml(formatCheckTime(row.task.dispatchedAt)) + '</span></div>',
+      '<dl class="baseline-history-metrics">' + metrics.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + escapeHtml(String(value)) + '</dd></div>').join("") + '</dl>',
+      '<section class="panel-card baseline-history-items"><header class="monitor-card-head"><h3>核查结果</h3><button type="button" class="button-secondary" data-history-items-reset>重置</button></header>',
+      '<div class="monitor-table-scroll"><table class="monitor-table monitor-table--baseline-items"><thead></thead><tbody></tbody></table></div></section>'
+    ].join(""), trigger);
+    pane.classList.add("baseline-history-result");
+    const columns = window.TableColumnControls.create(core.getDetailColumnDefinitions());
+    const table = pane.querySelector("table");
+    function render() {
+      table.querySelector("thead").innerHTML = columns.header().replace(/^<thead>|<\/thead>$/g, "");
+      table.querySelector("tbody").innerHTML = baselineItemRows(columns.apply(record.items),
+        record.items.length ? "该筛选条件下没有基线项。" : record.emptyMessage);
+      columns.bind(table, render);
+      layers.paginate(table, { label: "历史核查项分页" }).update(true);
+      // Header rerenders can remove the focused filter or sort control.
+      if (!pane.contains(document.activeElement)) {
+        table.tabIndex = -1;
+        table.focus({ preventScroll: true });
+      }
+    }
+    pane.querySelector("[data-history-items-reset]").addEventListener("click", () => { columns.close(false); columns.reset(); render(); });
+    pane.querySelector("[data-content-inline-back]").addEventListener("click", () => columns.close(false));
+    render();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    const detailTabs = document.querySelector(".baseline-detail-tabs");
+    detailTabs.addEventListener("click", event => {
+      const button = event.target.closest("[data-baseline-detail-tab]");
+      if (button) selectDetailTab(button.dataset.baselineDetailTab);
+    });
+    detailTabs.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const tabs = Array.from(detailTabs.querySelectorAll("[role=tab]"));
+      const index = tabs.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      selectDetailTab(tabs[next].dataset.baselineDetailTab);
+      tabs[next].focus({ preventScroll: true });
+    });
+    document.querySelector("[data-baseline-history-reset]").addEventListener("click", () => {
+      historyColumns.close(false);
+      historyColumns.reset();
+      renderAssetHistory();
+    });
+    document.querySelector(".baseline-history-table").addEventListener("click", event => {
+      const button = event.target.closest("[data-baseline-history-result]");
+      if (!button) return;
+      const row = assetHistory.find(item => item.id === button.dataset.baselineHistoryResult);
+      if (row) openHistoryResult(row, button);
+    });
     document.querySelector('[data-baseline-object-counts]')?.addEventListener('click', event => {
       const button = event.target.closest('[data-baseline-object-category]');
       if (!button) return;
@@ -659,6 +814,7 @@
       const button = event.target.closest("[data-baseline-detail-filter]");
       if (!button || button.disabled) return;
       const code = button.dataset.baselineDetailFilter;
+      selectDetailTab("results");
       detailColumns.close(false); detailColumns.setFilter(3, code ? [code === 'pass' ? '合格' : '不合格'] : undefined);
       renderItems();
     });
@@ -670,7 +826,7 @@
     document.querySelectorAll("[data-vulnerability-close]").forEach(function (button) { button.addEventListener("click", closeVulnerabilityDetail); });
     document.querySelector("[data-baseline-reset]").addEventListener("click", function () { baselineFilters.site = []; baselineFilters.type = []; baselineFilters.state = []; baselineFilters.search = ""; baselineSort = "failed-desc"; closeBaselineFilter(false); renderOverview(); resetBaselinePage(); });
     document.querySelectorAll('[data-baseline-back]').forEach(button => button.addEventListener('click', closeBaselineDetail));
-    document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; baselineReturnFocus = button; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; detailColumns.close(false); detailColumns.reset(); renderDetail(); });
+    document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; baselineReturnFocus = button; baselineTaskReturn = null; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; detailColumns.close(false); detailColumns.reset(); renderDetail(); });
     document.querySelector("[data-node-chart]").addEventListener("click", function (event) { const button = event.target.closest("[data-node-filter]"); if (!button) return; const id = button.dataset.nodeFilter; baselineFilters.site = [id]; showView("baseline"); renderOverview(); resetBaselinePage(); Array.from(document.querySelectorAll("[data-node-filter]")).find(item => item.dataset.nodeFilter === id)?.focus({ preventScroll: true }); });
     document.querySelector("[data-node-sort]").addEventListener("click", function () { nodeSortDescending = !nodeSortDescending; renderOverview(); document.querySelector("[data-node-chart]").scrollTop = 0; });
 
@@ -701,4 +857,5 @@
     document.querySelector("[data-vuln-library-reset]").addEventListener("click", function () { vulnerabilityColumns.reset(); renderVulnerabilityLibrary(); });
     document.querySelector("[data-vuln-library-update]").addEventListener("click", updateVulnerabilityLibrary);
   });
+  window.PlatformBaselineMonitoring = Object.freeze({ openTaskResult });
 }());

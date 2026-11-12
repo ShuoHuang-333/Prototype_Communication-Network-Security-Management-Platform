@@ -653,10 +653,15 @@
   border-radius: var(--radius-sm);
 }
 
-.page-network-architecture .issue-card:hover {
+.page-network-architecture button.issue-card:hover {
   background: #fffafa;
   border-color: #e7aaa6;
 }
+
+.page-network-architecture article.issue-card { cursor: default; }
+.page-network-architecture button[data-detail-status] { cursor: pointer; font: inherit; }
+.page-network-architecture button[data-detail-status]:hover { text-decoration: underline; }
+.page-network-architecture button[data-detail-status]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 
 .page-network-architecture .issue-card__meta {
   display: flex;
@@ -1204,7 +1209,7 @@
 
 .page-network-architecture .actual-topology-card__footer {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   min-width: 0;
   border-top: 1px solid var(--color-divider);
@@ -5362,17 +5367,7 @@
 .page-network-architecture .site-issue-details article > span { color: var(--color-text-secondary); font-size: 14px; }
 .page-network-architecture .site-issue-details h4 { margin: 8px 0; font-size: 16px; }
 .page-network-architecture .site-issue-details p { margin: 0 0 16px; font-size: 14px; line-height: 22px; }
-.page-network-architecture .actual-topology-card:has(> .topology-issue-focus:not([hidden])) { grid-template-rows: 58px 76px minmax(0, 1fr) 44px; }
-.page-network-architecture .topology-issue-focus { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; background: color-mix(in srgb, var(--color-error) 6%, var(--color-surface)); border-bottom: 1px solid var(--color-border); border-left: 3px solid var(--color-error); }
-.page-network-architecture .topology-issue-focus[hidden], .page-network-architecture .topology-issue-layer[hidden] { display: none; }
-.page-network-architecture .topology-issue-focus > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
-.page-network-architecture .topology-issue-focus strong { color: var(--color-error); font-size: 16px; }
-.page-network-architecture .topology-issue-focus span { color: var(--color-text); font-size: 14px; line-height: 22px; }
-.page-network-architecture .topology-issue-focus button { flex: 0 0 auto; padding: 6px 12px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 .page-network-architecture .topology-domain.is-issue-focused { border: 3px solid var(--color-error); background: color-mix(in srgb, var(--color-error) 6%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-error) 18%, transparent); }
-.page-network-architecture .topology-issue-layer { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
-.page-network-architecture .topology-missing-object { position: absolute; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; padding: 8px; color: var(--color-error); background: var(--color-surface); border: 3px dashed var(--color-error); border-radius: var(--radius-md); font-size: 14px; text-align: center; }
-.page-network-architecture .topology-missing-object > span { display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid currentColor; border-radius: 50%; font-size: 18px; font-weight: 600; }
 .page-network-architecture .topology-issue-path { position: absolute; width: 100%; height: 100%; fill: none; stroke: var(--color-error); stroke-width: 5; }
 .page-network-architecture .topology-issue-path path:first-child { stroke-dasharray: 10 6; }
 .page-network-architecture .topology-issue-path-label { position: absolute; top: 54%; left: 32%; padding: 8px 12px; color: var(--color-error); background: var(--color-surface); border: 1px solid currentColor; border-radius: var(--radius-sm); font-size: 14px; }

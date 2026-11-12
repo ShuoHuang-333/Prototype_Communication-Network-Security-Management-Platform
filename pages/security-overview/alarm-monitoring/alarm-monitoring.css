@@ -1,66 +1,176 @@
-/* Local chart layout; the shared 1920 × 1080 canvas and design tokens still apply. */
+/* Match the current baseline monitoring surfaces and existing decorative assets. */
+body[data-page-id="security-overview.alarm-monitoring"] {
+  --alarm-emerald: #00aa83;
+  --alarm-emerald-dark: #006952;
+  --alarm-ink: #152e37;
+  --alarm-muted: #4f6570;
+  --alarm-border: #cee5e8;
+  --alarm-shadow: 0 8px 18px rgba(10, 128, 113, .14), 0 2px 4px rgba(9, 94, 84, .04);
+  --color-chart-orange: #f28b16;
+  --color-chart-red: #f32d40;
+  --color-chart-green: #00aa83;
+}
+body[data-page-id="security-overview.alarm-monitoring"] .app-header {
+  --header-title-surface: #005b50;
+  --header-accent: #53d6bc;
+  background: linear-gradient(110deg, #007562, #005849 55%, #006653);
+}
+body[data-page-id="security-overview.alarm-monitoring"] .primary-menu-button.is-active {
+  background: linear-gradient(145deg, #149d84, #006b58);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 3px 8px rgba(0,47,40,.2);
+}
+body[data-page-id="security-overview.alarm-monitoring"] .function-tab.is-active {
+  background: linear-gradient(115deg, #008971, #005b4c);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.22), 0 2px 5px rgba(0,76,62,.2);
+}
 .province-alarm-page {
   display: grid;
-  grid-template-rows: 32px 248px minmax(0, 1fr);
-  gap: var(--space-card-gap);
-  padding-top: 16px;
-  padding-bottom: 24px;
+  grid-template-rows: 264px minmax(0, 1fr);
+  gap: 16px;
+  padding-top: 18px;
+  padding-bottom: 30px;
+  isolation: isolate;
+  color: var(--alarm-ink);
+  background: url("../../../assets/images/baseline-security/page-waves.svg") center bottom / 100% 240px no-repeat,
+    radial-gradient(ellipse at 53% 27%, rgba(126, 219, 205, .17), transparent 65%),
+    linear-gradient(120deg, #e8f5f8, #eff8fa 62%, #e4f3f6);
 }
-.province-alarm-page .monitor-heading { height: auto; margin: 0; }
-.province-alarm-page .alarm-list-card { height: auto; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) 56px; }
-.province-alarm-page .alarm-list-toolbar { display:flex; grid-row:1; align-items:center; flex-wrap:nowrap; min-height:48px; padding:8px 16px; }
+.province-alarm-page .monitor-heading {
+  height: auto;
+  margin: 0;
+  padding: 10px 24px;
+  border: 1px solid var(--color-surface);
+  border-radius: 16px;
+  background: url("../../../assets/images/baseline-security/schedule-landscape.svg") left bottom / 1120px 76px no-repeat,
+    linear-gradient(100deg, rgba(255,255,255,.92), rgba(244,252,252,.8));
+  box-shadow: 0 3px 8px rgba(37,128,129,.06), inset 0 0 0 1px rgba(199,232,232,.55);
+}
+.alarm-heading-title { display: flex; align-items: center; gap: 14px; }
+.province-alarm-page .monitor-heading h2 { color: var(--alarm-ink); font-size: 22px; font-weight: 700; }
+.alarm-heading-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--alarm-emerald-dark);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 8px rgba(10,128,113,.08);
+}
+.alarm-heading-icon svg, .alarm-summary-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.province-alarm-page .alarm-list-card {
+  height: auto;
+  min-height: 0;
+  grid-template-rows: 64px auto minmax(0, 1fr) 60px;
+  overflow: hidden;
+  border: 1px solid var(--color-surface);
+  border-radius: 18px;
+  background: linear-gradient(140deg, rgba(255,255,255,.98), rgba(249,253,255,.94));
+  box-shadow: 0 5px 18px rgba(43,135,146,.07), inset 0 0 0 1px #d7eaf0;
+}
+.province-alarm-page .alarm-list-toolbar {
+  display: flex;
+  grid-row: 1;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 64px;
+  padding: 10px 24px;
+  border-bottom: 0;
+  background: linear-gradient(100deg, rgba(240,251,250,.72), rgba(255,255,255,.25));
+}
 .province-alarm-page .alarm-list-toolbar .unified-alarm-toolbar__bulk > button:disabled { color:var(--color-text-disabled); background:var(--color-surface-subtle); border-color:var(--color-border); cursor:default; }
-.province-alarm-page .alarm-list-card > [data-alarm-scroll] { grid-row:3; }
+.province-alarm-page .alarm-list-card > [data-alarm-scroll] {
+  grid-row: 3;
+  margin: 0 12px;
+  border: 1px solid #deedf0;
+  border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #b5cbd1 #f4fafa;
+}
 .province-alarm-page .alarm-list-card > [data-alarm-pagination] { grid-row:4; }
 .alarm-active-conditions { display:flex; grid-row:2; flex-wrap:wrap; gap:6px; padding:6px 16px; border-bottom:1px solid var(--color-divider); background:var(--color-surface); }
 .alarm-active-conditions[hidden] { display:none; }
 .alarm-active-conditions button { display:block; max-width:360px; min-height:26px; padding:2px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:1px solid var(--color-border); border-radius:5px; color:var(--color-primary); background:var(--color-surface-subtle); font:inherit; font-size:12px; cursor:pointer; }
 .alarm-active-conditions button:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
-.province-alarm-page .alarm-table td { height: 48px; padding-top: 8px; padding-bottom: 8px; }
-.province-alarm-page .alarm-table th { padding-top: 10px; padding-bottom: 10px; }
+.province-alarm-page .alarm-table { color: var(--alarm-ink); font-size: 16px; line-height: 24px; }
+.province-alarm-page .alarm-table td { height: 48px; padding: 8px 16px; border-bottom-color: #e0edf1; font-weight: 500; }
+.province-alarm-page .alarm-table th {
+  height: 48px;
+  padding: 10px 16px;
+  color: var(--alarm-ink);
+  background: linear-gradient(#eaf8f7, #dcf1ed);
+  border-bottom-color: #d6ecea;
+  font-size: 16px;
+  font-weight: 700;
+}
 .province-alarm-page .alarm-table.unified-alarm-table--detailed :is(th, td):nth-child(n) { width: auto; }
-.province-alarm-page .alarm-table tr.is-selected-alarm { background: var(--color-surface-subtle); }
+.province-alarm-page .alarm-table tbody tr { background: rgba(255,255,255,.6); }
+.province-alarm-page .alarm-table tbody tr:nth-child(even) { background: linear-gradient(100deg, #f4f9fb, #eff6f9); }
+.province-alarm-page .alarm-table tbody tr:hover { background: #e4f6f0; }
+.province-alarm-page .alarm-table tbody tr.is-selected-alarm { background: #ddf4ec; }
 .province-alarm-page .alarm-table td.monitor-empty { height: 180px; text-align: center; }
 .alarm-data-time { margin-right:8px; color: var(--color-text-secondary); font-size: var(--font-caption-size); line-height: var(--font-caption-line-height); white-space: nowrap; }
-.alarm-overview { display: grid; grid-template-columns: 1.1fr 1fr 1.15fr 1.4fr; gap: var(--space-card-gap); min-height: 0; }
-.alarm-summary-card { display: grid; grid-template-rows: 24px minmax(0, 1fr) 24px; gap: 8px; min-width: 0; padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-.alarm-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.alarm-summary-head h3 { margin: 0; font-size: var(--font-section-title-size); line-height: var(--font-section-title-line-height); font-weight: 600; }
+.alarm-overview { display: grid; grid-template-columns: 1.1fr 1fr 1.15fr 1.4fr; gap: 20px; min-height: 0; margin: 0 8px; }
+.alarm-summary-card {
+  display: grid;
+  grid-template-rows: 42px minmax(0, 1fr) 28px;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 10px;
+  border: 2px solid var(--color-surface);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(247,253,253,.94));
+  box-shadow: var(--alarm-shadow);
+}
+.alarm-summary-card--no-foot { grid-template-rows: 42px minmax(0, 1fr); }
+.alarm-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border-radius: 11px 11px 0 0; background: linear-gradient(100deg, #d9f6ec, #effbf8 62%, #def6f0); }
+.alarm-summary-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; white-space: nowrap; }
+.alarm-summary-icon { color: var(--alarm-emerald); }
 .alarm-summary-head > span, .alarm-summary-foot { color: var(--color-text-secondary); font-size: var(--font-caption-size); line-height: var(--font-caption-line-height); }
-.alarm-summary-head > span { white-space: nowrap; }
-.alarm-summary-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; border-top: 1px solid var(--color-divider); white-space: nowrap; }
-.alarm-summary-foot b { color: var(--color-text); font-weight: 600; }
-.alarm-status-body { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.alarm-summary-head > span { padding: 2px 8px; border: 1px solid #c6e8e2; border-radius: 16px; color: var(--alarm-muted); background: linear-gradient(var(--color-surface), #effaf8); box-shadow: 0 2px 3px rgba(31,126,109,.08); white-space: nowrap; }
+.alarm-summary-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px; padding-top: 6px; color: var(--alarm-muted); border-top: 1px solid #deedeb; white-space: nowrap; }
+.alarm-summary-foot b { color: var(--alarm-ink); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.alarm-status-body { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 6px; }
 .alarm-status-donut { position: relative; width: 144px; height: 144px; flex: 0 0 auto; }
-.alarm-status-donut svg { display: block; width: 100%; height: 100%; }
+.alarm-status-donut svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(15,115,98,.12)); }
+.alarm-status-donut::before { position: absolute; inset: 23px; border: 1px solid #d6ede6; border-radius: 50%; background: radial-gradient(circle at 35% 25%, white, #edf9f5); box-shadow: inset 0 1px 3px white; content: ""; }
 .alarm-status-total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-.alarm-status-total strong { font-size: var(--font-page-title-size); line-height: var(--font-page-title-line-height); font-weight: 600; }
+.alarm-status-total strong { color: var(--alarm-emerald-dark); font-size: 32px; line-height: 40px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .alarm-status-total span { color: var(--color-text-secondary); font-size: var(--font-caption-size); line-height: var(--font-caption-line-height); }
 .alarm-status-legend { display: grid; flex: 1 1 auto; min-width: 0; gap: 8px; }
-.alarm-chart-button { color: var(--color-text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); font: inherit; text-align: left; }
-.alarm-chart-button:hover:not(:disabled), .alarm-chart-button[aria-pressed="true"] { background: var(--color-surface-subtle); border-color: var(--color-border); }
-.alarm-chart-button[aria-pressed="true"] { border-color: var(--color-primary); }
+.alarm-chart-button { color: var(--alarm-ink); background: transparent; border: 1px solid transparent; border-radius: 8px; font: inherit; text-align: left; }
+.alarm-chart-button:hover:not(:disabled), .alarm-chart-button[aria-pressed="true"] { background: #e5f8ef; border-color: #9ddacb; }
+.alarm-chart-button[aria-pressed="true"] { border-color: var(--alarm-emerald); box-shadow: inset 0 0 0 1px #c2e8df; }
 .alarm-chart-button:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
 .alarm-chart-button:disabled { cursor: default; }
-.alarm-status-row { display: grid; grid-template-columns: minmax(0, 1fr) 36px 48px; align-items: center; gap: 8px; min-height: 34px; padding: 4px; }
+.alarm-status-row { display: grid; grid-template-columns: minmax(0, 1fr) 32px 44px; align-items: center; gap: 6px; min-height: 36px; padding: 4px 6px; border-color: #e0efeb; background: linear-gradient(100deg, #f5fcf9, #f1f8fa); }
 .alarm-status-row > span:first-child { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .alarm-chart-dot { width: 8px; height: 8px; flex: 0 0 auto; background: var(--chart-color); border-radius: 50%; }
 .alarm-status-row strong, .alarm-bar-row strong, .alarm-region-row strong { font-size: var(--font-body-size); font-weight: 600; text-align: right; }
 .alarm-status-row small, .alarm-bar-row small { color: var(--color-text-secondary); font-size: var(--font-caption-size); text-align: right; }
-.alarm-bars { display: grid; align-content: center; gap: 2px; min-width: 0; }
+.alarm-bars { display: grid; align-content: center; gap: 3px; min-width: 0; padding: 0 5px; }
 .alarm-bar-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) 36px 48px; align-items: center; gap: 8px; height: 28px; padding: 2px 4px; }
 .alarm-bar-row > span:first-child { font-size: var(--font-body-size); white-space: nowrap; }
-.alarm-bar-track { display: block; height: 8px; background: var(--color-surface-subtle); border-radius: 2px; overflow: hidden; }
-.alarm-bar-fill { display: block; height: 100%; width: var(--bar-width); background: var(--chart-color); }
-.alarm-level-chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+.alarm-bar-track { display: block; height: 9px; background: #d8e5e9; border-radius: 5px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(18,95,74,.05); }
+.alarm-bar-fill { display: block; height: 100%; width: var(--bar-width); border-radius: inherit; background: linear-gradient(90deg, var(--chart-color), color-mix(in srgb, var(--chart-color) 75%, white)); }
+.alarm-level-chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-height: 0; padding: 0 6px; }
 .alarm-level-column { display: grid; grid-template-rows: minmax(0, 1fr) 40px; min-width: 0; padding: 24px 4px 0; text-align: center; }
 .alarm-level-track { display: flex; align-items: flex-end; justify-content: center; min-height: 0; border-bottom: 1px solid var(--color-border); }
-.alarm-level-bar { position: relative; display: block; width: 32px; height: var(--bar-height); background: var(--chart-color); }
+.alarm-level-bar { position: relative; display: block; width: 32px; height: var(--bar-height); border-radius: 5px 5px 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--chart-color) 75%, white), var(--chart-color)); box-shadow: 2px 0 4px color-mix(in srgb, var(--chart-color) 15%, transparent); }
 .alarm-level-bar strong { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font-size: var(--font-number-size); line-height: var(--font-number-line-height); font-weight: 600; }
 .alarm-level-label { display: flex; flex-direction: column; justify-content: center; font-size: var(--font-body-size); line-height: 20px; }
 .alarm-level-label small { color: var(--color-text-secondary); font-size: var(--font-caption-size); line-height: 18px; }
-.alarm-region-row { display: grid; grid-template-columns: 16px 104px minmax(0, 1fr) 36px 64px; align-items: center; gap: 8px; height: 28px; padding: 2px 4px; }
-.alarm-region-row > span:first-child { color: var(--color-text-secondary); font-size: var(--font-caption-size); text-align: center; }
+.alarm-region-row { display: grid; grid-template-columns: 24px 114px minmax(0, 1fr) 30px 58px; align-items: center; gap: 7px; height: 28px; padding: 2px 5px; border-color: #e8f2f2; background: linear-gradient(90deg, #f8fdfc, #f1f8fa); }
+.alarm-region-row > span:first-child { display: grid; place-items: center; height: 22px; border: 1px solid #cee9e0; border-radius: 6px; color: var(--alarm-emerald-dark); background: #e1f5ed; font-size: 12px; font-weight: 650; }
 .alarm-region-label { font-size: var(--font-body-size); white-space: nowrap; }
 .alarm-region-fill { display: flex; height: 100%; width: var(--bar-width); }
 .alarm-region-fill > i { display: block; height: 100%; }
@@ -73,3 +183,69 @@
 .alarm-chart-empty { display: grid; place-items: center; color: var(--color-text-secondary); font-size: var(--font-body-size); }
 .alarm-overview-state { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 16px; color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .alarm-overview-state button { min-height: 36px; padding: 0 16px; }
+
+.province-alarm-page .button-secondary {
+  border: 1px solid var(--alarm-border);
+  border-radius: 8px;
+  color: var(--alarm-emerald-dark);
+  background: linear-gradient(var(--color-surface), #f6fbfc);
+  box-shadow: inset 0 1px 0 var(--color-surface), 0 2px 4px rgba(42,101,111,.09);
+}
+.province-alarm-page .button-secondary:hover:not(:disabled) { border-color: var(--alarm-emerald); }
+.province-alarm-page .button-primary {
+  border: 1px solid var(--alarm-emerald);
+  border-radius: 8px;
+  background: linear-gradient(115deg, var(--alarm-emerald), #008e71 58%, var(--alarm-emerald-dark));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.35), 0 4px 9px rgba(0,140,108,.22);
+  font-weight: 600;
+}
+.province-alarm-page .alarm-list-toolbar .button-secondary { height: 36px; padding: 0 14px; font-size: 16px; font-weight: 600; }
+.province-alarm-page .alarm-list-toolbar .unified-alarm-tool { min-width: 92px; }
+.province-alarm-page .alarm-table .status-tag { padding: 3px 12px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 600; line-height: 22px; }
+.province-alarm-page .alarm-table .status-tag--danger { color: #ec2339; background: linear-gradient(100deg, #fff0f0, #ffe6e8); }
+.province-alarm-page .alarm-table .status-tag--warning { color: #bb6811; background: linear-gradient(100deg, #fff7e9, #ffebd5); }
+.province-alarm-page .alarm-table .status-tag--success { color: #00845f; background: linear-gradient(100deg, #e6f9ef, #def5e9); }
+.province-alarm-page .content-pagination {
+  min-height: 60px;
+  padding: 10px 16px;
+  border-top: 0;
+  color: var(--alarm-muted);
+  background: transparent;
+  font-size: 16px;
+}
+.province-alarm-page .content-pagination :is(button, select, input, [aria-current="page"]) {
+  height: 36px;
+  min-width: 36px;
+  border-color: #cbe2e8;
+  border-radius: 7px;
+  background: linear-gradient(var(--color-surface), #f7fbfd);
+  box-shadow: 0 2px 3px rgba(44,104,121,.07);
+  font-size: 16px;
+}
+.province-alarm-page .content-pagination button { font-size: 24px; }
+.province-alarm-page .content-pagination [aria-current="page"] {
+  border: 1px solid #009c7a;
+  color: var(--color-surface);
+  background: linear-gradient(135deg, #00a581, #006651);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.35), 0 3px 6px rgba(0,127,94,.18);
+}
+.province-alarm-page .alarm-overview-state {
+  border: 2px solid var(--color-surface);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff, #f7fdfd);
+  box-shadow: var(--alarm-shadow);
+}
+.province-alarm-page .alarm-drawer__panel {
+  border: 1px solid var(--color-surface);
+  border-radius: 18px;
+  background: #f1f9f9;
+  box-shadow: 0 16px 48px rgba(10,69,62,.26);
+}
+.province-alarm-page .alarm-drawer__panel > header { background-color: var(--alarm-emerald-dark); }
+.province-alarm-page .alarm-detail-section,
+.province-alarm-page .alarm-analysis-main,
+.province-alarm-page .alarm-analysis-sidebar {
+  border-color: #d7eae9;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(22,112,98,.05);
+}

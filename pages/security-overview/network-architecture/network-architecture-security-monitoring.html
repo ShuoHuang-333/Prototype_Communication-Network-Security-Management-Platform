@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261104-baseline-refresh-2">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261112-site-routers">
   <link rel="stylesheet" href="site-topology.css?v=20261022-2">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261030-transmission-2">
-  <link rel="stylesheet" href="network-topology.css?v=20261019-6">
+  <link rel="stylesheet" href="network-topology.css?v=20261112-topology-feedback">
   <link rel="stylesheet" href="portrait-behaviors.css?v=20261024-2">
   <link rel="stylesheet" href="portrait-layout.css?v=20261024-2">
   <link rel="stylesheet" href="portrait-space-overview.css?v=20261030-space-devices">
@@ -84,11 +84,10 @@
                 <nav class="domain-tabs detail-context-bar__domains" data-domain-tabs aria-label="安全域定位" hidden></nav>
               </div>
               <div class="detail-context-bar__status"><label class="detail-context-bar__site">位置 <select data-topology-site-select aria-label="切换架构位置"></select></label>
-                <span class="status-tag status-tag--success" data-detail-status>未发现不合规</span>
+                <button type="button" class="status-tag status-tag--success" data-detail-status aria-controls="overview-issues-drawer" aria-expanded="false">未发现不合规</button>
               </div>
             </div>
 
-                <div class="topology-issue-focus" data-topology-issue-focus role="status" hidden><div><strong data-focused-issue-title></strong><span data-focused-issue-description></span></div><button type="button" data-clear-issue-focus>清除定位</button></div>
                 <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="网络拓扑，拖动设备调整位置，拖动空白处平移，滚轮缩放">
                   <div class="network-graph" data-network-graph aria-label="可拖拽的分层网络拓扑" aria-busy="false"></div>
                   <div class="network-status" data-network-status role="status" aria-live="polite" hidden></div>
@@ -100,7 +99,6 @@
                         <div class="backbone-topology-layer" data-backbone-topology-layer aria-label="省级核心与地市 PE 路由器逻辑承载拓扑" hidden></div>
                         <div class="topology-domain-layer" data-topology-domain-layer></div>
                         <div class="topology-asset-layer" data-topology-asset-layer aria-label="拓扑资产图标"></div>
-                        <div class="topology-issue-layer" data-topology-issue-layer aria-label="当前问题定位标记" hidden></div>
                         <div class="topology-encryption-lane" data-topology-encryption-lane></div>
                     </div>
                   </div>
@@ -127,6 +125,7 @@
                   <span data-detail-metric="total"><span data-detail-metric-label="total">资产总数</span> <strong data-detail-device-total>0</strong><span data-detail-metric-unit="total"> 台</span></span>
                   <span data-detail-metric="secondary"><span data-detail-metric-label="secondary">主机资产</span> <strong data-detail-domain-total>0</strong><span data-detail-metric-unit="secondary"> 台</span></span>
                   <span data-detail-metric="tertiary"><span data-detail-metric-label="tertiary">交换机资产</span> <strong data-detail-encryption-total>0</strong><span data-detail-metric-unit="tertiary"> 台</span></span>
+                  <span data-detail-metric="routers"><span data-detail-metric-label="routers">路由器资产</span> <strong data-detail-router-total>0</strong><span data-detail-metric-unit="routers"> 台</span></span>
                   <span data-detail-metric="issues"><span data-detail-metric-label="issues">安防资产</span> <strong data-detail-issue-total>0</strong><span data-detail-metric-unit="issues"> 台</span></span>
                   <span data-detail-metric="gateways"><span data-detail-metric-label="gateways">网关网元资产</span> <strong data-detail-gateway-total>0</strong><span data-detail-metric-unit="gateways"> 台</span></span>
                 </footer>
@@ -142,7 +141,7 @@
             <div class="overview-issues-drawer__backdrop" data-overview-issues-close></div>
             <section class="compliance-panel" role="dialog" aria-modal="true" aria-labelledby="compliance-title">
               <header class="panel-card__header compliance-panel__header">
-                <div><h3 class="panel-card__title" id="compliance-title">不合规项</h3><span class="panel-header-note">全省传输网管网</span></div>
+                <div><h3 class="panel-card__title" id="compliance-title">不合规项</h3><span class="panel-header-note" data-issues-scope>全省传输网管网</span></div>
                 <div class="compliance-panel__actions"><span class="issue-total-badge"><strong data-overview-issue-count>0</strong> 项</span><button class="context-drawer__close" type="button" data-overview-issues-close aria-label="关闭不合规项">×</button></div>
               </header>
               <div class="compliance-summary" data-overview-compliance-summary><span class="compliance-summary__icon" data-overview-compliance-icon aria-hidden="true">!</span><div><strong data-overview-compliance-message></strong></div></div>
@@ -345,8 +344,8 @@
   <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
   <script defer src="site-topology-layout.js?v=20261019-1"></script>
   <script defer src="site-topology.js?v=20261016-5"></script>
-  <script defer src="network-topology-layout.js?v=20261023-2"></script>
-  <script defer src="network-topology.js?v=20261019-5"></script>
+  <script defer src="network-topology-layout.js?v=20261112-site-routers"></script>
+  <script defer src="network-topology.js?v=20261112-site-routers"></script>
   <script defer src="backbone-topology-operations.js?v=20261103-baseline-support"></script>
   <script defer src="portrait-topology-preview.js?v=20261023-1"></script>
   <script defer src="portrait-behavior-data.js?v=20261024-1"></script>
@@ -360,6 +359,6 @@
   <script defer src="portrait-transmission-alarms.js?v=20261030-transmission-2"></script>
   <script defer src="portrait-gateway-overview.js?v=20261030-baseline-overview"></script>
   <script defer src="portrait-gateway-detail.js?v=20261104-baseline-refresh-2"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261104-baseline-refresh-2"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261112-site-routers"></script>
 </body>
 </html>

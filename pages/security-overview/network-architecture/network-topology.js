@@ -21,13 +21,13 @@
     const key = node.symbol.replace("city-icon-", ""), icon = window.SiteTopologyIconGeometry.icons[key];
     const ratio = icon.viewBox[2] / icon.viewBox[3], width = Math.min(62, 34 * ratio), height = width / ratio;
     const confirmation = scene?.backbone ? assetButton(node.id)?.classList.contains("is-node-confirmed") : null;
-    const badges = confirmation !== null ? [{ text: confirmation ? "✓" : "待", placement: "top-right", fill: confirmation ? colors.surface : colors.secondary, backgroundFill: confirmation ? colors.primary : colors.subtle }]
-      : node.alarmCount ? [{ text: String(node.alarmCount), placement: "top-right", fill: colors.surface, backgroundFill: colors.error }] : [];
+    const badges = confirmation !== null ? [{ text: confirmation ? "✓" : "待", placement: node.alarmCount ? "top-left" : "top-right", fill: confirmation ? colors.surface : colors.secondary, backgroundFill: confirmation ? colors.primary : colors.subtle }] : [];
     return {
       id: node.id, ...(scene.groups.some(group => group.id === node.group && ["domain", "backbone"].includes(group.kind)) ? { combo: "group-" + node.group } : {}), data: { templateId: node.templateId, name: node.name, group: node.group, missing: node.missing },
       style: {
         x: node.x, y: node.y, size: [node.rect[2], node.rect[3]], radius: 5,
-        fill: colors.surface, stroke: node.missing ? colors.error : colors.border, lineWidth: 1.2,
+        fill: node.alarmCount ? colors.error : colors.surface, fillOpacity: node.alarmCount ? .08 : 1,
+        stroke: node.missing || node.alarmCount ? colors.error : colors.border, strokeOpacity: node.alarmCount ? .35 : 1, lineWidth: 1.2,
         lineDash: node.missing ? [5, 3] : [],
         iconSrc: node.missing ? "" : "assets/topology-icons/" + icon.file.split("/").at(-1),
         iconText: node.missing ? "!" : "", iconFill: colors.error, iconFontSize: 24, iconWidth: node.missing ? 32 : width, iconHeight: node.missing ? 32 : height,
@@ -130,6 +130,14 @@
       button.style.width = 88 * zoom + "px"; button.style.height = 52 * zoom + "px";
       button.classList.add("network-keyboard-node");
       button.removeAttribute("title");
+      const badge = document.querySelector('[data-topology-asset-alarms="' + node.id + '"]');
+      if (badge) {
+        const point = graph.getViewportByCanvas([node.rect[0] + node.rect[2], node.rect[1]]);
+        badge.style.left = point[0] + "px";
+        badge.style.top = point[1] + "px";
+        badge.style.transform = "translate(-50%, -50%) scale(" + zoom + ")";
+        badge.hidden = hidden.has(node.id);
+      }
     });
     bridge.positions?.(scene);
     $("[data-network-graph]").dataset.nodeCount = String(scene.nodes.filter(node => !node.missing).length);
@@ -205,7 +213,7 @@
         container, width: container.clientWidth, height: container.clientHeight, padding: [28, 40, 38, 40], autoResize: false,
         animation: false, zoomRange: [.2, 3], background: colors.surface,
         data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: scene.groups.filter(group => ["domain", "backbone"].includes(group.kind)).map(group => comboView(group, colors)) },
-        node: { type: "rect", state: { selected: { stroke: colors.primary, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 }, attention: { stroke: colors.error, lineWidth: 3 } } },
+        node: { type: "rect", state: { selected: { stroke: colors.primary, strokeOpacity: 1, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 }, attention: { stroke: colors.error, strokeOpacity: 1, lineWidth: 3 } } },
         combo: { type: "network-group", state: { active: { stroke: colors.primary, lineWidth: 1.8, halo: false }, attention: { stroke: colors.error, lineWidth: 2.5, halo: false } } },
         edge: { type: "network-orthogonal", state: { selected: { stroke: colors.primary, lineWidth: 3, halo: false } } },
         behaviors: ["network-drag-canvas", { type: "zoom-canvas", animation: false, sensitivity: .7 }, {
@@ -235,7 +243,7 @@
       await refreshStates();
       await waitForPicking(graph, revision);
       if (revision !== ticket) return;
-      status(scene.nodes.some(node => node.missing) ? "缺失设备以虚线框标出，可在不合规项中定位" : "");
+      status("");
       container.dataset.state = "ready";
     } catch (error) {
       if (revision !== ticket) return;

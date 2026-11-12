@@ -6,7 +6,7 @@
   <title>运行安全监测 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
   <link rel="stylesheet" href="../monitoring-pages.css">
-  <link rel="stylesheet" href="operation-security-monitoring.css">
+  <link rel="stylesheet" href="operation-security-monitoring.css?v=20261112-visual-7">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261023-5">
@@ -16,9 +16,10 @@
     <header id="app-header" data-operation-background></header>
     <main class="page-content monitor-page operation-monitor-page" aria-label="运行安全监测" data-operation-background>
       <header class="monitor-heading">
-        <div><nav class="monitor-breadcrumb" aria-label="面包屑"><a href="../index.html">安全全景监测</a><span> / </span>运行安全监测</nav><h2>运行安全监测</h2><p>查看当前区域全部资产的在线状态与各类设备的关键运行参数。</p></div>
         <label class="monitor-site-select">当前区域 <select data-site-select aria-label="选择当前区域"></select></label>
       </header>
+      <nav class="operation-tabs" aria-label="运行安全监测视图"><button type="button" data-operation-tab="runtime" aria-selected="true">运行指标监测</button><button type="button" data-operation-tab="configuration" aria-selected="false">策略配置监测</button><button type="button" data-operation-tab="redundancy" aria-selected="false">冗余监测</button></nav>
+      <div data-operation-runtime-panel>
       <div class="monitor-kpis" data-operation-kpis></div>
       <div class="operation-layout">
         <section class="panel-card operation-list-card" aria-labelledby="operation-list-title">
@@ -34,6 +35,10 @@
         </section>
 
       </div>
+      </div>
+      <section class="operation-config" data-operation-config hidden aria-label="策略配置监测"></section>
+      <section class="operation-config" data-operation-redundancy hidden aria-label="冗余监测"></section>
+      <div class="config-drawer" data-config-drawer hidden></div>
     </main>
     <div class="operation-runtime-modal" data-operation-modal hidden>
       <div class="operation-runtime-backdrop" data-operation-close="backdrop"></div>
@@ -70,8 +75,9 @@
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
   <script defer src="../../../shared/alarm-ui.js?v=20261027-alarm-detail-3"></script>
   <script defer src="operation-runtime-models.js"></script>
-  <script defer src="operation-metric-catalog.js"></script>
+  <script defer src="operation-metric-catalog.js?v=20261112-1"></script>
   <script defer src="operation-runtime-preview.js"></script>
-  <script defer src="operation-security-monitoring.js"></script>
+  <script defer src="operation-security-monitoring.js?v=20261112-kpi-2"></script>
+  <script defer src="operation-configuration.js?v=20261112-7"></script>
 </body>
 </html>

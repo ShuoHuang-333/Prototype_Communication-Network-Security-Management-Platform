@@ -134,7 +134,7 @@
   const column = (title, ids) => ({ title, ids });
   const applicationState = column("应用状态 / 主备", ["app.status", "app.primary"]);
   const assetColumns = asset.map(id => column(metrics[id].label, [id]));
-  const hostColumns = [column("CPU使用率", ["hardware.cpu"]), column("物理内存使用率", ["hardware.memory"]), column("磁盘使用率", ["hardware.disk"]), column("系统运行", ["system.load5", "system.processes", "system.zombies"]), { title:"业务应用", summary:"applications" }];
+  const hostColumns = [column("CPU使用率", ["hardware.cpu"]), column("物理内存使用率", ["hardware.memory"]), column("磁盘使用率", ["hardware.disk"]), column("系统运行", ["system.load5", "system.processes", "system.zombies"])];
   const interfaceColumns = [{ title:"已关联接口", summary:"interfaceTotal" }, { title:"接口状态", summary:"interfaces" }, { title:"接口运行明细", summary:"interfaceAction" }];
   const tableColumns = {
     host:hostColumns, terminal:hostColumns, switch:interfaceColumns,

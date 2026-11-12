@@ -1,8 +1,9 @@
 /* Page-local layout: retain shared fixed canvas and semantic color tokens. */
 .operation-monitor-page .monitor-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .operation-monitor-page .monitor-kpi { padding: 16px; gap: 10px; }
-.operation-monitor-page .monitor-kpi__hint { max-width: 136px; }
-.operation-monitor-page .operation-layout { grid-template-columns: minmax(0, 1fr); height: calc(100% - 192px); }
+.operation-monitor-page .monitor-heading { justify-content: flex-end; height: 36px; }
+.operation-monitor-page [data-operation-runtime-panel] { height: calc(100% - 100px); }
+.operation-monitor-page .operation-layout { grid-template-columns: minmax(0, 1fr); height: calc(100% - 108px); }
 .operation-monitor-page .operation-list-card { display: grid; grid-template-rows: 66px 62px minmax(0, 1fr) 54px; min-width: 0; height: 100%; }
 .operation-monitor-page .monitor-filters { gap: 16px; padding: 10px 16px; }
 .operation-monitor-page .monitor-filters input { width: 240px; }
@@ -133,7 +134,7 @@
 .operation-runtime-footer > div { display: flex; gap: 8px; }
 
 /* Aligned summaries in the mixed list; dedicated columns for a selected type. */
-.operation-summary-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; }
+.operation-summary-grid { display: grid; grid-template-columns: repeat(var(--summary-columns, 3),minmax(0,1fr)); gap: 24px; }
 .operation-summary-block { min-width: 0; padding-left: 16px; border-left: 1px solid var(--color-divider); }
 .operation-summary-block:first-child { padding-left: 0; border-left: 0; }
 .operation-summary-block:only-child { grid-column: 1 / -1; }
@@ -168,3 +169,121 @@
 .operation-pagination input:focus-visible, .operation-pagination button:focus-visible, .operation-pagination select:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
 .operation-runtime-header-actions { display: flex; align-items: center; gap: 16px; }
 .operation-runtime-header-actions [data-operation-related-alerts] { min-height: 34px; padding: 0 16px; font-size: 14px; }
+
+/* 与告警监视、基线安全监测保持一致的轻量视觉层次。 */
+.operation-monitor-page {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 5%, var(--color-page-background)), var(--color-page-background) 55%, color-mix(in srgb, var(--color-chart-green) 8%, var(--color-page-background)));
+}
+.operation-monitor-page .monitor-kpis { gap: 20px; }
+.operation-monitor-page .monitor-kpi {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--color-primary) 15%, var(--color-border));
+  background: linear-gradient(135deg, var(--color-surface), color-mix(in srgb, var(--color-chart-green) 7%, var(--color-surface)));
+  box-shadow: inset 0 1px 0 var(--color-surface), 0 4px 12px color-mix(in srgb, var(--color-primary) 9%, transparent);
+}
+.operation-monitor-page .monitor-kpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(var(--color-chart-green), var(--color-primary));
+}
+.operation-monitor-page .monitor-kpi__value { font-variant-numeric: tabular-nums; }
+
+.operation-monitor-page .operation-list-card {
+  border-color: color-mix(in srgb, var(--color-primary) 13%, var(--color-border));
+  box-shadow: inset 0 1px 0 var(--color-surface), 0 4px 14px color-mix(in srgb, var(--color-primary) 9%, transparent);
+}
+.operation-monitor-page .monitor-card-head {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--color-chart-green) 13%, var(--color-surface)), var(--color-surface) 75%);
+}
+.operation-monitor-page .monitor-card-head h3 { color: var(--color-primary-active); }
+.operation-monitor-page .monitor-filters { background: color-mix(in srgb, var(--color-primary) 3%, var(--color-surface)); }
+.operation-monitor-page .operation-assets-table thead th {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-chart-green) 16%, var(--color-surface)), color-mix(in srgb, var(--color-chart-green) 9%, var(--color-surface)));
+}
+.operation-monitor-page .operation-assets-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-chart-green) 4%, var(--color-surface)); }
+.operation-monitor-page .operation-assets-table tbody tr:hover { background: color-mix(in srgb, var(--color-chart-green) 10%, var(--color-surface)); }
+.operation-monitor-page .operation-list-footer { background: linear-gradient(var(--color-surface), color-mix(in srgb, var(--color-chart-green) 4%, var(--color-surface))); }
+.operation-monitor-page .operation-pagination :is(button, select, input, .operation-current-page) { box-shadow: 0 2px 4px color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.operation-monitor-page .operation-current-page { color: var(--color-on-primary); background: linear-gradient(135deg, var(--color-chart-green), var(--color-primary)); }
+
+/* 运行监测概览与列表：沿用告警监视的浅青背景及卡片层次。 */
+.operation-monitor-page {
+  background: url("../../../assets/images/baseline-security/page-waves.svg") center bottom / 100% 240px no-repeat,
+    radial-gradient(ellipse at 53% 27%, rgba(126, 219, 205, .17), transparent 65%),
+    linear-gradient(120deg, #e8f5f8, #eff8fa 62%, #e4f3f6);
+}
+.operation-monitor-page .monitor-kpi {
+  padding: 16px 20px;
+  border: 1px solid #fff;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff, #e5f8f3);
+  box-shadow: 0 8px 18px rgba(10,128,113,.14), inset 0 0 0 1px #cdebe5;
+}
+.operation-monitor-page .monitor-kpi::before { width: 5px; }
+.operation-monitor-page .monitor-kpi__label { color: #375d5c; font-weight: 600; }
+.operation-monitor-page .operation-list-card {
+  overflow: hidden;
+  border: 1px solid #fff;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(10,128,113,.14), inset 0 0 0 1px #d7eaf0;
+}
+.operation-monitor-page .monitor-card-head { padding-left: 20px; background: linear-gradient(100deg, #d9f6ec, #effbf8 62%, #def6f0); }
+.operation-monitor-page .monitor-card-head h3::before { content: ""; display: inline-block; width: 4px; height: 17px; margin-right: 10px; vertical-align: -2px; border-radius: 2px; background: #00a581; }
+.operation-monitor-page .monitor-filters { background: #f4fbfa; }
+.operation-monitor-page .operation-assets-table thead th { color: #193b3c; background: linear-gradient(#eaf8f7, #d9f1eb); }
+.operation-monitor-page .operation-assets-table tbody tr:nth-child(even) { background: #f2f9f8; }
+.operation-monitor-page .operation-assets-table tbody tr:hover { background: #e4f6f0; }
+.operation-monitor-page .operation-list-footer { background: #f8fcfb; }
+
+.operation-tabs { display:flex; gap:6px; height:44px; margin-bottom:10px; }
+.operation-tabs button { min-width:160px; padding:0 22px; border:1px solid #cce7e1; border-radius:8px 8px 0 0; color:#315b58; background:linear-gradient(#faffff,#e6f5f2); font:inherit; font-weight:600; }
+.operation-tabs button[aria-selected="true"] { color:#fff; border-color:#007963; background:linear-gradient(120deg,#00a581,#006952); }
+.operation-config { height:calc(100% - 100px); overflow:auto; padding:20px; border:1px solid #fff; border-radius:14px; background:linear-gradient(145deg,#fff,#f5fbfa); box-shadow:0 8px 18px rgba(10,128,113,.14); }
+.operation-config[hidden] { display:none; }
+.operation-config h3 { margin:0 0 12px; font-size:16px; color:var(--color-primary-active); }
+.operation-config .config-toolbar { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.operation-config .config-toolbar label { display:flex; align-items:center; gap:8px; }
+.operation-config .config-toolbar button { margin-left:auto; }
+.operation-config button { padding:7px 14px; border:1px solid var(--color-border); border-radius:4px; background:white; color:var(--color-primary); font:inherit; cursor:pointer; }
+.operation-config button.config-primary { color:white; background:var(--color-primary); border-color:var(--color-primary); }
+.operation-config button:disabled { opacity:.5; cursor:default; }
+.operation-config .config-section { margin-bottom:20px; }
+.operation-config .config-table-wrap { overflow:auto; border:1px solid #d8ece8; border-radius:8px; }
+.operation-config table { width:100%; border-collapse:collapse; font-size:14px; }
+.operation-config th, .operation-config td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--color-divider); white-space:nowrap; }
+.operation-config th { background:linear-gradient(#eaf8f7,#d9f1eb); }
+.operation-config tbody tr:nth-child(even) { background:#f2f9f8; }
+.operation-config .config-empty { padding:24px; text-align:center; color:var(--color-text-secondary); }
+.operation-config .config-pagination { display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:10px 0; font-size:12px; }
+.operation-config .config-pagination input { width:56px; }
+.operation-config .config-form { margin-bottom:20px; padding:18px; border:1px solid #cce8e1; border-radius:8px; background:#f5fbf9; }
+.operation-config .config-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.operation-config .config-fields label { display:flex; flex-direction:column; gap:5px; font-size:14px; }
+.operation-config .config-fields input,.operation-config .config-fields select { width:100%; }
+.operation-config .config-actions { display:flex; gap:8px; margin-top:16px; }
+.operation-config .config-error { color:var(--color-error); min-height:20px; margin-top:8px; }
+
+.operation-config .config-certificate { margin-top:16px; display:flex; align-items:center; gap:10px; }
+
+/* 配置操作在当前页面右侧抽屉中完成。 */
+.config-drawer { position:absolute; inset:0; z-index:150; }
+.config-drawer[hidden] { display:none; }
+.config-drawer-backdrop { position:absolute; inset:0; background:var(--color-overlay); }
+.config-drawer-panel { position:absolute; top:0; right:0; width:720px; height:100%; display:flex; flex-direction:column; background:var(--color-surface); box-shadow:-8px 0 24px rgba(16,42,39,.16); }
+.config-drawer-header { display:flex; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid var(--color-border); background:linear-gradient(100deg,#d9f6ec,#f6fcfb); }
+.config-drawer-header h3 { margin:0; font-size:18px; color:var(--color-primary-active); }
+.config-drawer button { padding:7px 16px; border:1px solid var(--color-border); border-radius:4px; background:var(--color-surface); color:var(--color-primary); font:inherit; cursor:pointer; }
+.config-drawer-header button { border:0; background:transparent; color:var(--color-text-secondary); font-size:26px; line-height:1; }
+.config-drawer .config-primary { color:var(--color-on-primary); border-color:var(--color-primary); background:var(--color-primary); }
+.config-drawer .config-form { display:flex; flex-direction:column; flex:1; min-height:0; }
+.config-drawer-body { flex:1; min-height:0; overflow:auto; padding:24px; }
+.config-drawer .config-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.config-drawer .config-fields label { display:flex; flex-direction:column; gap:6px; color:var(--color-text); font-size:14px; }
+.config-drawer .config-fields input,.config-drawer .config-fields select { width:100%; }
+.config-drawer .config-certificate { display:flex; align-items:center; gap:10px; margin-top:20px; }
+.config-drawer .config-error { min-height:20px; margin-top:12px; color:var(--color-error); }
+.config-drawer .config-actions { display:flex; justify-content:flex-end; gap:10px; padding:14px 24px; border-top:1px solid var(--color-border); }

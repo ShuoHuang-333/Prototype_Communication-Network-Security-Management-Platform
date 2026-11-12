@@ -50,20 +50,30 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
         const actual = graph.nodes.filter(node => !node.missing);
         const ids = Array.from(document.querySelectorAll('[data-topology-asset-layer] [data-device-id]'), node => node.dataset.deviceId).sort();
         check(JSON.stringify(actual.map(node => node.id).sort()) === JSON.stringify(ids), 'Actual assets equal the business registry');
-        check(native.getNodeData().length === graph.nodes.length, 'Native node count includes explicit missing reservations');
+        check(native.getNodeData().length === actual.length && actual.length === graph.nodes.length, 'Only actual assets are rendered');
         check(native.getEdgeData().length === graph.edges.length, 'No decorative connections in the native edge list');
         check(Array.from(document.querySelectorAll('.network-keyboard-node > *')).every(node => getComputedStyle(node).display === 'none'), 'Keyboard bridges never duplicate visible G6 images');
-        const expected = graph.backbone ? Array.from(document.querySelectorAll('[data-backbone-link-id]'), node => node.dataset.backboneLinkId) : PlatformSiteInventory.getSiteLinks(PlatformSiteInventory.sites.find(site => site.id === graph.siteId)).filter(edge => byId.has(edge.sourceId) && byId.has(edge.targetId)).map(edge => edge.id);
+        const byTemplate = new Map(graph.nodes.map(node => [node.templateId, node]));
+        const siteLinks = graph.backbone ? [] : PlatformSiteInventory.getSiteLinks(PlatformSiteInventory.sites.find(site => site.id === graph.siteId));
+        const expected = graph.backbone ? Array.from(document.querySelectorAll('[data-backbone-link-id]'), node => node.dataset.backboneLinkId) : siteLinks.filter(edge => byTemplate.has(edge.source) && byTemplate.has(edge.target)).map(edge => edge.id);
         check(JSON.stringify(graph.edges.map(edge => edge.id).sort()) === JSON.stringify(expected.sort()), 'Declared links are neither removed nor invented');
+        for (const edge of siteLinks) {
+          const actual = graph.edges.find(item => item.id === edge.id);
+          check(actual?.source === byTemplate.get(edge.source)?.id && actual?.target === byTemplate.get(edge.target)?.id, 'Site link resolves to the displayed asset identities: ' + edge.id);
+        }
         for (const node of graph.nodes) {
           check(NetworkTopologyLayout.validPosition(graph, node.id, node.x, node.y), 'Group bounds and collision clearance: ' + node.id);
           const label = native.context.element.getElement(node.id).getShape('label');
-          if (node.missing) {
-            check(label?.attributes.text === node.warningLabel && node.warningLabel.replace(/\n/g, '').includes('缺少' + node.name), 'Missing-device warnings identify the absent equipment on the canvas: ' + node.id);
-            check(Math.abs(label.getRenderBounds().center[0] - node.x) < 1 && label.getRenderBounds().min[1] > node.rect[1] + node.rect[3], 'Missing-device warning is centered below the marker: ' + node.id);
-          } else {
-            check(!label, 'Ordinary assets have no persistent name: ' + node.id);
-            check(node.labelRect === null, 'Hidden asset names reserve no layout space: ' + node.id);
+          check(!label, 'Ordinary assets have no persistent name: ' + node.id);
+          check(node.labelRect === null, 'Hidden asset names reserve no layout space: ' + node.id);
+          const style = native.getNodeData(node.id).style;
+          check(style.fillOpacity === (node.alarmCount ? .08 : 1), 'Alarm assets have a light red background: ' + node.id);
+          if (node.alarmCount) {
+            check(style.fill === getComputedStyle(document.documentElement).getPropertyValue('--color-error').trim(), 'Alarm fill reuses the error token: ' + node.id);
+            const badge = document.querySelector('[data-topology-asset-alarms="' + node.id + '"]');
+            check(badge?.tagName === 'BUTTON' && Number(badge.textContent) === node.alarmCount, 'Alarm badge is an accessible control with the asset count: ' + node.id);
+            const point = native.getViewportByCanvas([node.rect[0] + node.rect[2], node.rect[1]]);
+            check(Math.abs(parseFloat(badge.style.left) - point[0]) < .1 && Math.abs(parseFloat(badge.style.top) - point[1]) < .1, 'Alarm badge follows the native node: ' + node.id);
           }
           check(Math.abs(native.getNodeData(node.id).style.x - node.x) < .01 && Math.abs(native.getNodeData(node.id).style.y - node.y) < .01, 'Native and layout positions agree: ' + node.id);
           if (node.missing) check(!graph.edges.some(edge => edge.source === node.id || edge.target === node.id), 'No phantom link to a missing device');
@@ -100,6 +110,13 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
           check(JSON.stringify(domains.map(group => group.id)) === JSON.stringify(domains.length === 4 ? ['platform', 'operations', 'service', 'gateway'] : ['operations', 'gateway']), 'Security domains retain the requested left-to-right order');
           check(domains.every(group => group.rect[1] === domains[0].rect[1]), 'Security domain tops align');
           check(native.getComboData().length === domains.length && native.getComboData().every(group => domains.some(domain => group.id === 'group-' + domain.id)), 'Only security domains have visible group frames');
+          const infrastructureTypes = ['交换机', '防火墙', '纵向加密装置', '路由器'];
+          for (const node of actual) {
+            const infrastructure = infrastructureTypes.includes(node.type) || /路由器$/.test(node.type);
+            const domain = domains.find(group => group.nodeIds.includes(node.id));
+            check(infrastructure ? !domain && !native.getNodeData(node.id).combo : domain?.id === node.domain && native.getNodeData(node.id).combo === 'group-' + domain.id, 'Domain membership contains only end assets: ' + node.id);
+            if (infrastructure) check(domains.every(group => node.rect[0] + node.rect[2] <= group.rect[0] || node.rect[0] >= group.rect[0] + group.rect[2] || node.rect[1] + node.rect[3] <= group.rect[1] || node.rect[1] >= group.rect[1] + group.rect[3]), 'Infrastructure stays outside every domain frame: ' + node.id);
+          }
           const control = domains.some(group => group.id === 'platform');
           check(domains.find(group => group.id === 'operations').name === '网管终端域', 'Terminal domain uses the correct name');
           const firewall = actual.filter(node => node.type === '防火墙');
@@ -111,7 +128,7 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
             check(graph.edges.some(edge => edge.source === firewall[0].id && edge.target === actual.find(node => node.templateId === 'service-switch').id), 'Dispatch firewall connects to server aggregation');
           } else {
             check(firewall.length === 0 && !graph.nodes.some(node => node.domain === 'service' || node.domain === 'platform'), 'City server domain, its dedicated assets, platform assets and firewalls are absent');
-            check(actual.length === (graph.siteId === 'quanzhou' ? 15 : 16), 'City asset totals reflect deleted equipment');
+            check(actual.length === (graph.siteId === 'quanzhou' ? 17 : 18), 'City asset totals include both routers');
             for (const suffix of ['01', '02']) check(graph.edges.some(edge => byId.get(edge.source).templateId === 'operations-switch' && byId.get(edge.target).templateId === 'backbone-switch-' + suffix), 'City terminal switch connects directly to boundary ' + suffix);
             check(PlatformProvinceAlarms.list({siteId: graph.siteId}).every(alert => !['service', 'platform'].includes(alert.domain)), 'City alarms contain no deleted domain records');
           }
@@ -121,6 +138,18 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
             check(edge.points.slice(1).every((point, i) => point[1] !== edge.points[i][1] || point[1] > domainBottom), 'Aggregation-to-boundary horizontal routes stay below the domains');
           }
           for (const edge of graph.edges.filter(edge => /^backbone-switch-/.test(byId.get(edge.source).templateId) && byId.get(edge.target).type === '纵向加密装置')) check(edge.points.length === 2 && edge.sourceSide === 'S' && edge.targetSide === 'N' && byId.get(edge.source).x === byId.get(edge.target).x, 'Each encryption device connects straight below its boundary switch');
+          const routers = actual.filter(node => node.group === 'routers');
+          check(routers.length === 2, 'Every site renders two routers');
+          check(Number(document.querySelector('[data-detail-router-total]').textContent) === 2 && Number(document.querySelector('[data-detail-device-total]').textContent) === actual.length, 'Site metrics include the displayed routers');
+          for (const router of routers) {
+            const suffix = router.templateId.endsWith('02') ? '02' : '01';
+            const encryption = byTemplate.get('encryption-' + suffix);
+            check(router.y > Math.max(...actual.filter(node => node.type === '纵向加密装置').map(node => node.y)), 'Router layer is below encryption equipment');
+            if (encryption) {
+              const edge = graph.edges.find(edge => edge.source === encryption.id && edge.target === router.id);
+              check(edge?.points.length === 2 && edge.sourceSide === 'S' && edge.targetSide === 'N' && encryption.x === router.x, 'Each encryption device connects vertically to its matching router');
+            } else check(!graph.edges.some(edge => edge.target === router.id), 'An absent encryption device creates no bypass to its router');
+          }
           const monitor = graph.edges.filter(edge => edge.kind === 'monitor');
           check(control ? monitor.length === 1 && byId.get(monitor[0].target).type === 'IDS' : monitor.length === 0, 'Passive monitoring exists only where its IDS is deployed');
           check(!graph.edges.some(edge => edge.kind === 'physical' && [byId.get(edge.source).type, byId.get(edge.target).type].includes('IDS')), 'IDS has no inline physical link');
@@ -132,6 +161,8 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     };
     const locations = await page.locator('[data-topology-site-select] option').evaluateAll(nodes => nodes.map(node => node.value));
     eq(locations.length, 11, 'All ten companies and backbone are available');
+    const siteRouters = [];
+    let backboneRouters;
     for (const id of locations) {
       await page.locator('[data-topology-site-select]').selectOption(id); await ready(id);
       const first = await page.evaluate(() => NetworkTopology.getScene().nodes.find(node => !node.missing).id), firstPoint = await client(first);
@@ -139,6 +170,9 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
       await page.waitForFunction(id => NetworkTopology.getGraph().getElementState(id).includes('selected'), first);
       ok(await page.locator('[data-topology-alert-drawer]').count() === 0, 'A freshly fitted view accepts asset clicks without opening a drawer: ' + id);
       await verify();
+      const routerIdentity = await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => /路由器$/.test(node.type)).map(node => ({ id: node.id, name: node.fullName, ip: node.managementIp })));
+      if (id === 'backbone') backboneRouters = routerIdentity;
+      else siteRouters.push({ siteId: id, routers: routerIdentity });
       await page.mouse.move(10, 100);
       await page.mouse.move(firstPoint[0], firstPoint[1]);
       ok(await page.locator('[data-network-tooltip]').isVisible(), 'Hover shows an asset tooltip: ' + id);
@@ -149,8 +183,40 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
       ok(await page.locator('[data-network-tooltip]').isHidden(), 'Leaving an asset hides its tooltip: ' + id);
       const bends = await page.evaluate(() => Math.max(...NetworkTopology.getScene().edges.map(edge => edge.points.length - 2)));
       ok(bends <= (id === 'backbone' ? 6 : 4), 'Layered trunk routes stay within the bend budget: ' + id);
-      if (id === 'ningde') eq(await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => node.missing).map(node => node.templateId)), ['log-audit-server'], 'Backup missing audit server is reserved');
-      if (id === 'quanzhou') eq(await page.evaluate(() => NetworkTopology.getScene().nodes.filter(node => node.missing).map(node => node.templateId)), ['encryption-02'], 'Missing encryption is reserved');
+      if (id === 'ningde') ok(await page.evaluate(() => !NetworkTopology.getScene().nodes.some(node => node.templateId === 'log-audit-server')), 'Absent audit server has no placeholder');
+      if (id === 'quanzhou') ok(await page.evaluate(() => !NetworkTopology.getScene().nodes.some(node => node.templateId === 'encryption-02')), 'Absent encryption device has no placeholder');
+    }
+    const canonicalRouters = new Map(backboneRouters.map(router => [router.id, router]));
+    for (const site of siteRouters) {
+      const prefix = site.siteId === 'fuzhou' ? 'core' : (site.siteId === 'fuzhou-city' ? 'fuzhou' : site.siteId) + '-pe';
+      eq(site.routers.map(router => router.id).sort(), ['backbone-router-' + prefix + '-a', 'backbone-router-' + prefix + '-b'], 'Site routers match the confirmed backbone pair: ' + site.siteId);
+      for (const router of site.routers) eq(router, canonicalRouters.get(router.id), 'Router identity is shared across both topology views: ' + router.id);
+    }
+    const sharedRouter = 'backbone-router-ningde-pe-a';
+    let localRouterModel;
+    for (const location of ['ningde', 'backbone']) {
+      await page.locator('[data-topology-site-select]').selectOption(location); await ready(location);
+      await page.locator('[data-device-id="' + sharedRouter + '"]').press('Shift+F10');
+      await page.locator('[data-asset-menu-action="portrait"]').click();
+      const portrait = page.locator('[data-asset-portrait-modal]');
+      ok(await portrait.evaluate(node => node.classList.contains('is-router-portrait')), 'Both views open the router portrait');
+      await portrait.locator('[data-asset-portrait-tab="model"]').click();
+      const base = await portrait.locator('[data-asset-portrait-content]').innerText();
+      if (location === 'ningde') localRouterModel = base;
+      else eq(base, localRouterModel, 'Both views share router model fields and asset identity');
+      await portrait.locator('[data-router-model-tab="hardware"]').click();
+      ok(await portrait.locator('[data-router-model-tab="hardware"]').evaluate(node => node.classList.contains('is-active')), 'Router model sub-tabs work in both views');
+      await portrait.locator('[data-router-model-tab="network"]').click();
+      await portrait.locator('[data-router-network-tab="routes"]').click();
+      ok(await portrait.locator('[data-router-network-tab="routes"]').evaluate(node => node.classList.contains('is-active')), 'Router network tabs work in both views');
+      ok((await page.locator('[data-detail-context-title]').innerText()).includes(location === 'ningde' ? '宁德市公司' : '传输网管网'), 'Router tab updates retain the current topology context');
+      await portrait.locator('[data-asset-portrait-close="button"]').click();
+      if (location === 'ningde') {
+        const before = await page.evaluate(id => NetworkTopology.getScene().nodes.find(node => node.id === id).y, sharedRouter);
+        await drag(sharedRouter, 0, 12);
+        ok(await page.evaluate(({ id, y }) => NetworkTopology.getScene().nodes.find(node => node.id === id).y > y, { id: sharedRouter, y: before }), 'Site router supports dragging with its encryption link');
+        await verify();
+      }
     }
     await page.locator('[data-topology-site-select]').selectOption('fuzhou'); await ready('fuzhou');
     const tooltipTerminal = await client('fuzhou-asset-terminal-01');
@@ -158,6 +224,26 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     eq(await page.locator('[data-network-tooltip-ip]').textContent(), '10.20.20.10', 'Terminal tooltip uses the management address from its asset record');
     await page.mouse.move(10, 100);
     const original = await page.evaluate(() => NetworkTopology.exportData().edges.map(edge => [edge.id, edge.source, edge.target, edge.kind]));
+    const openAlarmBadge = async template => {
+      const id = 'fuzhou-asset-' + template;
+      const badge = page.locator('[data-topology-asset-alarms="' + id + '"]');
+      const expected = await page.evaluate(id => PlatformProvinceAlarms.list({ assetId: id }).length, id);
+      eq(Number(await badge.textContent()), expected, 'Badge uses directly associated security alarms');
+      await badge.click();
+      const portrait = page.locator('[data-asset-portrait-modal]');
+      ok(await portrait.isVisible(), 'Left click opens the asset portrait');
+      eq(await portrait.getAttribute('data-active-tab'), 'alerts', 'Badge selects the alarm tab directly');
+      const alarms = portrait.locator('[data-unified-alarm-view]');
+      eq(await alarms.getAttribute('data-asset-id'), id, 'Alarm list stays scoped to the clicked asset');
+      eq(await alarms.locator('thead th').count(), 16, 'Security alarm list retains all sixteen fields');
+      eq(await alarms.locator('[data-content-size]').inputValue(), '20', 'Alarm list defaults to twenty records per page');
+      if (template.startsWith('gateway-')) eq(await portrait.locator('[data-gateway-alarm-model]').getAttribute('data-gateway-alarm-model'), 'security', 'Gateway badge selects security alarms');
+      eq(page.url(), url, 'Alarm navigation stays on the same page');
+      eq(await page.locator('[role="dialog"]:visible').count(), 1, 'Asset alarms use one centered dialog');
+      await portrait.locator('[data-asset-portrait-close="button"]').click();
+      ok(await badge.evaluate(node => document.activeElement === node), 'Closing the portrait restores focus to the badge');
+    };
+    for (const template of ['terminal-01', 'gateway-sdh-01', 'service-access-02', 'encryption-01']) await openAlarmBadge(template);
     await page.locator('[data-topology-site-select]').selectOption('backbone'); await ready('backbone');
     const router = 'backbone-router-core-a', routerBefore = await page.evaluate(id => NetworkTopology.getScene().nodes.find(node => node.id === id).y, router);
     await drag(router, 0, 14);
@@ -200,21 +286,21 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     for (const checkbox of await page.locator('[data-topology-scope-filter]').all()) await checkbox.uncheck();
     ok(await page.locator('[data-network-empty]').isVisible(), 'Empty filter has explicit feedback');
     ok(await page.evaluate(() => NetworkTopology.getScene().nodes.every(node => NetworkTopology.getGraph().getElementVisibility(node.id) === 'hidden')), 'Native graph filtering hides nodes');
+    eq(await page.locator('[data-topology-asset-alarms]:visible').count(), 0, 'Filtering also hides asset alarm controls');
     for (const checkbox of await page.locator('[data-topology-scope-filter]').all()) await checkbox.check();
     await page.locator('[data-topology-filter-close="button"]').click(); ok(!(await page.locator('[data-network-empty]').isVisible()), 'Restoring filter restores topology');
     await page.locator('[data-back-overview]').click(); await page.locator('[data-overview-issues-open]').click();
     await page.locator('[data-overview-issue-list] [data-issue-id="ISSUE-001"]').click(); await ready('ningde');
-    ok(await page.locator('[data-topology-issue-focus]').isVisible(), 'Issue navigation shows persistent context');
-    ok(await page.evaluate(() => NetworkTopology.getGraph().getElementState('missing-log-audit-server').includes('attention')), 'Missing device is highlighted in the native graph');
-    const missingPoint = await client('missing-log-audit-server');
-    await page.mouse.move(missingPoint[0], missingPoint[1]);
-    ok((await page.locator('[data-network-tooltip-name]').textContent()).includes('缺失 · 日志审计服务器'), 'Missing asset tooltip identifies the reservation');
-    eq(await page.locator('[data-network-tooltip-ip]').textContent(), '未取得', 'Missing devices have no invented management address');
-    await page.locator('[data-clear-issue-focus]').click();
+    eq(await page.locator('[data-topology-issue-focus]').count(), 0, 'Issue navigation has no top warning banner');
+    ok(await page.evaluate(() => NetworkTopology.getGraph().getElementState('group-service').includes('attention')), 'Issue navigation highlights the affected domain');
+    ok(await page.locator('[data-network-status]').isHidden(), 'Removed missing-device hint stays hidden');
+    ok(await page.evaluate(() => !NetworkTopology.getScene().nodes.some(node => node.missing)), 'Issue focus creates no missing-device marker');
     await page.setViewportSize({ width: 1000, height: 700 });
     await page.waitForFunction(() => document.querySelector('#prototype-canvas').style.transform === 'scale(0.68)');
     eq(await page.locator('#prototype-canvas').evaluate(node => node.style.transform), 'scale(0.68)', 'Fixed desktop canvas keeps the 0.68 minimum');
     await page.locator('[data-topology-site-select]').selectOption('fuzhou'); await ready('fuzhou');
+    await openAlarmBadge('terminal-01');
+    await openAlarmBadge('gateway-sdh-01');
     const minimumTerminal = 'fuzhou-asset-terminal-02';
     const minimumBefore = await page.evaluate(id => NetworkTopology.getScene().nodes.find(node => node.id === id).y, minimumTerminal);
     const minimumPoint = await client(minimumTerminal);

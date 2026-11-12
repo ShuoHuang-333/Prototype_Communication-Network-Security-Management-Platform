@@ -342,8 +342,7 @@
     const key = profileKey(record);
     if (["host","terminal"].includes(key)) return [
       { title:"主机资源", ids:["hardware.cpu","hardware.memory"] },
-      { title:"系统运行", ids:["system.load5","system.processes"] },
-      { title:"业务应用", summary:"applications" }
+      { title:"系统运行", ids:["system.load5","system.processes"] }
     ];
     if (["switch","router"].includes(key)) return catalog.tableColumns.switch;
     if (key === "encryption") return [catalog.tableColumns.encryption[0],catalog.tableColumns.encryption[1],catalog.tableColumns.encryption[2]];
@@ -351,7 +350,7 @@
     return catalog.tableColumns[key].slice(0,3);
   }
   function renderFocus(record) {
-    return '<div class="operation-summary-grid">' + compactColumns(record).map(column => '<section class="operation-summary-block"><h4>' + esc(column.title) + '</h4><div>' + renderSummaryColumn(record,column) + '</div></section>').join('') + '</div>';
+    return '<div class="operation-summary-grid" style="--summary-columns:' + compactColumns(record).length + '">' + compactColumns(record).map(column => '<section class="operation-summary-block"><h4>' + esc(column.title) + '</h4><div>' + renderSummaryColumn(record,column) + '</div></section>').join('') + '</div>';
   }
   function pageSlice(items, key) {
     const state = paging[key];
@@ -385,9 +384,8 @@
     const offline = records.filter(record => connectionState(record) === "offline").length;
     const issues = records.filter(hasReportedIssue).length;
     const issueStatus = records.filter(hasIssueStatus).length;
-    const unknown = records.length - online - offline;
-    const kpi = (label, value, hint, tone = "") => '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + label + '</span><strong class="monitor-kpi__value ' + tone + '">' + value + '</strong></div><span class="monitor-kpi__hint">' + hint + '</span></article>';
-    $("[data-operation-kpis]").innerHTML = kpi("当前区域资产", records.length + " 台", "全部资产") + kpi("已有运行数据", available + " 台", "按资产去重", "is-primary") + kpi("在线 / 通信正常", online + offline ? online + " 台" : "—", "未知 " + unknown + " 台") + kpi("离线 / 通信中断", online + offline ? offline + " 台" : "—", "依据当前状态", offline ? "is-error" : "") + kpi("运行异常", issueStatus ? issues + " 台" : "—", "有异常状态数据 " + issueStatus + " 台", issues ? "is-error" : "");
+    const kpi = (label, value, tone = "") => '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + label + '</span><strong class="monitor-kpi__value ' + tone + '">' + value + '</strong></div></article>';
+    $("[data-operation-kpis]").innerHTML = kpi("当前区域资产", records.length + " 台") + kpi("已有运行数据", available + " 台", "is-primary") + kpi("在线 / 通信正常", online + offline ? online + " 台" : "—") + kpi("离线 / 通信中断", online + offline ? offline + " 台" : "—", offline ? "is-error" : "") + kpi("运行异常", issueStatus ? issues + " 台" : "—", issues ? "is-error" : "");
   }
   function filterRecords() {
     const search = $("[data-operation-search]").value.trim().toLowerCase();

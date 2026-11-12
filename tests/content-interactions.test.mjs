@@ -72,24 +72,21 @@ for (const item of ready) {
       const issueStatus = click('[data-site-issues="ningde"]');
       check($('[data-site-issues-modal]').textContent.includes('缺乏日志审计服务器'), 'site status opens issue details');
       esc(); eq(win.document.activeElement, issueStatus, 'issue popup restores status focus');
-      for (const [id, kind, label] of [['ISSUE-001', 'missing', '日志审计服务器'], ['ISSUE-002', 'path', '绕过堡垒机'], ['ISSUE-003', 'missing', '纵向加密装置']]) {
+      for (const [id, kind] of [['ISSUE-001', 'missing'], ['ISSUE-002', 'path'], ['ISSUE-003', 'missing']]) {
         click('[data-overview-issues-open]');
         click('[data-overview-issue-list] [data-issue-id="' + id + '"]');
         check($('[data-overview-issues-drawer]').hidden, 'issue navigation closes drawer before drilldown');
-        eq($('[data-topology-issue-layer]').dataset.issueId, id, 'navigation retains exact issue identity');
-        check(!$('[data-topology-issue-focus]').hidden, 'issue navigation shows a persistent context');
-        check($('[data-topology-issue-focus]').textContent.includes(label), 'issue has a persistent explanation');
+        check(!$('[data-topology-issue-focus]'), 'issue navigation omits the top warning banner');
+        check(!$('[data-topology-issue-layer]'), 'issue navigation adds no missing-device overlay');
         eq(win.NetworkTopology.focus.kind, kind === 'path' ? 'path' : 'missing-device', 'business flow forwards the correct native highlight type');
         check(!!$('.topology-domain.is-issue-focused'), 'affected domain is highlighted');
-        click('[data-clear-issue-focus]');
-        check($('[data-topology-issue-layer]').hidden, 'clear action removes target overlay');
         click('[data-back-overview]');
       }
       click('[data-site-issues="ningde"]');
       click('[data-site-issues-modal] [data-issue-id="ISSUE-001"]');
-      check(!$('[data-topology-detail-view]').hidden && !$('[data-topology-issue-layer]').hidden, 'site issue modal also locates topology target');
+      check(!$('[data-topology-detail-view]').hidden && !!win.NetworkTopology.focus, 'site issue modal also locates topology target');
       change('[data-topology-site-select]', 'fuzhou');
-      check($('[data-topology-issue-layer]').hidden, 'changing location clears prior issue focus');
+      eq(win.NetworkTopology.focus, null, 'changing location clears prior issue focus');
       click('[data-back-overview]');
       click('[data-architecture-zoom-in]');
       const architectureTransform = $('[data-architecture-canvas]').style.transform;

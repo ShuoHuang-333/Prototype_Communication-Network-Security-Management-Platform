@@ -1,7 +1,6 @@
 /* White G6 workspace; platform typography, colors and fixed desktop scaling stay shared. */
 .page-network-architecture .overview-main-layout.is-detail { grid-template-columns: minmax(0, 1fr); }
 .page-network-architecture .actual-topology-card { grid-template-rows: 58px minmax(0, 1fr) 44px; }
-.page-network-architecture .actual-topology-card:has(> .topology-issue-focus:not([hidden])) { grid-template-rows: 58px 76px minmax(0, 1fr) 44px; }
 .network-view-tools button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .page-network-architecture .topology-viewport { background: var(--color-surface); }
 .network-graph { position: absolute; z-index: 1; inset: 0; width: 100% !important; height: 100% !important; overflow: hidden; background: var(--color-surface); touch-action: none; }
@@ -13,6 +12,26 @@
 .page-network-architecture .network-keyboard-node, .page-network-architecture .network-keyboard-node.is-alarm { pointer-events: none; padding: 0; border: 0; background: transparent; box-shadow: none; color: transparent; }
 .page-network-architecture .network-keyboard-node > * { display: none !important; }
 .page-network-architecture .network-keyboard-node:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.network-alarm-button {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  border: 1px solid var(--color-surface);
+  border-radius: 9px;
+  background: var(--color-error);
+  color: var(--color-on-primary);
+  font: 600 11px/16px var(--font-family);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.network-alarm-button[hidden] { display: none; }
+.network-alarm-button:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 15%, transparent); }
+.network-alarm-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .page-network-architecture .network-keyboard-node:hover, .page-network-architecture .network-keyboard-node.is-selected, .page-network-architecture .network-keyboard-node[aria-pressed="true"] { background: transparent; border: 0; box-shadow: none; }
 .network-status { position: absolute; z-index: 6; bottom: 58px; left: 16px; max-width: 620px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-secondary); font-size: 12px; line-height: 20px; pointer-events: none; }
 .network-status[data-state="loading"], .network-status[data-state="error"] { top: 50%; bottom: auto; left: 50%; transform: translate(-50%, -50%); padding: 20px 28px; font-size: 14px; }

@@ -6,12 +6,12 @@
 (function () {
   "use strict";
   const CELL_X = 148, CELL_Y = 104, NODE_W = 76, NODE_H = 44;
-  const SITE = { left: 36, top: 30, gap: 56, row0: 130, interGap: 56, interH: 124, encGap: 36, encH: 132 };
+  const SITE = { left: 36, top: 30, gap: 56, row0: 130, interGap: 56, interH: 124, encGap: 36, encH: 132, routerGap: 36, routerH: 124 };
   const BACKBONE = { side: 24, cityW: 200, cityGap: 16, cityTop: 330, rowA: 390, rowB: 490, coreW: 360, coreH: 160, coreY: 120, laneY: 260, top: 30 };
   const labels = { platform: "网络安全监测平台域", operations: "网管终端域", service: "网管服务器域", gateway: "网关网元域", interconnect: "域间安全防护与广域网连接", encryption: "纵向加密装置" };
   const DOMAIN_ORDER = ["platform", "operations", "service", "gateway"];
   const ROW_SPEC = {
-    platform: [["platform-server", "ai-server"], ["data-gateway-server", "threat-server"], ["monitor-high-performance", "platform-switch"]],
+    platform: [["platform-server", "ai-server"], ["data-gateway-server", "threat-server"], ["monitor-high-performance"], ["platform-switch"]],
     operations: [["terminal-01", "terminal-02"], ["terminal-03", "terminal-04"], ["operations-switch"]],
     service: [
       ["server-01", "server-02", "log-audit-server", "database-audit-server"],
@@ -52,17 +52,22 @@
   }
   function makeModel(site, assets, links) {
     const backbone = site.siteType === "backbone";
+    const domainIds = DOMAIN_ORDER.filter(id => site.siteType !== "city" || ["operations", "gateway"].includes(id));
     const groups = backbone ? [
       { id: "core", name: "省级核心层", tier: 0, kind: "backbone", columns: 2, sequence: 1 },
       ...[...new Set(assets.filter(asset => asset.routerRole !== "核心").map(asset => asset.city))].map((city, index) => ({ id: "city-" + city, name: city, tier: 1, kind: "backbone", columns: 1, sequence: index + 1 }))
     ] : [
-      ...DOMAIN_ORDER.filter(id => site.siteType !== "city" || ["operations", "gateway"].includes(id)).map((id, index) => ({ id, name: labels[id], tier: 0, kind: "domain", sequence: index + 1 })),
+      ...domainIds.map((id, index) => ({ id, name: labels[id], tier: 0, kind: "domain", sequence: index + 1 })),
+      ...domainIds.map(id => ({ id: id + "-switches", domain: id, name: "", tier: 0, kind: "switches" })),
       { id: "interconnect", name: labels.interconnect, tier: 1, kind: "connection" },
-      { id: "encryption", name: labels.encryption, tier: 2, kind: "equipment" }
+      { id: "encryption", name: labels.encryption, tier: 2, kind: "equipment" },
+      { id: "routers", name: "路由器", tier: 3, kind: "equipment" }
     ];
     function groupOf(asset) {
       if (backbone) return asset.routerRole === "核心" ? "core" : "city-" + asset.city;
       if (asset.type === "纵向加密装置") return "encryption";
+      if (asset.category === "路由器" || /路由器$/.test(asset.type)) return "routers";
+      if (["交换机", "防火墙"].includes(asset.type)) return asset.domain ? asset.domain + "-switches" : "interconnect";
       return asset.domain || "interconnect";
     }
     const nodes = assets.map(asset => ({
@@ -72,13 +77,6 @@
       type: asset.type, symbol: asset.symbol || "city-icon-router", domain: asset.domain, routerRole: asset.routerRole, plane: asset.plane,
       group: groupOf(asset), alarmCount: asset.alarmCount || 0, missing: false
     }));
-    if (!backbone) for (const issue of site.issues || []) {
-      if (issue.focus?.kind !== "missing-device") continue;
-      const template = window.PlatformSiteInventory.topology.templates.find(node => node.id === issue.focus.templateId);
-      if (!template || nodes.some(node => node.templateId === template.id)) continue;
-      const group = template.type === "纵向加密装置" ? "encryption" : template.domain || "interconnect";
-      if (groups.some(item => item.id === group)) nodes.push({ ...template, id: "missing-" + template.id, templateId: template.id, group, missing: true, name: template.name });
-    }
     if (!backbone) {
       const order = new Map(window.PlatformSiteInventory.topology.templates.map((node, index) => [node.id, index]));
       nodes.sort((a, b) => order.get(a.templateId) - order.get(b.templateId));
@@ -103,11 +101,11 @@
       if (backbone) {
         if (group.id === "core") { group.width = BACKBONE.coreW; group.height = BACKBONE.coreH; }
         else { group.width = BACKBONE.cityW; group.height = 250; }
-      } else if (group.kind === "domain") {
+      } else if (["domain", "switches"].includes(group.kind)) {
         group.columns = Math.max(1, ...group.rows.map(row => row.length));
         group.width = group.columns * CELL_X + 40;
-        group.height = group.rows.length * CELL_Y + 48;
-        group.rowSlots = ROW_SPEC[group.id].map(row => row.filter(id => members.some(node => node.templateId === id)));
+        group.rowSlots = ROW_SPEC[group.domain || group.id].map(row => row.filter(id => members.some(node => node.templateId === id))).filter(row => row.length);
+        group.height = Math.max(1, group.rowSlots.length) * CELL_Y + (group.kind === "domain" ? 48 : 0);
       } else {
         group.columns = Math.max(1, group.rows.length ? group.rows[0].length : 1);
       }
@@ -115,8 +113,9 @@
     if (!backbone) {
       const domainGroups = groups.filter(group => group.kind === "domain");
       const width = domainGroups.reduce((sum, group) => sum + group.width, 0) + Math.max(0, domainGroups.length - 1) * SITE.gap;
-      const interconnect = groups.find(group => group.id === "interconnect"), encryption = groups.find(group => group.id === "encryption");
-      interconnect.width = encryption.width = width; interconnect.height = SITE.interH; encryption.height = SITE.encH;
+      const interconnect = groups.find(group => group.id === "interconnect"), encryption = groups.find(group => group.id === "encryption"), routers = groups.find(group => group.id === "routers");
+      interconnect.width = encryption.width = routers.width = width;
+      interconnect.height = SITE.interH; encryption.height = SITE.encH; routers.height = SITE.routerH;
     }
     const present = new Set(assets.map(asset => asset.id));
     return { siteId: site.id, backbone, groups, nodes, edges: links.map(edge => ({
@@ -126,11 +125,12 @@
   }
 
   function input(model) {
-    const tiers = [...new Set(model.groups.map(group => group.tier))].sort((a, b) => a - b);
+    const groups = model.groups.filter(group => group.kind !== "switches");
+    const tiers = [...new Set(groups.map(group => group.tier))].sort((a, b) => a - b);
     const edges = [];
     for (let index = 0; index < tiers.length - 1; index++) {
-      const upper = model.groups.filter(group => group.tier === tiers[index]);
-      const lower = model.groups.filter(group => group.tier === tiers[index + 1]);
+      const upper = groups.filter(group => group.tier === tiers[index]);
+      const lower = groups.filter(group => group.tier === tiers[index + 1]);
       for (const target of lower) for (const source of upper) edges.push({ id: "order-" + source.id + "-" + target.id, sources: [source.id], targets: [target.id] });
     }
     return {
@@ -143,7 +143,7 @@
         "elk.layered.crossingMinimization.forceNodeModelOrder": "true",
         "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX", "elk.randomSeed": "19"
       },
-      children: model.groups.map(group => ({ id: group.id, width: group.width, height: group.height, layoutOptions: { "elk.partitioning.partition": String(group.tier) } })),
+      children: groups.map(group => ({ id: group.id, width: group.width, height: group.height, layoutOptions: { "elk.partitioning.partition": String(group.tier) } })),
       edges
     };
   }
@@ -183,14 +183,21 @@
     domains.forEach(group => {
       group.rect = [x, SITE.top, group.width, group.height];
       for (const id of group.nodeIds) {
-        const node = graph.nodes.find(item => item.id === id), row = group.rowSlots?.[node.row] || [];
+        const node = graph.nodes.find(item => item.id === id), rowIndex = group.rowSlots.findIndex(row => row.includes(node.templateId)), row = group.rowSlots[rowIndex];
         const slots = Math.max(1, row.length);
-        place(node, group.rect[0] + group.width / 2 + (Math.max(0, row.indexOf(node.templateId)) - (slots - 1) / 2) * CELL_X, SITE.row0 + node.row * CELL_Y);
+        place(node, group.rect[0] + group.width / 2 + (row.indexOf(node.templateId) - (slots - 1) / 2) * CELL_X, SITE.row0 + rowIndex * CELL_Y);
       }
+      const switches = graph.groups.find(item => item.id === group.id + "-switches");
+      switches.width = group.width;
+      switches.rect = [x, group.rect[1] + group.rect[3] + 14, group.width, switches.height];
+      switches.rowSlots.forEach((row, rowIndex) => row.forEach((templateId, col) => {
+        const node = graph.nodes.find(item => item.templateId === templateId);
+        place(node, x + group.width / 2 + (col - (row.length - 1) / 2) * CELL_X, switches.rect[1] + 38 + rowIndex * CELL_Y);
+      }));
       x += group.width + SITE.gap;
     });
     const right = x - SITE.gap;
-    const domainBottom = Math.max(...domains.map(group => group.rect[1] + group.rect[3]));
+    const domainBottom = Math.max(...graph.groups.filter(group => group.tier === 0).map(group => group.rect[1] + group.rect[3]));
     const interconnect = graph.groups.find(group => group.id === "interconnect");
     interconnect.rect = [SITE.left, domainBottom + SITE.interGap, right - SITE.left, SITE.interH];
     const service = domains.find(group => group.id === "service") || domains.find(group => group.id === "operations"), gateway = domains.find(group => group.id === "gateway");
@@ -207,8 +214,15 @@
       const pair = node.templateId === "encryption-02" ? bs2 : bs1;
       place(node, pair ? pair.x : encryption.rect[0] + encryption.rect[2] / 2, encryption.rect[1] + 62);
     });
+    const routers = graph.groups.find(group => group.id === "routers");
+    routers.rect = [SITE.left, encryption.rect[1] + encryption.rect[3] + SITE.routerGap, right - SITE.left, SITE.routerH];
+    graph.nodes.filter(node => node.group === "routers").forEach(node => {
+      const suffix = node.templateId.endsWith("02") ? "02" : "01";
+      const pair = graph.nodes.find(item => item.templateId === "encryption-" + suffix) || (suffix === "02" ? bs2 : bs1);
+      place(node, pair ? pair.x : routers.rect[0] + routers.rect[2] / 2, routers.rect[1] + 62);
+    });
     graph.width = right + SITE.left;
-    graph.height = encryption.rect[1] + encryption.rect[3] + SITE.top;
+    graph.height = routers.rect[1] + routers.rect[3] + SITE.top;
   }
 
   function placeBackbone(graph, order) {
@@ -322,7 +336,7 @@
     for (const edge of graph.edges) {
       const source = byId.get(edge.source), target = byId.get(edge.target);
       if (!source || !target || edge.kind === "monitor") continue;
-      if (source.group !== target.group || !domainGroups.has(source.group)) continue;
+      if (source.domain !== target.domain || !domainGroups.has(source.domain)) continue;
       const lower = source.row > target.row ? source : target, upper = lower === source ? target : source;
       if (!HUB_TEMPLATES.has(lower.templateId) || lower.row <= upper.row) continue;
       if (!hubs.has(lower.id)) hubs.set(lower.id, []);
@@ -332,7 +346,7 @@
       const hub = byId.get(hubId);
       members.sort((a, b) => a.upper.x - b.upper.x);
       const topRow = Math.min(...members.map(member => member.upper.row));
-      const blocked = graph.nodes.some(node => node.group === hub.group && node.row > topRow && node.row < hub.row && Math.abs(node.x - hub.x) < 4);
+      const blocked = graph.nodes.some(node => node.domain === hub.domain && node.row > topRow && node.row < hub.row && Math.abs(node.x - hub.x) < 4);
       const trunkX = blocked ? (members[0].upper.x + members.at(-1).upper.x) / 2 : hub.x;
       const preHubY = hub.rect[1] - 12;
       for (const member of members) {
@@ -368,7 +382,7 @@
     const gatewayCore = graph.nodes.find(node => node.templateId === "gateway-switch-core");
     const bs1 = graph.nodes.find(node => node.templateId === "backbone-switch-01"), bs2 = graph.nodes.find(node => node.templateId === "backbone-switch-02");
     const service = domainGroups.get("service");
-    const domainBottom = Math.max(...[...domainGroups.values()].map(group => group.rect[1] + group.rect[3]));
+    const domainBottom = Math.max(...graph.groups.filter(group => group.tier === 0).map(group => group.rect[1] + group.rect[3]));
     const laneMerge = domainBottom + 20, laneService = domainBottom + 28, laneGateway = domainBottom + 50;
     for (const edge of graph.edges) {
       if (edge.points) continue;
@@ -393,6 +407,9 @@
       } else if ((source === bs1 || source === bs2) && target.group === "encryption") {
         if (Math.abs(source.x - target.x) < .01) route(edge, [source.ports.S, target.ports.N], "S", "N", null);
         else route(edge, [source.ports.S, [source.x, laneGateway + 14], [target.x, laneGateway + 14], target.ports.N], "S", "N", null);
+      } else if (source.group === "encryption" && target.group === "routers") {
+        const lane = (source.ports.S[1] + target.ports.N[1]) / 2;
+        route(edge, [source.ports.S, [source.x, lane], [target.x, lane], target.ports.N], "S", "N", null);
       }
     }
     for (const edge of graph.edges) if (!edge.points) {
