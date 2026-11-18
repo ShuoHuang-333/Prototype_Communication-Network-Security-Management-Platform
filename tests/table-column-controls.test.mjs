@@ -52,5 +52,14 @@ try{
  semantic.setFilter(0,null);eq(semantic.apply(scoped).length,85);
  const defaults=w.TableColumnControls.create([{label:'数值',key:'amount',kind:'number',filterKind:false,sortable:true}],{defaultSort:{index:0,direction:'desc'}});
  eq(defaults.apply(scoped)[0].amount,84);defaults.setFilter(0,'10');defaults.reset();eq(defaults.apply(scoped)[0].amount,84);
+ const grouped=[{id:1,roles:['Master','Backup']},{id:2,roles:['Master']},{id:3,roles:['未取得']}];
+ const multi=w.TableColumnControls.create([{label:'主备角色',filterKind:'enum',enumValues:row=>row.roles}]);
+ multi.setFilter(0,['Backup']);eq(multi.apply(grouped).map(row=>row.id),[1]);
+ multi.setFilter(0,['Backup','未取得']);eq(multi.apply(grouped).map(row=>row.id),[1,3]);
+ multi.reset();multi.apply(grouped);
+ const multiTable=w.document.createElement('table');w.document.querySelector('main').appendChild(multiTable);multiTable.innerHTML=multi.header();multi.bind(multiTable,()=>{});
+ multiTable.querySelector('[data-tcc-filter]').click();form=w.document.querySelector('form');
+ eq([...form.querySelectorAll('[name="choices"]')].map(input=>input.value).sort(),['Backup','Master','未取得'].sort());
+ multi.close(false);
  console.log(JSON.stringify({checks,scope:'Shared column filter/sort, full result before pagination, numeric and missing values',errors:0}));
 }finally{w.happyDOM.abort();}

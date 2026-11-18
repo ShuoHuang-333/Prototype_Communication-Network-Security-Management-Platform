@@ -3,14 +3,16 @@
   const { inventory, escapeHtml: esc } = window.SecurityMonitoringDemo;
   const catalog = window.OperationMetricCatalog;
   const runtimeModels = window.OperationRuntimeModels;
-  const demo = window.SecurityMonitoringDemo;
-  let site = demo.getInitialSite();
   let records = [];
   let expiryTimer;
+  let assetView = "host";
+  const listViews = new Map();
   const paging = { list:{ page:1, size:20 }, interfaces:{ page:1, size:20 } };
   let detailAssetId = null;
   let detailView = "all";
   let detailGroup = "all";
+  let interfaceTableControls = null;
+  const detailValueControls = window.TableColumnControls.create([{ label:"值状态", filterKind:"enum", value:item => item.unsupported ? "不支持" : item.reading?.stale ? "历史值" : item.reading || item.pendingExit ? "有当前值" : "未取得" }]);
   let detailReturnTarget = null;
   let detailReturnAttribute = "data-operation-detail";
   let inertBackground = [];
@@ -23,7 +25,7 @@
   }
   function timeText(value) {
     const ms = timeValue(value);
-    if (!Number.isFinite(ms)) return "—";
+    if (!Number.isFinite(ms)) return "未取得";
     return new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(ms));
   }
   function profileIds(profile) {
@@ -86,24 +88,49 @@
     const reading = onlineReading(record);
     return reading && reading.value === true ? "online" : reading && reading.value === false ? "offline" : "unknown";
   }
-  function hasCurrentData(record) {
-    return Boolean(onlineReading(record)) || profileIds(record.profile).some(id => getReadings(record, id).some(item => !item.stale));
-  }
   function hasReportedIssue(record) {
-    const flags = ["asset.hardware", "asset.software", "asset.network", "asset.application", "bastion.multiLogin"];
-    return flags.some(id => getReadings(record, id).some(item => !item.stale && item.value === true)) || getReadings(record, "app.status").some(item => !item.stale && String(item.value) === "2") || getReadings(record,"app.exception").some(item => !item.stale && item.value !== 0);
+    return reportedIssues(record).length > 0;
   }
-  function hasIssueStatus(record) {
-    return ["asset.hardware", "asset.software", "asset.network", "asset.application", "bastion.multiLogin", "app.status", "app.exception"].some(id => getReadings(record, id).some(item => !item.stale));
+  function reportedIssues(record) {
+    const flags = ["asset.hardware", "asset.software", "asset.network", "asset.application", "bastion.multiLogin"];
+    const labels = flags.filter(id => getReadings(record,id).some(item => !item.stale && item.value === true)).map(id => catalog.metrics[id].label);
+    if (getReadings(record,"app.status").some(item => !item.stale && item.value === 2) || getReadings(record,"app.exception").some(item => !item.stale && item.value !== 0)) labels.push("应用异常");
+    return unique(labels);
+  }
+  function issueState(record) {
+    if (hasReportedIssue(record)) return "已报异常";
+    const states = ["asset.hardware","asset.software","asset.network","asset.application"].map(id => getReadings(record,id).some(item => !item.stale));
+    return states.every(Boolean) ? "未见异常" : states.some(Boolean) ? "状态不完整" : "未取得";
+  }
+  function dataState(record) {
+    const readings = recordReadings(record);
+    if (readings.some(item => !item.stale)) return "有当前数据";
+    return readings.length ? "仅历史数据" : "未取得";
+  }
+  function recordReadings(record) {
+    const readings = profileIds(record.profile).flatMap(id => getReadings(record,id));
+    sourceTables(record).forEach(table => {
+      const model = runtimeModels.models[table];
+      const fields = model.fields.filter(field => catalog.isRuntimeField(field) && !detailAlias(model,field) && field.field !== "ONLINE_STATUS");
+      const objects = record.input.runtime && record.input.runtime[table];
+      if (!Array.isArray(objects)) return;
+      objects.forEach(object => {
+        if (!object?.values || !Number.isFinite(timeValue(object.collectedAt))) return;
+        if (!fields.some(field => validValue(field,object.values[field.field]))) return;
+        const expiry = object.expiresAt === undefined ? null : timeValue(object.expiresAt);
+        readings.push({ collectedAt:object.collectedAt, stale:expiry !== null && (!Number.isFinite(expiry) || expiry <= Date.now()) });
+      });
+    });
+    const online = onlineReading(record,true);
+    if (online) readings.push(online);
+    return readings;
   }
   function latestTime(record) {
-    const times = profileIds(record.profile).flatMap(id => getReadings(record, id).map(item => item.collectedAt));
-    const online = onlineReading(record, true);
-    if (online) times.push(online.collectedAt);
+    const times = recordReadings(record).map(item => item.collectedAt);
     return times.sort((a, b) => timeValue(b) - timeValue(a))[0];
   }
   function shortName(asset) {
-    const prefix = inventory.getSiteLabel(site) + " · ";
+    const prefix = asset.site + " · ";
     return asset.name.startsWith(prefix) ? asset.name.slice(prefix.length) : asset.name;
   }
   function makeRecord(asset) {
@@ -141,7 +168,7 @@
   }
   const matrixLabels = {
     "hardware.cpu": "CPU使用率", "hardware.memory": "物理内存使用率", "hardware.disk": "磁盘使用率",
-    "app.status": "运行状态", "app.primary": "主备角色", "app.runtime": "运行时长",
+    "app.status": "运行状态", "app.primary": "主备", "app.runtime": "运行时长",
     "app.cpu": "CPU使用率", "app.memory": "内存使用率", "tunnel.status": "协商状态",
     "traffic.plain": "明文数据量", "traffic.cipher": "密文数据量",
     "tunnel.hmac": "换钥 / HMAC", "nce.cardCpu": "CPU", "nce.cardMemory": "内存"
@@ -204,7 +231,7 @@
   }
   function metricCell(record, id, values, commonHistory) {
     if (record.unsupported.has(id)) return '<span class="operation-missing">不支持</span>';
-    if (!values.length) return '<span class="operation-missing">暂无数据</span>';
+    if (!values.length) return '<span class="operation-missing">未取得</span>';
     const def = catalog.metrics[id];
     return values.map(item => '<div class="operation-reading-value"><strong class="' + valueClass(def, item) + '">' + esc(valueText(def, item)) + '</strong>' + (item.stale && !commonHistory ? '<small class="is-history">历史值 · ' + esc(timeText(item.collectedAt)) + '</small>' : '') + '</div>').join("");
   }
@@ -251,14 +278,6 @@
       }).join("") + '</div>' + (commonHistory ? '<div class="operation-row-history is-history">历史值 · ' + esc(timeText(commonHistory)) + '</div>' : '') + '</div>';
     }).join("") + (statusList ? '</div>' : '') + '</div>';
   }
-  function assetIssueSummary(record) {
-    const ids = ["asset.hardware","asset.software","asset.network","asset.application"];
-    const current = ids.map(id => getReadings(record,id).filter(item => !item.stale));
-    const labels = ids.filter((id,index) => current[index].some(item => item.value === true)).map(id => catalog.metrics[id].label);
-    const complete = current.every(values => values.length);
-    const observed = ids.some(id => getReadings(record,id).length);
-    return { labels, text:labels.length ? labels.join("、") + (complete ? "" : "；状态不完整") : complete ? "未见异常" : observed ? "状态不完整" : "暂无数据", tone:labels.length ? "is-error" : complete ? "" : "is-incomplete" };
-  }
   function visibleSections(record, view) { return view.sections.filter(group => !group.optional || hasAssociatedObjects(record,group)); }
   const interfaceMetricIds = ["interface.link","interface.speed","switch.rxLoss","switch.txLoss","switch.rxErrorRate","switch.txErrorRate","interface.rxBytes","interface.txBytes","interface.rxDrops","interface.txDrops","interface.rxErrors","interface.txErrors"];
   function interfaceIds(record) { return interfaceMetricIds.filter(id => record.profile === catalog.profiles.switch || !id.startsWith("switch.")); }
@@ -291,10 +310,12 @@
     if (def.objectRequired && objects.length > 1) {
       const current = new Set(values.filter(item => !item.stale).map(objectKey)).size;
       const history = new Set(values.filter(item => item.stale).map(objectKey)).size;
-      body = record.unsupported.has(id) ? '<span class="operation-missing">不支持</span>' : '<strong>' + objects.length + ' 个对象</strong><small>当前有值 ' + current + (history ? ' · 历史 ' + history : '') + '</small>';
+      const section = ["hardware","system","tunnel"].includes(family) ? family : "all";
+      body = record.unsupported.has(id) ? '<span class="operation-missing">不支持</span>' : summaryLink(record,objects.length + ' 个' + (familyLabels[family] || '对象'),section) + '<small>当前有值 ' + current + (history ? ' · 历史 ' + history : '') + '</small>';
     } else {
       const latest = [...values].sort((a,b) => timeValue(b.collectedAt)-timeValue(a.collectedAt)).slice(0,1);
       body = metricCell(record,id,latest,false);
+      if (def.unit === "%" && latest.length && !latest[0].stale) body += '<span class="operation-resource-track" aria-hidden="true"><i style="width:' + latest[0].value + '%"></i></span>';
       if (def.objectRequired && objects.length === 1 && ["hardware","system"].includes(family) && objects[0].objectId !== "00") body += '<small class="operation-summary-owner">' + esc(objectLabel(group,objects[0])) + '</small>';
     }
     return '<div class="operation-summary-metric" data-operation-metric="' + esc(id) + '">' + (showLabel ? '<span>' + esc(matrixLabels[id] || def.label) + '</span>' : '') + '<div>' + body + '</div></div>';
@@ -324,7 +345,7 @@
       const count = value => rows.filter(row => row.values["app.status"] && row.values["app.status"].value === value).length;
       return '<div class="operation-summary-stats">' + tag('已关联',rows.length + ' 个') + tag('正常',count(1)) + tag('异常',count(2),count(2) ? 'is-error' : '') + tag('离线',count(3),count(3) ? 'is-error' : '') + tag('暂无当前状态',rows.filter(row => !row.values["app.status"]).length) + '</div>';
     }
-    const ids = column.summary === "tunnels" ? ["tunnel.status"] : ["tunnel.encryptErrors","tunnel.decryptErrors"];
+    const ids = column.summary === "tunnels" ? ["tunnel.status"] : [column.metricId];
     const rows = objectStates(record,"tunnel",ids,[72]);
     if (!rows.length) return '<span class="operation-missing">暂无隧道数据</span>';
     if (column.summary === "tunnels") {
@@ -335,22 +356,8 @@
     return '<div class="operation-summary-stats">' + ids.map(id => {
       const current = rows.filter(row => row.values[id]);
       const affected = current.filter(row => row.values[id].value > 0).length;
-      return tag(id === 'tunnel.encryptErrors' ? '有加密错误记录' : '有解密错误记录',current.length ? affected + ' 条' : '暂无当前计数',affected ? 'is-error' : '') + '<small>当前计数有值 ' + current.length + ' / ' + rows.length + ' 条</small>';
+      return tag(id === 'tunnel.encryptErrors' ? '有加密错误记录' : '有解密错误记录',current.length ? affected + ' 条' : '暂无当前计数') + '<small>当前计数有值 ' + current.length + ' / ' + rows.length + ' 条</small>';
     }).join('') + '</div>';
-  }
-  function compactColumns(record) {
-    const key = profileKey(record);
-    if (["host","terminal"].includes(key)) return [
-      { title:"主机资源", ids:["hardware.cpu","hardware.memory"] },
-      { title:"系统运行", ids:["system.load5","system.processes"] }
-    ];
-    if (["switch","router"].includes(key)) return catalog.tableColumns.switch;
-    if (key === "encryption") return [catalog.tableColumns.encryption[0],catalog.tableColumns.encryption[1],catalog.tableColumns.encryption[2]];
-    if (["generic","protection"].includes(key)) return [{ title:"资产异常状态", ids:["asset.hardware","asset.software","asset.network","asset.application"] }];
-    return catalog.tableColumns[key].slice(0,3);
-  }
-  function renderFocus(record) {
-    return '<div class="operation-summary-grid" style="--summary-columns:' + compactColumns(record).length + '">' + compactColumns(record).map(column => '<section class="operation-summary-block"><h4>' + esc(column.title) + '</h4><div>' + renderSummaryColumn(record,column) + '</div></section>').join('') + '</div>';
   }
   function pageSlice(items, key) {
     const state = paging[key];
@@ -367,53 +374,165 @@
     return displayTime(latestTime(record));
   }
   function displayTime(at) {
-    if (!Number.isFinite(timeValue(at))) return "—";
+    if (!Number.isFinite(timeValue(at))) return "未取得";
     const parts = timeText(at).split(" ");
     return '<time datetime="' + esc(at) + '"><span>' + esc(parts[0]) + '</span><span>' + esc(parts.slice(1).join(" ")) + '</span></time>';
   }
 
   function connectionBadge(record) {
     const state = connectionState(record);
-    const nce = record.profile === catalog.profiles.gateway;
-    const label = state === "online" ? (nce ? "通信正常" : "在线") : state === "offline" ? (nce ? "通信中断" : "离线") : "未知";
+    const label = { online:"在线", offline:"离线", unknown:"未知" }[state];
     return '<span class="operation-status is-' + state + '">' + label + '</span>';
   }
   function renderKpis() {
-    const available = records.filter(hasCurrentData).length;
-    const online = records.filter(record => connectionState(record) === "online").length;
-    const offline = records.filter(record => connectionState(record) === "offline").length;
-    const issues = records.filter(hasReportedIssue).length;
-    const issueStatus = records.filter(hasIssueStatus).length;
-    const kpi = (label, value, tone = "") => '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + label + '</span><strong class="monitor-kpi__value ' + tone + '">' + value + '</strong></div></article>';
-    $("[data-operation-kpis]").innerHTML = kpi("当前区域资产", records.length + " 台") + kpi("已有运行数据", available + " 台", "is-primary") + kpi("在线 / 通信正常", online + offline ? online + " 台" : "—") + kpi("离线 / 通信中断", online + offline ? offline + " 台" : "—", offline ? "is-error" : "") + kpi("运行异常", issueStatus ? issues + " 台" : "—", issues ? "is-error" : "");
+    const counts = new Map();
+    records.forEach(record => {
+      const id = catalog.assetViewFor(record.asset.type, record.input);
+      counts.set(id, (counts.get(id) || 0) + 1);
+    });
+    const sectionCount = section => catalog.assetViews
+      .filter(view => view.section === section)
+      .reduce((total, view) => total + (counts.get(view.id) || 0), 0);
+    const summaries = [
+      ["全省资产", records.length],
+      ["主机", sectionCount("主机")],
+      ["网络设备", sectionCount("网络设备")],
+      ["安防设备", sectionCount("安防设备")],
+      ["传输网元设备", sectionCount("传输设备")]
+    ];
+    $("[data-operation-kpis]").innerHTML = summaries.map(([label, count]) => '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + esc(label) + '</span><strong class="monitor-kpi__value">' + count + ' 台</strong></div></article>').join("");
   }
-  function filterRecords() {
-    const search = $("[data-operation-search]").value.trim().toLowerCase();
-    const type = $("[data-operation-type]").value;
-    const state = $("[data-operation-state]").value;
-    return records.filter(record => (!search || (record.asset.name + " " + record.asset.id).toLowerCase().includes(search)) && (!type || record.asset.type === type) && (!state || connectionState(record) === state));
+  function viewRecords(id = assetView) {
+    return records.filter(record => catalog.assetViewFor(record.asset.type,record.input) === id);
+  }
+  function renderAssetViews() {
+    const views = catalog.assetViews.filter(view => !view.optional || viewRecords(view.id).length || assetView === view.id);
+    let section = "";
+    $("[data-operation-asset-nav]").innerHTML = views.map(view => {
+      const heading = view.section && section !== view.section ? '<h4>' + esc(view.section) + '</h4>' : '';
+      section = view.section;
+      return heading + '<button type="button" data-operation-view="' + view.id + '" aria-pressed="' + (assetView === view.id) + '"><span>' + esc(view.title) + '</span><strong>' + viewRecords(view.id).length + '</strong></button>';
+    }).join("");
+  }
+  function columnsForView() {
+    if (assetView === "other") return null;
+    const scope = viewRecords();
+    if (assetView === "gateway") return scope.some(record => record.profile === catalog.profiles.gateway) ? catalog.tableColumns.gateway : null;
+    if (assetView === "bastion") return scope.some(record => record.profile === catalog.profiles.bastion) ? catalog.tableColumns.bastion : null;
+    if (assetView === "monitoring") return scope.some(record => record.profile === catalog.profiles.monitoring) ? catalog.tableColumns.monitoring : null;
+    if (assetView === "collector") return scope.some(record => record.profile === catalog.profiles.collector) ? catalog.tableColumns.collector : null;
+    return catalog.tableColumns[assetView === "ips" ? "ids" : assetView];
+  }
+  function singleMetricReading(record, id) {
+    const family = metricFamily(id);
+    const tables = sourceTables(record).filter(table => runtimeModels.models[table].fields.some(field => detailAlias(runtimeModels.models[table],field) === id));
+    const objects = matrixObjects(record,{ family, tables, ids:[id] }).objects.filter(object => object.key !== "missing");
+    if (catalog.metrics[id].objectRequired && objects.length > 1) return null;
+    return getReadings(record,id).sort((a,b) => timeValue(b.collectedAt)-timeValue(a.collectedAt))[0] || null;
+  }
+  function metricColumn(column) {
+    const id = column.ids && column.ids.length === 1 ? column.ids[0] : null;
+    const def = catalog.metrics[id];
+    const reading = record => singleMetricReading(record,id);
+    const value = record => { const item = reading(record); return item && !item.stale ? valueText(def,item) : null; };
+    const base = { label:column.title, filterKind:false, runtimeColumn:column };
+    if (def && def.kind === "number" && !def.errorCode) return { ...base, kind:"number", sortable:true, sortValue:record => { const item = reading(record); return item && !item.stale ? item.value : null; } };
+    if (def && ["enum","boolean"].includes(def.kind)) return { ...base, filterKind:"enum", value, enumValues:record => metricEnumValues(record,id) };
+    if (column.summary === "interfaceTotal") return { ...base, kind:"number", sortable:true, value:record => interfaceRows(record).length };
+    return base;
+  }
+  function metricEnumValues(record,id) {
+    if (record.unsupported.has(id)) return ["不支持"];
+    const def = catalog.metrics[id];
+    const values = getReadings(record,id).sort((a,b) => timeValue(b.collectedAt)-timeValue(a.collectedAt));
+    if (!def.objectRequired) return [values[0] && !values[0].stale ? valueText(def,values[0]) : "未取得"];
+    const family = metricFamily(id);
+    const tables = sourceTables(record).filter(table => runtimeModels.models[table].fields.some(field => detailAlias(runtimeModels.models[table],field) === id));
+    const objects = matrixObjects(record,{ family, tables, ids:[id] }).objects;
+    return unique(objects.map(object => { const item = values.find(item => objectKey(item) === object.key); return item && !item.stale ? valueText(def,item) : "未取得"; }));
+  }
+  function listState() {
+    const metrics = columnsForView();
+    const signature = JSON.stringify(metrics);
+    let state = listViews.get(assetView);
+    if (state && state.signature === signature) return state;
+    state?.controls.close(false);
+    const columns = [
+      { key:"asset", label:"资产名称", filterKind:"text", value:record => record.asset.name, searchValue:record => [record.asset.name,record.asset.id,record.asset.ip,record.asset.ipAddress].filter(Boolean).join(" ") },
+      { key:"type", label:"资产类型", filterKind:"enum", value:record => record.asset.type },
+      { key:"region", label:"所属区域", filterKind:"enum", value:record => record.asset.site },
+      { key:"connection", label:"在线状态", filterKind:"enum", value:record => ({ online:"在线", offline:"离线", unknown:"未知" })[connectionState(record)] },
+      ...(metrics ? metrics.map(metricColumn) : [
+        { key:"issue", label:"运行异常", filterKind:"enum", value:issueState },
+        { key:"data", label:"数据状态", filterKind:"enum", value:dataState }
+      ]),
+      { key:"time", label:"最近数据时间", filterKind:"date", sortable:true, value:record => timeText(latestTime(record)).replaceAll("/","-"), sortValue:record => latestTime(record) },
+      { key:"action", label:"操作", controls:false }
+    ];
+    state = { signature, columns, controls:window.TableColumnControls.create(columns), page:1, size:paging.list.size, scrollTop:0, scrollLeft:0 };
+    listViews.set(assetView,state);
+    return state;
+  }
+  function renderConditions(state) {
+    const conditions = state.controls.conditions();
+    const container = $("[data-operation-conditions]");
+    container.hidden = !conditions.length;
+    container.innerHTML = conditions.map(condition => '<button type="button" data-operation-clear-condition="' + condition.index + '"><span>' + esc(condition.label + " · " + condition.text) + '</span><span aria-hidden="true">×</span></button>').join("");
+    $("[data-operation-filter-count]").textContent = conditions.length ? conditions.length + " 项查询条件" : "";
+    $(".operation-list-card").classList.toggle("has-conditions",Boolean(conditions.length));
   }
   function renderRows() {
     const wrap = $("[data-operation-scroll]");
-    const scrollTop = wrap.scrollTop;
-    const visible = filterRecords();
+    const scrollTop = wrap.scrollTop, scrollLeft = wrap.scrollLeft;
+    const state = listState();
+    paging.list = state;
+    const scope = viewRecords();
+    const visible = state.controls.apply(scope);
     const shown = pageSlice(visible,"list");
-    const selectedType = $("[data-operation-type]").value;
-    const keys = unique(records.filter(record => !selectedType || record.asset.type === selectedType).map(profileKey));
-    const typed = Boolean(selectedType);
-    const columns = typed ? catalog.tableColumns[keys.length === 1 ? keys[0] : "generic"] : null;
-    $("[data-operation-count]").textContent = "符合条件 " + visible.length + " / " + records.length + " 台";
-    $("[data-operation-view-hint]").textContent = typed ? "同类设备按运行项对照；多个组件保留各自读数，可在详情中逐项查看。" : "全部资产展示运行摘要；选择设备类型可按专属运行项对照查看。";
-    $("[data-operation-table]").classList.toggle("is-type-view",typed);
-    $("[data-operation-columns]").innerHTML = '<col class="operation-col-device"><col class="operation-col-state">' + (columns ? columns.map(() => '<col>').join('') : '<col class="operation-col-focus">') + '<col class="operation-col-time"><col class="operation-col-action">';
-    $("[data-operation-head]").innerHTML = '<tr><th scope="col">设备名称 / 类型</th><th scope="col">连接状态</th>' + (columns ? columns.map(column => '<th scope="col">' + esc(column.title) + '</th>').join('') : '<th scope="col" class="operation-focus-head">运行摘要</th>') + '<th scope="col">数据时间</th><th scope="col">操作</th></tr>';
-    $("[data-operation-rows]").innerHTML = shown.length ? shown.map(record => {
-      const issue = assetIssueSummary(record);
-      const warning = issue.labels.length ? '<small class="operation-device-issue is-error">' + esc(issue.labels.join("、")) + '</small>' : '';
-      return '<tr data-operation-asset="' + esc(record.asset.id) + '"><td><strong class="operation-device-name">' + esc(shortName(record.asset)) + '</strong><small class="operation-device-meta">' + esc(record.asset.type) + '</small>' + warning + '</td><td>' + connectionBadge(record) + '</td>' + (columns ? columns.map(column => '<td class="operation-typed-cell">' + renderSummaryColumn(record,column,false) + '</td>').join('') : '<td class="operation-focus-cell">' + renderFocus(record) + '</td>') + '<td class="operation-time">' + listTime(record) + '</td><td class="operation-actions"><button type="button" data-operation-detail="' + esc(record.asset.id) + '" aria-label="查看' + esc(shortName(record.asset)) + '的全部运行态数据">查看详情</button></td></tr>';
-    }).join("") : '<tr><td colspan="' + (4+(columns ? columns.length : 1)) + '" class="monitor-empty">当前筛选条件下没有资产。可重置筛选后查看当前区域全部资产。</td></tr>';
+    const title = catalog.assetViews.find(view => view.id === assetView).title;
+    $("#operation-list-title").textContent = title;
+    $("[data-operation-count]").textContent = "符合条件 " + visible.length + " / " + scope.length + " 台";
+    const rows = shown.map(record => {
+      const issues = reportedIssues(record);
+      const ip = record.asset.ip || record.asset.ipAddress;
+      return '<tr data-operation-asset="' + esc(record.asset.id) + '">' + state.columns.map(column => {
+        if (column.key === "asset") return '<td><strong class="operation-device-name">' + esc(shortName(record.asset)) + '</strong>' + (ip ? '<small class="operation-device-meta">' + esc(ip) + '</small>' : '') + (metricsInView(state) && issues.length ? '<small class="operation-device-issue is-error">' + esc(issues.join("、")) + '</small>' : '') + '</td>';
+        if (column.key === "type") return '<td>' + esc(record.asset.type) + '</td>';
+        if (column.key === "region") return '<td>' + esc(record.asset.site) + '</td>';
+        if (column.key === "connection") return '<td>' + connectionBadge(record) + '</td>';
+        if (column.key === "issue") return '<td><span class="' + (issues.length ? 'is-error' : '') + '">' + esc(issueState(record)) + '</span>' + (issues.length ? '<small class="operation-device-meta">' + esc(issues.join("、")) + '</small>' : '') + '</td>';
+        if (column.key === "data") return '<td><span class="operation-data-state' + (dataState(record) === "仅历史数据" ? ' is-history' : '') + '">' + esc(dataState(record)) + '</span></td>';
+        if (column.key === "time") return '<td class="operation-time">' + listTime(record) + '</td>';
+        if (column.key === "action") return '<td class="operation-actions"><button type="button" data-operation-detail="' + esc(record.asset.id) + '" aria-label="查看' + esc(shortName(record.asset)) + '的运行态详情">查看详情</button></td>';
+        return '<td class="operation-typed-cell">' + renderSummaryColumn(record,column.runtimeColumn,false) + '</td>';
+      }).join("") + '</tr>';
+    }).join("");
+    const columnWidths = { asset:224, type:112, region:180, connection:112, issue:180, data:160, time:190, action:100 };
+    const tableWidth = state.columns.reduce((width,column) => width + (columnWidths[column.key] || 180),0);
+    wrap.innerHTML = '<table class="monitor-table operation-assets-table' + (metricsInView(state) ? ' is-type-view' : '') + '" style="min-width:' + tableWidth + 'px" data-operation-table aria-label="' + esc(title + "运行情况") + '"><colgroup>' + state.columns.map(column => '<col class="operation-col-' + (column.key || "metric") + '" style="width:' + (columnWidths[column.key] || 180) + 'px">').join("") + '</colgroup>' + state.controls.header().replace("<thead>","<thead data-operation-head>") + '<tbody data-operation-rows>' + (rows || '<tr><td colspan="' + state.columns.length + '" class="monitor-empty">当前分类下没有符合条件的资产</td></tr>') + '</tbody></table>';
+    const changed = () => { state.page = 1; renderRows(); wrap.scrollTop = 0; };
+    state.controls.bind($("[data-operation-table]"),changed);
+    const filterButton = $("[data-operation-filter]");
+    const nextFilterButton = filterButton.cloneNode(true);
+    delete nextFilterButton.dataset.tccToolbarBound;
+    nextFilterButton.setAttribute("aria-expanded","false");
+    filterButton.replaceWith(nextFilterButton);
+    state.controls.bindToolbar(nextFilterButton,$("[data-operation-table]"),changed);
     $("[data-operation-list-pagination]").innerHTML = renderPagination("list");
-    wrap.scrollTop = scrollTop;
+    renderConditions(state);
+    wrap.scrollTop = scrollTop; wrap.scrollLeft = scrollLeft;
+  }
+  function metricsInView(state) { return state.columns.some(column => column.runtimeColumn); }
+  function selectAssetView(id) {
+    if (!catalog.assetViews.some(view => view.id === id)) return;
+    const wrap = $("[data-operation-scroll]");
+    const previous = listState();
+    previous.scrollTop = wrap.scrollTop; previous.scrollLeft = wrap.scrollLeft;
+    previous.controls.close(false);
+    assetView = id;
+    renderAssetViews(); renderRows();
+    const state = listState();
+    wrap.scrollTop = state.scrollTop; wrap.scrollLeft = state.scrollLeft;
   }
   function detailSectionsFor(record) { return catalog.detailSections[profileKey(record)] || catalog.detailSections.generic; }
   function detailCategory(record,model) {
@@ -468,7 +587,7 @@
         const names = new Map(observed.map(item => [objectKey(item) || "asset", { ...item, objectId:item.objectId || "asset", objectName:item.objectName || shortName(record.asset), values:{} }]));
         objects = names.size ? Array.from(names.values()) : [{ objectId:"unavailable", objectName:"", values:{} }];
       }
-      return objects.flatMap(object => model.fields.map(def => {
+      return objects.flatMap(object => model.fields.filter(catalog.isRuntimeField).map(def => {
         const reading = runtimeReading(record,model,def,object);
         const pendingExit = def.field === "END_TIME" && object.values.END_TIME === null && (object.values.SESSION_STATUS === 1 || object.values.STATUS === "S" || object.values.STATUS === "R");
         const family = model.table === 49 ? "vrrp" : [72,73].includes(model.table) ? "tunnel" : model.table === 89 ? "user" : metricFamily(detailAlias(model,def) || "");
@@ -490,36 +609,66 @@
     }));
   }
   function detailValue(item) {
-    const { def, reading } = item;
+    const { def, reading, model, object } = item;
     if (item.unsupported) return "不支持";
-    if (!reading) return item.pendingExit ? "尚未退出" : "暂无数据";
+    if (!reading) return item.pendingExit ? "尚未退出" : "未取得";
     if (def.field === "ONLINE_STATUS") return reading.value ? "在线" : "离线";
+    if (model.table === 19 && def.field === "VALUE" && typeof object.values?.UNIT === "string") return reading.value + " " + object.values.UNIT;
     return valueText(def,reading);
   }
   function detailObjectNote(model, object) {
-    if (object.parentId) return '<p class="operation-runtime-object-note">' + (model.table === 49 ? "所属接口" : "所属应用") + '：' + esc(object.parentId) + '。</p>';
-    if (![21,22].includes(model.table)) return "";
+    const notes = [];
+    if (object.parentId) notes.push((model.table === 49 ? "所属接口 " : "所属应用 ") + object.parentId);
+    if (model.table !== 104 && object.objectId && object.objectId !== "unavailable" && object.objectId !== object.objectName) notes.push("对象标识 " + object.objectId);
+    if (model.table === 89 && object.values?.USER_NAME) notes.push("用户 " + object.values.USER_NAME);
+    if (model.table === 30 && object.values?.FILE_NAME) notes.push("进程路径 " + object.values.FILE_NAME);
+    if (model.table === 31 && object.values?.PROCESS_ID) notes.push("所属进程 " + object.values.PROCESS_ID);
     const meanings = { "00":"单主板结构中的系统软件", "11":"双主板结构的内网侧系统软件", "12":"双主板结构的外网侧系统软件", "21":"红黑隔离三主板结构的内网侧系统软件", "22":"红黑隔离三主板结构的外网侧系统软件", "23":"红黑隔离三主板结构的中间侧系统软件" };
-    const meaning = meanings[object.objectId];
-    return meaning ? '<p class="operation-runtime-object-note">软件标识 ' + esc(object.objectId) + '：' + meaning + '。</p>' : '';
+    if ([21,22].includes(model.table) && meanings[object.objectId]) notes.push(meanings[object.objectId]);
+    return notes.length ? '<p class="operation-runtime-object-note">' + notes.map(esc).join(" · ") + '</p>' : '';
+  }
+  function interfaceControls(record) {
+    if (interfaceTableControls) return interfaceTableControls;
+    const latest = (row,id) => row.cells.get(id).filter(item => !item.stale).sort((a,b) => timeValue(b.collectedAt)-timeValue(a.collectedAt))[0];
+    const at = row => Array.from(row.cells.values()).flat().map(item => item.collectedAt).sort((a,b) => timeValue(b)-timeValue(a))[0];
+    const columns = [
+      { label:"接口名称", filterKind:"text", value:row => row.objectName || row.objectId, searchValue:row => [row.objectName,row.objectId].join(" ") },
+      ...interfaceIds(record).map(id => {
+        const def = catalog.metrics[id];
+        const column = { label:id === "interface.link" ? "启用状态" : def.label, filterKind:false };
+        if (def.kind === "enum") return { ...column, filterKind:"enum", value:row => { const item = latest(row,id); return item ? valueText(def,item) : "未取得"; }, sortable:id === "interface.speed", kind:"number", sortValue:row => { const item = latest(row,id); return item ? [10,100,1000,10000][item.value-1] : null; } };
+        return { ...column, kind:"number", sortable:true, sortValue:row => latest(row,id)?.value ?? null };
+      }),
+      { label:"数据时间", filterKind:"date", sortable:true, value:row => timeText(at(row)).replaceAll("/","-"), sortValue:at }
+    ];
+    interfaceTableControls = window.TableColumnControls.create(columns);
+    return interfaceTableControls;
   }
   function renderInterfaceDetail(record) {
     const content = $("[data-operation-detail-content]");
     const scrollTop = content.scrollTop, scrollLeft = content.scrollLeft;
     const rows = interfaceRows(record);
     const ids = interfaceIds(record);
-    const search = $("[data-operation-detail-search]").value.trim().toLowerCase();
-    const state = $("[data-operation-interface-state]").value;
-    const visible = rows.filter(row => (!search || [row.objectId,row.objectName].join(" ").toLowerCase().includes(search)) && (!state || row.state === state));
+    const controls = interfaceControls(record);
+    const visible = controls.apply(rows);
+    $("[data-operation-detail-search]").value = controls.getFilter(0) || "";
     $("[data-operation-detail-count]").textContent = "显示 " + visible.length + " / " + rows.length + " 个接口";
     const pageRows = pageSlice(visible,"interfaces");
     $("[data-operation-detail-pagination]").innerHTML = renderPagination("interfaces");
-    content.innerHTML = '<table class="monitor-table operation-interface-table" aria-label="全部接口运行信息"><colgroup><col class="operation-interface-col-name">' + ids.map(id => '<col class="operation-interface-col-' + (id === "interface.link" ? 'state' : id === "interface.speed" ? 'speed' : id.includes("Bytes") ? 'bytes' : 'metric') + '">').join("") + '<col class="operation-interface-col-time"></colgroup><thead><tr><th scope="col">接口名称</th>' + ids.map(id => '<th scope="col" title="' + esc(catalog.metrics[id].source + " · " + catalog.metrics[id].field) + '">' + esc(id === "interface.link" ? "启用状态" : catalog.metrics[id].label) + '</th>').join("") + '<th scope="col">数据时间</th></tr></thead><tbody>' + (pageRows.length ? pageRows.map(row => {
+    content.innerHTML = '<table class="monitor-table operation-interface-table" aria-label="全部接口运行信息"><colgroup><col class="operation-interface-col-name">' + ids.map(id => '<col class="operation-interface-col-' + (id === "interface.link" ? 'state' : id === "interface.speed" ? 'speed' : id.includes("Bytes") ? 'bytes' : 'metric') + '">').join("") + '<col class="operation-interface-col-time"></colgroup>' + controls.header() + '<tbody>' + (pageRows.length ? pageRows.map(row => {
       const values = Array.from(row.cells.values()).flat();
       const commonHistory = values.length && values.every(item => item.stale && timeValue(item.collectedAt) === timeValue(values[0].collectedAt)) ? values[0].collectedAt : null;
       const at = values.map(item => item.collectedAt).sort((a,b) => timeValue(b)-timeValue(a))[0];
       return '<tr class="operation-interface-row" data-operation-interface="' + esc(row.objectId || row.objectName) + '"><td><strong>' + esc(row.objectName || row.objectId) + '</strong></td>' + ids.map(id => '<td><div class="operation-matrix-cell" data-operation-metric="' + id + '">' + metricCell(record,id,row.cells.get(id),commonHistory) + '</div></td>').join("") + '<td class="operation-time">' + displayTime(at) + (commonHistory ? '<small class="is-history">历史值</small>' : '') + '</td></tr>';
     }).join("") : '<tr><td colspan="' + (ids.length+2) + '" class="monitor-empty">当前条件下没有接口。可重置查询后查看全部已关联接口。</td></tr>') + '</tbody></table>';
+    const changed = () => { paging.interfaces.page = 1; renderDetail(); content.scrollTop = 0; };
+    controls.bind(content.querySelector("table"),changed);
+    const filterButton = $("[data-operation-interface-filter-button]");
+    const nextButton = filterButton.cloneNode(true);
+    delete nextButton.dataset.tccToolbarBound;
+    nextButton.setAttribute("aria-expanded","false");
+    filterButton.replaceWith(nextButton);
+    controls.bindToolbar(nextButton,content.querySelector("table"),changed);
     content.scrollTop = scrollTop; content.scrollLeft = scrollLeft;
   }
   function renderDetail() {
@@ -533,12 +682,13 @@
     $("[data-operation-interface-filter]").hidden = !interfaces;
     $("[data-operation-all-runtime]").hidden = !interfaces;
     $("[data-operation-detail-pagination]").hidden = !interfaces;
+    $("[data-operation-detail-footer-hint]").textContent = interfaces ? "左右滚动查看全部接口指标" : "按组件归属查看运行值";
     $("[data-operation-detail-search-label]").textContent = interfaces ? "接口查询" : "运行项查询";
     $("[data-operation-detail-search]").placeholder = interfaces ? "接口名称或标识" : "运行项名称或对象名称";
     $("[data-operation-detail-content]").setAttribute("aria-label",interfaces ? "全部接口运行信息，可滚动查看" : "全部运行态数据，可滚动查看");
     $("#operation-runtime-title").textContent = shortName(record.asset) + (interfaces ? " · 全部接口" : " · " + record.asset.type + "运行详情");
-    $("[data-operation-detail-context]").textContent = inventory.getSiteLabel(site) + " / " + record.asset.type;
-    $("[data-operation-detail-overview]").innerHTML = '<div><span>资产编号</span><strong>' + esc(record.asset.id) + '</strong></div><div><span>在线 / 通信状态</span>' + connectionBadge(record) + '</div><div><span>数据时间</span><strong>' + esc(timeText(latestTime(record))) + '</strong></div>';
+    $("[data-operation-detail-context]").textContent = record.asset.site + " / " + record.asset.type;
+    $("[data-operation-detail-overview]").innerHTML = '<div><span>资产编号</span><strong>' + esc(record.asset.id) + '</strong></div><div><span>在线状态</span>' + connectionBadge(record) + '</div><div><span>数据时间</span><strong>' + esc(timeText(latestTime(record))) + '</strong></div>';
     if (interfaces) { renderInterfaceDetail(record); return; }
     const items = detailItems(record);
     const focusedGroup = document.activeElement && document.activeElement.dataset.operationDetailGroup;
@@ -551,8 +701,10 @@
     const navButton = (key,label,count) => '<button type="button" data-operation-detail-group="' + key + '" aria-pressed="' + (detailGroup===key) + '"><span>' + label + '</span><small>' + count + '</small></button>';
     $("[data-operation-detail-nav]").innerHTML = navButton("all","全部运行态",items.length) + categories.map(key => navButton(key,sectionLabels[key] || runtimeModels.categories[key],items.filter(item => categoryOf(item)===key).length)).join("");
     const search = $("[data-operation-detail-search]").value.trim().toLowerCase();
-    const state = $("[data-operation-detail-state]").value;
-    const visible = items.filter(item => (detailGroup === "all" || categoryOf(item) === detailGroup) && (!search || [item.def.label,item.object.objectName,item.object.objectId].join(" ").toLowerCase().includes(search)) && (!state || state==="available" && (item.reading || item.pendingExit) || state==="missing" && !item.reading && !item.pendingExit && !item.unsupported || state==="unsupported" && item.unsupported || state==="history" && item.reading && item.reading.stale));
+    const visible = detailValueControls.apply(items).filter(item => (detailGroup === "all" || categoryOf(item) === detailGroup) && (!search || [item.def.label,item.object.objectName,item.object.objectId,item.object.values?.USER_NAME].join(" ").toLowerCase().includes(search)));
+    const selectedStates = detailValueControls.getFilter(0) || [];
+    $("[data-operation-detail-state-button]").textContent = "值状态" + (selectedStates.length ? "（" + selectedStates.length + "）" : "");
+    $("[data-operation-detail-state-button]").classList.toggle("is-active",Boolean(selectedStates.length));
     const available = items.filter(item => item.reading || item.pendingExit).length;
     $("[data-operation-detail-count]").textContent = "显示 " + visible.length + " / " + items.length + " 项 · 有值 " + available + " 项";
     const blocks = new Map();
@@ -562,8 +714,9 @@
       blocks.get(key).items.push(item);
     });
     content.innerHTML = blocks.size ? Array.from(blocks.values()).map(block => {
-      const objectName = [21,22].includes(block.model.table) ? systemNames[block.object.objectId] || block.object.objectName : block.object.objectName;
-      return '<section class="operation-runtime-model" data-runtime-model="' + block.model.table + '"><header><h4>' + esc(block.model.title) + (objectName ? '<span>' + esc(objectName) + '</span>' : '') + '</h4><small>' + block.items.length + ' 项</small></header>' + detailObjectNote(block.model,block.object) + '<dl>' + block.items.map(item => {
+      const objectName = [21,22].includes(block.model.table) ? systemNames[block.object.objectId] || block.object.objectName || block.object.objectId : block.object.objectName || (block.object.objectId !== "unavailable" ? block.object.objectId : "");
+      const at = block.items.filter(item => item.reading).map(item => item.reading.collectedAt).sort((a,b) => timeValue(b)-timeValue(a))[0];
+      return '<section class="operation-runtime-model" data-runtime-model="' + block.model.table + '"><header><h4>' + esc(block.model.title) + (objectName ? '<span>' + esc(objectName) + '</span>' : '') + '</h4><small>' + (at ? esc(timeText(at)) + ' · ' : '') + block.items.length + ' 项</small></header>' + detailObjectNote(block.model,block.object) + '<dl>' + block.items.map(item => {
       const reportedError = item.reading && ((item.def.errorCode && item.reading.value>0) || (item.def.field === "RUNNING_STATUS" && item.reading.value===2));
       const tone = !item.reading ? "operation-missing" : item.reading.stale ? "is-history" : item.def.field === "ONLINE_STATUS" ? (item.reading.value ? "" : "is-error") : reportedError ? "is-error" : valueClass(item.def,item.reading);
       return '<div class="operation-runtime-field" data-runtime-field="' + esc(item.def.id) + '" data-runtime-object="' + esc(item.object.objectId) + '"' + (item.object.parentId ? ' data-runtime-parent="' + esc(item.object.parentId) + '"' : '') + ' title="原字段：' + esc(item.model.code+"."+item.def.field) + '；' + esc(item.def.description) + '"><dt>' + esc(item.def.label) + '</dt><dd class="' + tone + '">' + esc(detailValue(item)) + (item.reading && item.reading.stale ? '<small>历史值 · ' + esc(timeText(item.reading.collectedAt)) + '</small>' : '') + '</dd></div>';
@@ -575,9 +728,10 @@
   function openDetail(id,trigger,view = "all") {
     if (!records.some(record => record.asset.id===id && (view !== "interfaces" || [catalog.profiles.switch,catalog.profiles.router].includes(record.profile)))) return;
     detailAssetId = id; detailView = view; detailGroup = trigger.dataset.operationOpenGroup || "all"; paging.interfaces.page = 1; detailReturnTarget = trigger;
+    interfaceTableControls?.close(false); interfaceTableControls = null;
     detailReturnAttribute = view === "interfaces" ? "data-operation-interfaces" : "data-operation-detail";
-    ["search","state"].forEach(name => { $("[data-operation-detail-"+name+"]").value = ""; });
-    $("[data-operation-interface-state]").value = "";
+    $("[data-operation-detail-search]").value = "";
+    detailValueControls.close(false); detailValueControls.reset();
     $("[data-operation-modal]").hidden = false;
     inertBackground = Array.from($("#prototype-canvas").children).filter(node => !node.matches("[data-operation-modal]")).map(node => [node,node.inert]);
     inertBackground.forEach(([node]) => { node.inert = true; });
@@ -586,7 +740,10 @@
   }
   function closeDetail(restoreFocus = true) {
     if ($("[data-operation-modal]").hidden) return;
+    window.PlatformContentLayers?.close($("[data-operation-modal]"),false);
     $("[data-operation-modal]").hidden = true;
+    interfaceTableControls?.close(false); interfaceTableControls = null;
+    detailValueControls.close(false);
     inertBackground.forEach(([node,inert]) => { node.inert = inert; });
     inertBackground = [];
     const target = detailReturnTarget && detailReturnTarget.isConnected ? detailReturnTarget : Array.from(document.querySelectorAll("["+detailReturnAttribute+"]")).find(button => button.getAttribute(detailReturnAttribute)===detailAssetId) || $("[data-operation-scroll]");
@@ -613,32 +770,30 @@
       return [...readings, ...objects, ...(online ? [online] : [])].map(item => timeValue(item.expiresAt)).filter(time => Number.isFinite(time) && time > now);
     });
     if (!expiries.length) return;
-    expiryTimer = window.setTimeout(() => { renderKpis(); renderRows(); renderDetail(); scheduleExpiryRefresh(); }, Math.min(Math.min(...expiries) - now + 20, 2147483647));
+    expiryTimer = window.setTimeout(() => { renderRows(); renderDetail(); scheduleExpiryRefresh(); }, Math.min(Math.min(...expiries) - now + 20, 2147483647));
   }
-  function renderTypes() {
-    const select = $("[data-operation-type]");
-    const previous = select.value;
-    const types = unique(records.map(record => record.asset.type));
-    select.innerHTML = '<option value="">全部类型</option>' + types.map(type => '<option value="' + esc(type) + '">' + esc(type) + '</option>').join("");
-    select.value = types.includes(previous) ? previous : "";
-  }
-  function loadSite() {
+  function loadProvince() {
     closeDetail(false);
+    listViews.forEach(state => state.controls.close(false));
+    listViews.clear();
     paging.list.page = 1;
-    demo.syncNavigationSite(site.id);
-    records = inventory.getSiteAssets(site).map(makeRecord);
-    renderTypes(); renderKpis(); renderRows(); scheduleExpiryRefresh();
+    records = inventory.sites.flatMap(region => inventory.getSiteAssets(region)).map(makeRecord);
+    renderAssetViews(); renderKpis(); renderRows(); scheduleExpiryRefresh();
   }
   document.addEventListener("DOMContentLoaded", function () {
-    const siteSelect = $("[data-site-select]");
-    demo.renderSiteOptions(siteSelect, site.id);
-    loadSite();
-    siteSelect.addEventListener("change", () => { site = inventory.sites.find(item => item.id === siteSelect.value) || inventory.sites[0]; loadSite(); });
-    const resetList = () => { paging.list.page = 1; renderRows(); $("[data-operation-scroll]").scrollTop = 0; };
-    $("[data-operation-search]").addEventListener("input", resetList);
-    ["type", "state"].forEach(name => $("[data-operation-" + name + "]").addEventListener("change", resetList));
-    $("[data-operation-reset]").addEventListener("click", () => { ["search", "type", "state"].forEach(name => { $("[data-operation-" + name + "]").value = ""; }); resetList(); });
-    $("[data-operation-rows]").addEventListener("click",event => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("site")) { url.searchParams.delete("site"); window.history.replaceState(window.history.state,"",url); }
+    loadProvince();
+    const resetListPage = () => { listState().page = 1; renderRows(); $("[data-operation-scroll]").scrollTop = 0; };
+    $("[data-operation-reset]").addEventListener("click", () => { listState().controls.reset(); listState().controls.close(false); resetListPage(); });
+    $("[data-operation-conditions]").addEventListener("click", event => { const button = event.target.closest("[data-operation-clear-condition]"); if (button) { listState().controls.setFilter(Number(button.dataset.operationClearCondition),null); resetListPage(); } });
+    $("[data-operation-asset-nav]").addEventListener("click", event => {
+      const button = event.target.closest("[data-operation-view]");
+      if (!button) return;
+      selectAssetView(button.dataset.operationView);
+      $("[data-operation-view='" + assetView + "']").focus({preventScroll:true});
+    });
+    $("[data-operation-scroll]").addEventListener("click",event => {
       const trigger = event.target.closest("[data-operation-detail],[data-operation-interfaces]");
       if (trigger) openDetail(trigger.dataset.operationInterfaces || trigger.dataset.operationDetail,trigger,trigger.hasAttribute("data-operation-interfaces") ? "interfaces" : "all");
     });
@@ -648,11 +803,10 @@
     });
     document.querySelectorAll("[data-operation-close]").forEach(button => button.addEventListener("click",() => closeDetail()));
     $("[data-operation-detail-nav]").addEventListener("click",event => { const button = event.target.closest("[data-operation-detail-group]"); if (!button) return; detailGroup = button.dataset.operationDetailGroup; renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; $("[data-operation-detail-group='"+detailGroup+"']").focus({preventScroll:true}); });
-    $("[data-operation-detail-search]").addEventListener("input",() => { paging.interfaces.page = 1; renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; });
-    $("[data-operation-detail-state]").addEventListener("change",() => { renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; });
-    $("[data-operation-interface-state]").addEventListener("change",() => { paging.interfaces.page = 1; renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; });
-    $("[data-operation-detail-reset]").addEventListener("click",() => { paging.interfaces.page = 1; detailGroup="all"; $("[data-operation-detail-search]").value=""; $("[data-operation-detail-state]").value=""; $("[data-operation-interface-state]").value=""; renderDetail(); $("[data-operation-detail-content]").scrollTop=0; });
-    $("[data-operation-all-runtime]").addEventListener("click",() => { detailView="all"; detailGroup="all"; $("[data-operation-detail-search]").value=""; $("[data-operation-detail-state]").value=""; renderDetail(); $("[data-operation-detail-content]").scrollTop=0; $("[data-operation-detail-content]").scrollLeft=0; $("#operation-runtime-title").focus({preventScroll:true}); });
+    $("[data-operation-detail-search]").addEventListener("input",event => { if (detailView === "interfaces") interfaceTableControls.setFilter(0,event.target.value.trim()); paging.interfaces.page = 1; renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; });
+    detailValueControls.bind($("[data-operation-detail-state-filter]"),() => { renderDetail(); $("[data-operation-detail-content]").scrollTop = 0; });
+    $("[data-operation-detail-reset]").addEventListener("click",() => { interfaceTableControls?.close(false); interfaceTableControls?.reset(); detailValueControls.close(false); detailValueControls.reset(); paging.interfaces.page = 1; detailGroup="all"; $("[data-operation-detail-search]").value=""; renderDetail(); $("[data-operation-detail-content]").scrollTop=0; });
+    $("[data-operation-all-runtime]").addEventListener("click",() => { interfaceTableControls?.close(false); detailView="all"; detailGroup="all"; $("[data-operation-detail-search]").value=""; detailValueControls.reset(); renderDetail(); $("[data-operation-detail-content]").scrollTop=0; $("[data-operation-detail-content]").scrollLeft=0; $("#operation-runtime-title").focus({preventScroll:true}); });
     function paginate(event) {
       const nav = event.target.closest && event.target.closest("[data-operation-pagination]");
       if (!nav) return;
@@ -662,6 +816,11 @@
       else if (event.type === "change" && event.target.matches("[data-page-size]")) { state.size = Number(event.target.value); state.page = 1; }
       else if (event.target.matches("[data-page-jump]") && (event.type === "change" || event.type === "keydown" && event.key === "Enter")) {
         event.preventDefault();
+        if (event.type === "keydown") {
+          // Commit before replacing the pager. Blur may already dispatch change.
+          event.target.blur();
+          if (!event.target.isConnected) return;
+        }
         const page = Number(event.target.value);
         state.page = Number.isInteger(page) && page > 0 ? page : state.page;
       } else return;
@@ -674,9 +833,9 @@
     document.addEventListener("keydown",handleModalKeys);
     // An explicit runtime snapshot can replace the page-local preview fixture.
     window.addEventListener("operation-runtime-updated", () => {
-      records = inventory.getSiteAssets(site).map(makeRecord);
+      records = inventory.sites.flatMap(region => inventory.getSiteAssets(region)).map(makeRecord);
       if (detailAssetId && !records.some(record => record.asset.id===detailAssetId)) closeDetail(false);
-      renderKpis(); renderRows(); renderDetail(); scheduleExpiryRefresh();
+      renderAssetViews(); renderKpis(); renderRows(); renderDetail(); scheduleExpiryRefresh();
     });
   });
 }());

@@ -43,7 +43,7 @@
     document.querySelectorAll('.primary-dropdown__item[href]').forEach(function (link) {
       if (!/\/(baseline-security|operation-security|network-attack)\//.test(link.pathname)) return;
       const url = new URL(link.href);
-      if (/\/baseline-security\//.test(url.pathname)) url.searchParams.delete("site");
+      if (/\/(baseline-security|operation-security)\//.test(url.pathname)) url.searchParams.delete("site");
       else url.searchParams.set("site", siteId);
       link.href = url.href;
     });

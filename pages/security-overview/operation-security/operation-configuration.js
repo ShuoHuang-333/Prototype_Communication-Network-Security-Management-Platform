@@ -5,7 +5,6 @@
   const esc = demo.escapeHtml;
   const storageKey = 'operation-encryption-config-v1';
   const panel = document.querySelector('[data-operation-config]');
-  const siteSelect = document.querySelector('[data-site-select]');
   const drawer = document.querySelector('[data-config-drawer]');
   const page = document.querySelector('.operation-monitor-page');
   let returnFocus = null;
@@ -28,8 +27,7 @@
       ['handle','处理方式','select',true,[['0','加密（密通）'],['1','明文（明通）'],['2','选择性加密'],['discard','丢弃']]], ['appProtocol','应用协议','text'], ['nat','NAT 模式','select',false,[['','未设置'],['none','不启用'],['internal','内网 NAT'],['external','外网 NAT'],['both','内外网 NAT']]], ['enabled','启用状态','select',true,[['1','启用'],['0','关闭']]]
     ]
   };
-  function currentSite() { return inventory.sites.find(x => x.id === siteSelect.value) || inventory.sites[0]; }
-  function devices() { return inventory.getSiteAssets(currentSite()).filter(x => x.type === '纵向加密装置'); }
+  function devices() { return inventory.sites.flatMap(region => inventory.getSiteAssets(region)).filter(x => x.type === '纵向加密装置'); }
   function referenceConfiguration() {
     const common = { remoteMask:'255.255.255.0', standbyMask:'', enabled:'1', smooth:'2', remotePolicy:'0', timeout:'30', retry:'5', mtu:'1500', replay:'128', lifetime:'5000000', padding:'00', time:'1', packets:'10000000' };
     const tunnels = [
@@ -46,7 +44,8 @@
   }
   function deviceData() {
     if (!state.device) return { tunnels:[], policies:[] };
-    const key = currentSite().id + ':' + state.device;
+    const device = devices().find(item => item.id === state.device);
+    const key = device.siteId + ':' + state.device;
     if (!data[key] || (!data[key].tunnels.length && !data[key].policies.length)) {
       data[key] = referenceConfiguration();
       try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch (_) { /* 后续保存时提示存储错误 */ }
@@ -71,7 +70,7 @@
     const tunnels=store.tunnels; const policies=store.policies.map((x,i)=>({...x,_index:i})).filter(x=>x.tunnel===state.tunnel);
     const slice=(rows,kind)=>rows.slice((state.page[kind]-1)*state.size[kind],state.page[kind]*state.size[kind]);
     const scrollTop=panel.scrollTop;
-    panel.innerHTML='<div class="config-toolbar"><label>纵向加密装置 <select data-config-device aria-label="纵向加密装置">'+(available.length?options(available.map(x=>[x.id,x.name]),state.device):'<option>当前区域无纵向加密装置</option>')+'</select></label><button class="config-primary" type="button" data-config-add="tunnel"'+(!state.device?' disabled':'')+'>新增隧道</button></div><section class="config-section"><h3>隧道配置</h3><div class="config-table-wrap"><table><thead><tr><th>隧道ID</th><th>本端装置IP</th><th>对端装置IP</th><th>启用状态</th><th>隧道模式</th><th>平滑换钥及 HMAC 校验</th><th>操作</th></tr></thead><tbody>'+ (tunnels.length?slice(tunnels,'tunnel').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.localIp||'—')+'</td><td>'+esc(row.remoteIp||'—')+'</td><td>'+label('tunnel','enabled',row.enabled)+'</td><td>'+label('tunnel','mode',row.mode)+'</td><td>'+label('tunnel','smooth',row.smooth)+'</td><td><button type="button" data-config-select="'+esc(row.id)+'">'+(state.tunnel===row.id?'已选择':'查看策略')+'</button> <button type="button" data-config-edit="tunnel" data-index="'+tunnels.indexOf(row)+'">编辑</button></td></tr>').join(''):'<tr><td colspan="7" class="config-empty">暂无隧道配置</td></tr>')+'</tbody></table></div>'+pagination('tunnel',tunnels.length)+'</section><section class="config-section"><div class="config-toolbar"><h3>策略配置'+(state.tunnel?' · 隧道 '+esc(state.tunnel):'')+'</h3><button class="config-primary" type="button" data-config-add="policy"'+(!state.tunnel?' disabled':'')+'>新增策略</button></div><div class="config-table-wrap"><table><thead><tr><th>策略编号</th><th>源IP范围</th><th>目的IP范围</th><th>方向</th><th>业务类型</th><th>协议</th><th>处理方式</th><th>启用状态</th><th>操作</th></tr></thead><tbody>'+(policies.length?slice(policies,'policy').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.sourceStart||'—')+' 至 '+esc(row.sourceEnd||'—')+'</td><td>'+esc(row.destStart||'—')+' 至 '+esc(row.destEnd||'—')+'</td><td>'+label('policy','direction',row.direction)+'</td><td>'+label('policy','business',row.business)+'</td><td>'+label('policy','protocol',row.protocol)+'</td><td>'+label('policy','handle',row.handle)+'</td><td>'+label('policy','enabled',row.enabled)+'</td><td><button type="button" data-config-edit="policy" data-index="'+row._index+'">编辑</button></td></tr>').join(''):'<tr><td colspan="9" class="config-empty">'+(state.tunnel?'暂无策略配置':'请选择隧道查看策略')+'</td></tr>')+'</tbody></table></div>'+pagination('policy',policies.length)+'</section>';
+    panel.innerHTML='<div class="config-toolbar"><label>纵向加密装置 <select data-config-device aria-label="纵向加密装置">'+(available.length?options(available.map(x=>[x.id,x.name]),state.device):'<option>全省暂无纵向加密装置</option>')+'</select></label><button class="config-primary" type="button" data-config-add="tunnel"'+(!state.device?' disabled':'')+'>新增隧道</button></div><section class="config-section"><h3>隧道配置</h3><div class="config-table-wrap"><table><thead><tr><th>隧道ID</th><th>本端装置IP</th><th>对端装置IP</th><th>启用状态</th><th>隧道模式</th><th>平滑换钥及 HMAC 校验</th><th>操作</th></tr></thead><tbody>'+ (tunnels.length?slice(tunnels,'tunnel').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.localIp||'—')+'</td><td>'+esc(row.remoteIp||'—')+'</td><td>'+label('tunnel','enabled',row.enabled)+'</td><td>'+label('tunnel','mode',row.mode)+'</td><td>'+label('tunnel','smooth',row.smooth)+'</td><td><button type="button" data-config-select="'+esc(row.id)+'">'+(state.tunnel===row.id?'已选择':'查看策略')+'</button> <button type="button" data-config-edit="tunnel" data-index="'+tunnels.indexOf(row)+'">编辑</button></td></tr>').join(''):'<tr><td colspan="7" class="config-empty">暂无隧道配置</td></tr>')+'</tbody></table></div>'+pagination('tunnel',tunnels.length)+'</section><section class="config-section"><div class="config-toolbar"><h3>策略配置'+(state.tunnel?' · 隧道 '+esc(state.tunnel):'')+'</h3><button class="config-primary" type="button" data-config-add="policy"'+(!state.tunnel?' disabled':'')+'>新增策略</button></div><div class="config-table-wrap"><table><thead><tr><th>策略编号</th><th>源IP范围</th><th>目的IP范围</th><th>方向</th><th>业务类型</th><th>协议</th><th>处理方式</th><th>启用状态</th><th>操作</th></tr></thead><tbody>'+(policies.length?slice(policies,'policy').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.sourceStart||'—')+' 至 '+esc(row.sourceEnd||'—')+'</td><td>'+esc(row.destStart||'—')+' 至 '+esc(row.destEnd||'—')+'</td><td>'+label('policy','direction',row.direction)+'</td><td>'+label('policy','business',row.business)+'</td><td>'+label('policy','protocol',row.protocol)+'</td><td>'+label('policy','handle',row.handle)+'</td><td>'+label('policy','enabled',row.enabled)+'</td><td><button type="button" data-config-edit="policy" data-index="'+row._index+'">编辑</button></td></tr>').join(''):'<tr><td colspan="9" class="config-empty">'+(state.tunnel?'暂无策略配置':'请选择隧道查看策略')+'</td></tr>')+'</tbody></table></div>'+pagination('policy',policies.length)+'</section>';
     panel.scrollTop=scrollTop;
     drawer.hidden=!state.editing;
     drawer.innerHTML=state.editing ? form() : '';
@@ -79,7 +78,6 @@
   }
   function closeDrawer() { state.editing=null; render(); if(returnFocus) { const target=panel.querySelector(returnFocus); if(target) target.focus({preventScroll:true}); } returnFocus=null; }
   document.querySelectorAll('[data-operation-tab]').forEach(button=>button.addEventListener('click',()=>{ document.querySelectorAll('[data-operation-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===button))); const view=button.dataset.operationTab; panel.hidden=view!=='configuration'; document.querySelector('[data-operation-runtime-panel]').hidden=view!=='runtime'; document.querySelector('[data-operation-redundancy]').hidden=view!=='redundancy'; if(view==='configuration') render(); }));
-  siteSelect.addEventListener('change',()=>{state.device='';state.tunnel='';state.editing=null; state.page={tunnel:1,policy:1}; if(!panel.hidden) render();});
   page.addEventListener('click',event=>{if(event.target.hasAttribute('data-config-dismiss')) { closeDrawer(); return; } const el=event.target.closest('button');if(!el)return;
     if(el.hasAttribute('data-config-certificate')){drawer.querySelector('[data-config-certificate-status]').textContent='暂不可用';}
     else if(el.dataset.configAdd){returnFocus='[data-config-add="'+el.dataset.configAdd+'"]';state.editing={kind:el.dataset.configAdd,index:null};render();drawer.querySelector('input,select').focus();}

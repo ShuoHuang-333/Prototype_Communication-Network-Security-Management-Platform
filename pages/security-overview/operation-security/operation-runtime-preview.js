@@ -42,7 +42,7 @@
     const memRate = Number((memory[position] + (siteIndex % 3) * 1.25).toFixed(2));
     const diskRate = disk[position];
     const host = key === "host" || key === "terminal";
-    const systemMemory = asset.type === "网管服务器" ? 32768 : asset.type === "网管终端" ? 16384 : 8192;
+    const systemMemory = host ? key === "terminal" ? 16384 : 32768 : 8192;
     const usedMemory = Math.round(systemMemory * memRate / 100);
     const processes = 128 + position * 7;
     const threads = 486 + position * 19;
@@ -186,21 +186,24 @@
       const position = index % cpu.length;
       const offset = (siteIndex % 3) * 1.25;
       ["hardware", "software", "network", "application"].forEach(kind => put("asset." + kind, issue && kind === "application"));
-      const knownRole = ["网管服务器", "网管终端", "交换机", "路由器", "防火墙", "纵向加密装置", "入侵检测设备"].includes(asset.type);
+      const profile = window.OperationMetricCatalog.profileFor(asset.type);
+      const profileKey = Object.keys(window.OperationMetricCatalog.profiles).find(key => window.OperationMetricCatalog.profiles[key] === profile);
+      const hostRole = ["host","terminal"].includes(profileKey);
+      const knownRole = ["host","terminal","switch","router","firewall","encryption","ids"].includes(profileKey);
       if (knownRole) {
         component("hardware.cpu", Number((cpu[position] + offset).toFixed(2)));
         component("hardware.memory", Number((memory[position] + offset).toFixed(2)));
         component("hardware.disk", disk[position]);
       }
-      if (["网管服务器", "网管终端"].includes(asset.type)) {
+      if (hostRole) {
         [1, 5, 15].forEach((minute, i) => put("system.load" + minute, Number((0.36 + position * 0.08 + i * 0.04).toFixed(2)), "00", "单主板系统", offline));
         put("system.zombies", 0, "00", "单主板系统", offline);
         put("system.uptime", "2026-09-29T08:30:00+08:00", "00", "单主板系统", offline);
       }
       if (knownRole) {
-        const subtype = { "入侵检测设备": "IDS", "防火墙": "FW", "纵向加密装置": "VEAD", "路由器": "RT", "交换机": "SW" }[asset.type] || "BAPP";
+        const subtype = { ids:"IDS", firewall:"FW", encryption:"VEAD", router:"RT", switch:"SW" }[profileKey] || "BAPP";
         const app = "P" + subtype.padStart(10, "0") + "00001";
-        const name = asset.type === "入侵检测设备" ? "检测应用" : asset.type === "防火墙" ? "防火墙应用" : asset.type === "纵向加密装置" ? "纵密应用" : "管理应用";
+        const name = { ids:"检测应用", firewall:"防火墙应用", encryption:"纵密应用" }[profileKey] || "管理应用";
         put("app.status", issue ? 2 : offline ? 3 : 1, app, name);
         put("app.cpu", 8.24 + (index % 4), app, name, offline);
         put("app.memory", 12.36 + (index % 5), app, name, offline);

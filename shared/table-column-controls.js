@@ -20,6 +20,7 @@
     const filters = {}; const defaultSort=options.defaultSort && columns[options.defaultSort.index]?.sortable===true ? {...options.defaultSort} : null;
     let sort = defaultSort && {...defaultSort}, form = null, trigger = null, cleanup = null, source = [];
     const value = (column,row,index) => column.value ? column.value(row,index) : row[column.key];
+    const enumValues = (column,row,index) => column.enumValues ? column.enumValues(row,index).map(textValue) : [textValue(value(column,row,index))];
     const filterKind = column => column.filterKind === false ? false : column.filterKind || 'text';
     const missing = v => v == null || v === '' || ['未取得','—','——'].includes(String(v));
     function apply(rows) {
@@ -27,7 +28,7 @@
       const selected = rows.map((row,index)=>({row,index})).filter(({row,index})=>columns.every((c,i)=>{
         if(!Object.hasOwn(filters,i))return true;
         const raw=value(c,row,index), filter=filters[i], kind=filterKind(c);
-        if(kind==='enum')return filter.includes(textValue(raw));
+        if(kind==='enum')return enumValues(c,row,index).some(item=>filter.includes(item));
         if(kind==='date'){const day=calendarDay(raw);return day!=null&&(!filter.from||day>=filter.from)&&(!filter.to||day<=filter.to);}
         return textValue(c.searchValue?c.searchValue(row):raw).toLocaleLowerCase().includes(filter.toLocaleLowerCase());
       }));
@@ -61,7 +62,7 @@
         let inputs;
         if(kind==='enum') {
           // Options come from the owning data scope, never just the current page.
-          const choices=[...new Set(source.map((row,i)=>textValue(value(column,row,i))))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
+          const choices=[...new Set(source.flatMap((row,i)=>enumValues(column,row,i)))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
           inputs='<label class="table-header-filter-fields">搜索选项<input type="search" data-tcc-option-search aria-label="搜索'+esc(column.label)+'选项"></label><fieldset class="table-header-filter-options"><legend>'+esc(column.label)+'（可多选）</legend>'+choices.map(choice=>'<label data-tcc-option><input type="checkbox" name="choices" value="'+esc(choice)+'"'+(active?.includes(choice)?' checked':'')+'><span>'+esc(choice)+'</span></label>').join('')+(choices.length?'':'<p>当前范围没有可选值</p>')+'</fieldset>';
         } else if(kind==='date') {
           inputs='<div class="table-header-filter-fields"><label>开始日期<input type="date" name="from" value="'+esc(active?.from||'')+'"></label><label>结束日期<input type="date" name="to" value="'+esc(active?.to||'')+'"></label></div>';

@@ -26,7 +26,7 @@
   add("app.runtime", "应用运行时长", "APP_RUNNING_STATUS.RUNTIME", "M1 表51", "text", { ...component, rawType: "VARCHAR(64)" });
   add("app.exception", "应用异常", "APP_RUNNING_STATUS.APP_ERR", "M1 表51；附录B.15", "number", { ...component, rawType: "INT", integer: true, min: 0, errorCode: true });
   add("app.info", "应用扩展信息", "APP_RUNNING_STATUS.INFO", "M1 表51", "text", { ...component, rawType: "VARCHAR(512)", maxLength: 512 });
-  add("app.primary", "应用主备", "FW_RUNNING_STATUS / VEAD_RUNNING_STATUS / DCD_RUNNING_STATUS.PRIMARY_STANDBY", "M1 表84 / 71 / 65，按资产模型选择", "enum", { ...component, values: { 1: "主机", 2: "备机" } });
+  add("app.primary", "主备", "FW_RUNNING_STATUS / VEAD_RUNNING_STATUS / DCD_RUNNING_STATUS.PRIMARY_STANDBY", "M1 表84 / 71 / 65，按资产模型选择", "enum", { ...component, values: { 1: "主机", 2: "备机" } });
   add("interface.link", "接口启用状态", "NETWORK_INTERFACE.LINK_STATUS", "M1 表41；依约束0/2/3，示例1冲突", "enum", { ...component, values: { 0: "未知", 2: "UP", 3: "DOWN" } });
   add("interface.speed", "协商速率", "NETWORK_INTERFACE.SPEED", "M1 表41；枚举编码与Mbps值分开", "enum", { ...component, values: { 1: "10 Mbps", 2: "100 Mbps", 3: "1000 Mbps", 4: "10000 Mbps" } });
   add("vrrp.role", "VRRP主备", "VRRP.MASTER_STATUS", "M1 表49", "enum", { ...component, values: { 1: "Master", 2: "Backup" } });
@@ -67,7 +67,15 @@
     gateway: { name: "NCE 网关网元", groups: [group("网元状态", ["nce.communication", "nce.admin"]), group("单板运行明细", ["nce.cardPresence", "nce.cardCpu", "nce.cardMemory", "nce.cardTemperature"]), group("端口性能明细", ["nce.rxPower", "nce.txPower", "nce.portTemperature", "nce.voltage", "nce.bias", "nce.rxBandwidth", "nce.txBandwidth", "nce.rxLoss", "nce.txLoss", "nce.badPackets"])] }
   };
   profiles.terminal = { name: "终端", groups: profiles.host.groups };
-  const typeProfiles = { "网管服务器": "host", "网管终端": "terminal", "交换机": "switch", "路由器": "router", "防火墙": "firewall", "纵向加密装置": "encryption", "入侵检测设备": "ids", "运维审计设备": "generic", "日志审计设备": "generic", "安全数据采集设备": "generic", "安全防护设备": "protection", "网关网元": "generic" };
+  const typeProfiles = {
+    "服务器":"host", "主机":"host", "工作站":"host", "网管服务器":"host",
+    "终端":"terminal", "网管终端":"terminal",
+    "交换机":"switch", "路由器":"router", "防火墙":"firewall", "纵向加密装置":"encryption",
+    "IDS":"ids", "入侵检测设备":"ids", "入侵检测系统":"ids",
+    "运维网关":"bastion", "网络安全监测装置":"monitoring", "网络流量恶意代码监测采集装置":"collector",
+    "堡垒机":"generic", "运维审计设备":"generic", "日志审计设备":"generic",
+    "监测装置":"generic", "安全数据采集设备":"generic", "安全防护设备":"protection", "网关网元":"generic"
+  };
   // Expected key readings and presentation are separate contracts; no universal resource slots.
   const partition = (title, ids, family, tables, options = {}) => ({ title, ids, family, tables, ...options });
   const application = (title, ids, tables = [51], options) => partition(title, ids, "application", tables, options);
@@ -126,27 +134,28 @@
   function profileFor(type, record) {
     let key = typeProfiles[type] || "generic";
     if (type === "网关网元" && record && record.profile === "nceGateway") key = "gateway";
-    if (type === "运维审计设备" && record && record.profile === "bastion") key = "bastion";
-    if (type === "安全数据采集设备" && record && ["monitoring", "collector"].includes(record.profile)) key = record.profile;
+    if (["堡垒机", "运维审计设备", "运维网关"].includes(type) && record && record.profile === "bastion") key = "bastion";
+    if (["监测装置", "安全数据采集设备"].includes(type) && record && ["monitoring", "collector"].includes(record.profile)) key = record.profile;
     return profiles[key];
   }
   // List columns and detail sections are presentation choices, not collection guarantees.
   const column = (title, ids) => ({ title, ids });
-  const applicationState = column("应用状态 / 主备", ["app.status", "app.primary"]);
+  const applicationState = column("应用运行状态", ["app.status"]);
+  const applicationRole = column("主备", ["app.primary"]);
   const assetColumns = asset.map(id => column(metrics[id].label, [id]));
-  const hostColumns = [column("CPU使用率", ["hardware.cpu"]), column("物理内存使用率", ["hardware.memory"]), column("磁盘使用率", ["hardware.disk"]), column("系统运行", ["system.load5", "system.processes", "system.zombies"])];
+  const hostColumns = [column("CPU使用率", ["hardware.cpu"]), column("物理内存使用率", ["hardware.memory"]), column("磁盘使用率", ["hardware.disk"]), column("5分钟负载", ["system.load5"]), column("运行进程", ["system.processes"])];
   const interfaceColumns = [{ title:"已关联接口", summary:"interfaceTotal" }, { title:"接口状态", summary:"interfaces" }, { title:"接口运行明细", summary:"interfaceAction" }];
   const tableColumns = {
     host:hostColumns, terminal:hostColumns, switch:interfaceColumns,
     router:[...interfaceColumns, column("VRRP主备", ["vrrp.role"])],
-    encryption:[applicationState, { title:"隧道协商", summary:"tunnels" }, column("业务明密文数据量", ["traffic.plain", "traffic.cipher"]), { title:"隧道加解密", summary:"tunnelErrors" }],
-    firewall:[applicationState, column("应用CPU / 内存", ["app.cpu", "app.memory"]), column("应用异常", ["app.exception"]), column("运行时长", ["app.runtime"])],
-    ids:[column("应用状态", ["app.status"]), column("应用CPU / 内存", ["app.cpu", "app.memory"]), column("应用异常", ["app.exception"]), column("运行时长", ["app.runtime"])],
-    bastion:[column("运维应用", ["app.status", "app.exception"]), column("用户多点登录", ["bastion.multiLogin"])],
-    monitoring:[applicationState, column("资产注册", ["monitoring.assetRegistration"]), column("注册认证链路", ["monitoring.registration"])],
-    collector:[column("采集应用", ["app.status", "app.exception"]), column("应用资源", ["app.cpu", "app.memory"])],
+    encryption:[applicationState, applicationRole, { title:"隧道协商", summary:"tunnels" }, column("业务明文数据量", ["traffic.plain"]), column("业务密文数据量", ["traffic.cipher"]), { title:"有加密错误记录", summary:"tunnelErrors", metricId:"tunnel.encryptErrors" }, { title:"有解密错误记录", summary:"tunnelErrors", metricId:"tunnel.decryptErrors" }],
+    firewall:[applicationState, applicationRole, column("应用CPU使用率", ["app.cpu"]), column("应用内存使用率", ["app.memory"]), column("应用异常", ["app.exception"]), column("运行时长", ["app.runtime"])],
+    ids:[column("设备CPU使用率", ["hardware.cpu"]), column("设备内存使用率", ["hardware.memory"]), column("应用运行状态", ["app.status"]), column("应用异常", ["app.exception"]), { title:"接口状态", summary:"interfaces" }],
+    bastion:[column("运维应用状态", ["app.status"]), column("应用异常", ["app.exception"]), column("用户多点登录", ["bastion.multiLogin"])],
+    monitoring:[applicationState, applicationRole, column("资产注册", ["monitoring.assetRegistration"]), column("注册认证链路", ["monitoring.registration"])],
+    collector:[column("采集应用状态", ["app.status"]), column("应用异常", ["app.exception"]), column("应用CPU使用率", ["app.cpu"]), column("应用内存使用率", ["app.memory"])],
     generic:assetColumns, protection:assetColumns,
-    gateway:[column("网元管理状态", ["nce.admin"]), column("单板在位", ["nce.cardPresence"]), column("端口接收 / 发送光功率", ["nce.rxPower", "nce.txPower"])]
+    gateway:[column("网元管理状态", ["nce.admin"]), column("单板在位", ["nce.cardPresence"]), column("端口接收光功率", ["nce.rxPower"]), column("端口发送光功率", ["nce.txPower"])]
   };
   const detailSection = (id, title, tables) => ({ id, title, tables });
   const assetSection = detailSection("asset", "资产在线与异常", [104]);
@@ -168,5 +177,27 @@
     gateway:[detailSection("network","网元状态",["NCE.0"]),detailSection("board","单板运行",["NCE.1"]),detailSection("port","端口性能",["NCE.2"])]
   };
   detailSections.terminal = detailSections.host;
-  window.OperationMetricCatalog = Object.freeze({ metrics: Object.freeze(metrics), profiles, typeProfiles, profileFor, views, viewFor, tableColumns, detailSections });
+  // Functional navigation is independent of deployment form and confirmed runtime models.
+  const assetViews = [
+    { id:"host", title:"工作站/服务器", section:"主机", types:["主机","服务器","网管服务器","工作站","终端","网管终端"] },
+    { id:"switch", title:"交换机", section:"网络设备", types:["交换机"] },
+    { id:"router", title:"路由器", section:"网络设备", types:["路由器"] },
+    { id:"firewall", title:"防火墙", section:"安防设备", types:["防火墙"] },
+    { id:"encryption", title:"纵向加密装置", section:"安防设备", types:["纵向加密装置"] },
+    { id:"ids", title:"入侵检测 IDS", section:"安防设备", types:["IDS","入侵检测设备","入侵检测系统"] },
+    { id:"ips", title:"入侵防御 IPS", section:"安防设备", types:["IPS","入侵防御设备","入侵防御系统"], optional:true },
+    { id:"bastion", title:"堡垒机 / 运维网关", section:"安防设备", types:["堡垒机","运维审计设备","运维网关"] },
+    { id:"monitoring", title:"监测装置", section:"安防设备", types:["监测装置","安全数据采集设备","网络安全监测装置"] },
+    { id:"collector", title:"流量采集装置", section:"安防设备", types:["网络流量恶意代码监测采集装置"], optional:true },
+    { id:"gateway", title:"网关网元", section:"传输设备", types:["网关网元"] },
+    { id:"other", title:"其他资产", section:"其他资产", types:[], optional:true }
+  ];
+  function assetViewFor(type, input) {
+    if (["监测装置","安全数据采集设备"].includes(type) && input?.profile === "collector") return "collector";
+    return assetViews.find(view => view.types.includes(type))?.id || "other";
+  }
+  // Identifiers and configuration remain in source models, outside runtime metric cards.
+  const contextFields = new Set(["ID","DISKID","NAME","USER_NAME","FILE_NAME","IP","MESSAGE_IP","VRRP_IP","VRRP_MASK","LISTEN_PORT","REMOTE_PORT","UNIT","DATA_CREATE_TIME","DATA_UPDATE_TIME","UPDATE_TIME","DATA_SOURCE"]);
+  function isRuntimeField(field) { return !field.field.endsWith("_ID") && !contextFields.has(field.field); }
+  window.OperationMetricCatalog = Object.freeze({ metrics: Object.freeze(metrics), profiles, typeProfiles, profileFor, views, viewFor, tableColumns, detailSections, assetViews, assetViewFor, isRuntimeField });
 }());
