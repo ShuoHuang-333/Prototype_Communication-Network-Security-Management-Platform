@@ -12,13 +12,9 @@
   const ARCHITECTURE_BASE_HEIGHT = 880;
   const ARCHITECTURE_CITY_CARDS_PER_ROW = 5;
   const ARCHITECTURE_CITY_ADDITIONAL_ROW_HEIGHT = 200;
-  const MIN_ARCHITECTURE_SCALE = 0.7;
-  const MAX_ARCHITECTURE_SCALE = 1.6;
-  const ARCHITECTURE_SCALE_STEP = 0.1;
   const MIN_TOPOLOGY_SCALE = 0.75;
   const MAX_TOPOLOGY_SCALE = 1.6;
   const TOPOLOGY_SCALE_STEP = 0.1;
-  const ENCRYPTION_ICON = "assets/vertical-encryption-reference.png";
   const BACKBONE_ROUTER_IMAGE = "assets/router-backbone-node-generated-v1.png";
   const TOPOLOGY_IMAGE_WIDTH = 1672;
   const TOPOLOGY_IMAGE_HEIGHT = 941;
@@ -147,14 +143,6 @@
   }
 
   /*
-   * 每个 rect 都以 1672 × 941 原图像素坐标维护，渲染时再换算为百分比。
-   * 这些名称、类型和位置对应拓扑图上的资产热区，详情属性由资产记录生成。
-   */
-  const CONTROL_ASSET_TEMPLATES = window.PlatformSiteInventory.controlAssets;
-
-  const CITY_ASSET_TEMPLATES = window.PlatformSiteInventory.cityAssets;
-
-  /*
    * 总览画布采用固定 10 列微网格：每张地市卡片跨 2 列。
    * 显式定义位置，避免为了视觉排序而改变 sites 的数据顺序，进而影响不合规项排序。
    */
@@ -170,21 +158,21 @@
   ];
 
   const sites = window.PlatformSiteInventory.sites;
-
-  sites.forEach(function (site, siteIndex) {
-    site.alerts = window.PlatformProvinceAlarms.createForSite(site, siteIndex).filter(alert => isSiteAlertVisible(site, alert));
-  });
-
-  let activeSite = sites[0];
+  const backboneCityOrder = new Map(BACKBONE_CITY_LABELS.map(({ city }, index) => [city, index]));
+  const provinceSiteOrder = site => site.id === "fuzhou" ? -1 : (backboneCityOrder.get(site.name) ?? backboneCityOrder.size);
+  const provinceTopology = {
+    id: "province",
+    name: "福建省",
+    siteType: "province",
+    sites: sites.slice().sort((left, right) => provinceSiteOrder(left) - provinceSiteOrder(right))
+  };
+  const sitesById = new Map(sites.map(site => [site.id, site]));
+  let activeTopology = provinceTopology;
   let overviewReturnTarget = null;
   let overviewIssuesReturnTarget = null;
   let issuesTopology = null;
-  let activeTopologyMode = "site";
-  let activeDomain = "operations";
   let activeDeviceId = "";
-  let focusedIssueId = "";
   let deviceRegistry = new Map();
-  let architectureScale = 1;
   let architectureWorldWidth = ARCHITECTURE_BASE_WIDTH;
   let architectureWorldHeight = ARCHITECTURE_BASE_HEIGHT;
   let topologyScale = 1;
@@ -871,20 +859,16 @@
     return site.issues.length > 0 ? "noncompliant" : "normal";
   }
 
-  function createDomainButton(site, domainKey) {
+  function createDomainSummary(site, domainKey) {
     const domain = domainMeta[domainKey];
     const count = window.PlatformSiteInventory.getSiteAssets(site).filter(asset => asset.domain === domainKey).length;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "site-domain-button site-domain-button--" + domainKey;
-    button.dataset.openSiteId = site.id;
-    button.dataset.openDomain = domainKey;
-    button.setAttribute("aria-label", getSiteLabel(site) + "，" + domain.label + "，点击查看网络拓扑");
+    const summary = document.createElement("div");
+    summary.className = "site-domain-summary";
     const icon = { operations: "terminal", service: "server", platform: "platform", gateway: "gateway" }[domainKey];
-    button.innerHTML =
+    summary.innerHTML =
       '<span class="site-domain-button__icon" aria-hidden="true"><svg viewBox="0 0 80 64"><use href="assets/overview-icons.svg#' + icon + '"></use></svg></span>' +
       '<span class="site-domain-button__copy"><small><b>' + count + '</b> 台设备</small><strong>' + domain.label + '</strong></span>';
-    return button;
+    return summary;
   }
 
   function createEncryptionBoundary(site) {
@@ -924,57 +908,31 @@
 
     const domains = document.createElement("div");
     domains.className = "site-card__domains";
-    getDomainKeys(site).forEach(key => domains.appendChild(createDomainButton(site, key)));
+    getDomainKeys(site).forEach(key => domains.appendChild(createDomainSummary(site, key)));
 
     article.appendChild(header);
     article.appendChild(domains);
     article.appendChild(createEncryptionBoundary(site));
-    if (site.siteType === "city") {
-      const openOverlay = document.createElement("button");
-      openOverlay.type = "button";
-      openOverlay.className = "site-card__open-overlay";
-      openOverlay.dataset.openSiteId = site.id;
-      openOverlay.dataset.openDomain = "operations";
-      openOverlay.setAttribute("aria-label", "查看" + getSiteLabel(site) + "网络拓扑");
-      article.appendChild(openOverlay);
-    }
+    const openOverlay = document.createElement("button");
+    openOverlay.type = "button";
+    openOverlay.className = "site-card__open-overlay";
+    openOverlay.dataset.openSiteId = site.id;
+    openOverlay.setAttribute("aria-label", getSiteLabel(site) + "，查看全省通信网拓扑");
+    article.appendChild(openOverlay);
     return article;
   }
 
-  function applyArchitectureScale() {
+  function sizeArchitectureCanvas() {
     const canvas = document.querySelector("[data-architecture-canvas]");
     const stage = document.querySelector("[data-architecture-canvas-stage]");
-    const scaleLabel = document.querySelector("[data-architecture-scale]");
-    if (canvas) {
-      canvas.style.width = architectureWorldWidth + "px";
-      canvas.style.height = architectureWorldHeight + "px";
-      canvas.style.transform = "scale(" + architectureScale + ")";
-    }
-    if (stage) {
-      stage.style.width = Math.round(architectureWorldWidth * architectureScale) + "px";
-      stage.style.height = Math.round(architectureWorldHeight * architectureScale) + "px";
-    }
-    if (scaleLabel) scaleLabel.textContent = Math.round(architectureScale * 100) + "%";
-  }
-
-  function setArchitectureScale(nextScale) {
-    const viewport = document.querySelector("[data-architecture-viewport]");
-    const previousScale = architectureScale;
-    const centerX = viewport ? (viewport.scrollLeft + viewport.clientWidth / 2) / previousScale : 0;
-    const centerY = viewport ? (viewport.scrollTop + viewport.clientHeight / 2) / previousScale : 0;
-    architectureScale = Math.min(MAX_ARCHITECTURE_SCALE, Math.max(MIN_ARCHITECTURE_SCALE, nextScale));
-    architectureScale = Math.round(architectureScale * 100) / 100;
-    applyArchitectureScale();
-    if (viewport) {
-      viewport.scrollLeft = centerX * architectureScale - viewport.clientWidth / 2;
-      viewport.scrollTop = centerY * architectureScale - viewport.clientHeight / 2;
+    for (const element of [canvas, stage]) {
+      element.style.width = architectureWorldWidth + "px";
+      element.style.height = architectureWorldHeight + "px";
     }
   }
 
   function resetArchitectureView() {
     const viewport = document.querySelector("[data-architecture-viewport]");
-    architectureScale = 1;
-    applyArchitectureScale();
     if (viewport) {
       window.requestAnimationFrame(function () {
         viewport.scrollLeft = Math.max(0, (viewport.scrollWidth - viewport.clientWidth) / 2);
@@ -989,7 +947,7 @@
     architectureWorldWidth = ARCHITECTURE_BASE_WIDTH;
     architectureWorldHeight = ARCHITECTURE_BASE_HEIGHT + Math.max(0, rows - 2) * ARCHITECTURE_CITY_ADDITIONAL_ROW_HEIGHT;
     if (cityCardGrid) cityCardGrid.style.removeProperty("--city-columns");
-    applyArchitectureScale();
+    sizeArchitectureCanvas();
   }
 
   function updateBackboneScrollControls() {
@@ -1084,7 +1042,7 @@
     const affected = new Set(issues.map(function (item) { return item.site.id; })).size;
     document.querySelector("[data-overview-issue-trigger-count]").textContent = allIssues.length;
     document.querySelector("[data-overview-issues-open]").classList.toggle("has-issues", allIssues.length > 0);
-    const scopeLabel = issuesTopology?.siteType === "backbone" ? "传输网管网" : issuesTopology ? getSiteLabel(issuesTopology) : "全省传输网管网";
+    const scopeLabel = issuesTopology ? "传输网管网" : "全省通信网";
     document.querySelector("[data-issues-scope]").textContent = scopeLabel;
     document.querySelector("[data-overview-compliance-summary]").classList.toggle("is-clear", !issues.length);
     document.querySelector("[data-overview-compliance-icon]").textContent = issues.length ? "!" : "✓";
@@ -1119,14 +1077,6 @@
     issuesTopology = null;
     if (restoreFocus && overviewIssuesReturnTarget?.isConnected) overviewIssuesReturnTarget.focus({ preventScroll: true });
   }
-  function isSiteTemplateVisible(site, template) {
-    return site.siteType !== "city" || template.domain !== "platform" && template.id !== "platform-firewall";
-  }
-  function isSiteAlertVisible(site, alert) {
-    const template = window.PlatformSiteInventory.topology.templates.find(item => item.id === alert.assetTemplateId);
-    return !template || isSiteTemplateVisible(site, template);
-  }
-
   function openSiteIssues(siteId, trigger) {
     const site = sites.find(item => item.id === siteId);
     if (!site || !site.issues.length) return;
@@ -1140,25 +1090,25 @@
     modal.issueReturnTarget = trigger;
   }
 
-  function clearIssueFocus() {
-    focusedIssueId = "";
-    document.querySelectorAll('.is-issue-focused').forEach(node => node.classList.remove('is-issue-focused'));
-    window.NetworkTopology.focusIssue(null);
-  }
-
   function focusTopologyIssue(issueId) {
-    const issue = activeSite.issues.find(item => item.id === issueId);
-    if (activeTopologyMode !== 'site' || !issue) return;
-    clearIssueFocus();
-    updateDomainSelection(issue.domain, false);
-    const focus = issue.focus || { kind: 'domain', domains: [issue.domain] };
-    (focus.domains || [issue.domain]).forEach(key => {
-      const domain = document.querySelector('[data-topology-domain="' + key + '"]');
-      if (domain) domain.classList.add('is-issue-focused');
-    });
-    focusedIssueId = issue.id;
-    window.NetworkTopology.focusIssue({ ...focus, domains: focus.domains || [issue.domain] });
-    resetTopologyTransform();
+    const finding = getAllIssues().find(({ issue }) => issue.id === issueId);
+    if (!finding) return;
+    const { issue, site } = finding;
+    const focus = issue.focus || {};
+    const domains = focus.domains || [issue.domain];
+    const relatedTemplates = new Set();
+    if (focus.kind === "missing-device") {
+      for (const edge of window.PlatformSiteInventory.topology.links) {
+        if (edge.source === focus.templateId) relatedTemplates.add(edge.target);
+        if (edge.target === focus.templateId) relatedTemplates.add(edge.source);
+      }
+    }
+    const nodeIds = getCurrentTopologyAssets().filter(asset =>
+      (asset.topologySiteId || asset.siteId) === site.id &&
+      (relatedTemplates.size ? relatedTemplates.has(asset.templateId) : domains.includes(asset.domain))
+    ).map(asset => asset.id);
+    window.NetworkTopology.focusIssue({ nodeIds });
+    showToast(getSiteLabel(site) + " · " + issue.title);
     document.querySelector('[data-detail-context-title]').focus({ preventScroll: true });
   }
 
@@ -1166,23 +1116,22 @@
     return window.SiteTopologyLayout.getDomains(site).map(domain => domain.key);
   }
 
-  function getAssetTemplates(site) {
-    const templates = site.siteType === "city" ? CITY_ASSET_TEMPLATES : CONTROL_ASSET_TEMPLATES;
-    const ids = new Set(window.PlatformSiteInventory.getSiteAssets(site).map(asset => asset.templateId));
-    return templates.filter(template => ids.has(template.id) && isSiteTemplateVisible(site, template));
+  function countAssetAlarms(alerts) {
+    const counts = new Map();
+    for (const alert of alerts) {
+      for (const assetId of new Set(alert.assetIds)) counts.set(assetId, (counts.get(assetId) || 0) + 1);
+    }
+    return counts;
   }
 
-  function getAssetStatus(site, template, index) {
-    const hasAlert = site.alerts.some(function (alert) { return alert.assetTemplateId === template.id; });
-    if (hasAlert) return "告警";
-    const hasIssue = site.issues.some(function (issue) { return issue.domain === template.domain; });
-    const templates = getAssetTemplates(site);
-    const firstAssetIndex = templates.findIndex(function (item) { return item.domain === template.domain; });
+  function getAssetStatus(site, domain, index, alarmCount) {
+    if (alarmCount) return "告警";
+    const hasIssue = site.issues.some(issue => issue.domain === domain);
+    const firstAssetIndex = window.PlatformSiteInventory.getTemplates(site).findIndex(template => template.domain === domain);
     return hasIssue && index === firstAssetIndex ? "需关注" : "在线";
   }
 
-  function makeAsset(site, template, index) {
-    const alarmCount = site.alerts.filter(function (alert) { return alert.assetTemplateId === template.id; }).length;
+  function makeAsset(site, template, index, alarmCount) {
     const gatewayElement = isGatewayElementTemplate(template);
     const seed = stableSeed(site.id + "-" + template.id);
     const siteIndex = sites.findIndex(function (item) { return item.id === site.id; });
@@ -1205,7 +1154,7 @@
       icon: template.icon,
       rect: template.rect,
       sampleOrdinal: index,
-      status: getAssetStatus(site, template, index),
+      status: getAssetStatus(site, template.domain, index, alarmCount),
       alarmCount: alarmCount,
       isGatewayElement: gatewayElement,
       deviceInfo: {
@@ -1242,12 +1191,6 @@
     result.networkInfo.lastCollection = "未取得";
     result.source = "当前资产记录";
     return result;
-  }
-
-  function getSiteAssets(site) {
-    return getAssetTemplates(site).map(function (template, index) {
-      return makeAsset(site, template, index);
-    });
   }
 
   function makeBackboneAsset(template, index) {
@@ -1300,78 +1243,50 @@
     return device;
   }
 
-  function getBackboneAssets() {
-    const alerts = window.PlatformProvinceAlarms.list({ siteId: backboneTopology.id });
+  function getBackboneAssets(alarmCounts = countAssetAlarms(window.PlatformProvinceAlarms.list({ siteId: backboneTopology.id }))) {
     return BACKBONE_ROUTER_TEMPLATES.map(makeBackboneAsset).map(asset => ({
-      ...asset, alarmCount: alerts.filter(alert => alert.assetIds.includes(asset.id)).length
+      ...asset, alarmCount: alarmCounts.get(asset.id) || 0
     }));
   }
 
   function getTopologyAssets(topology) {
-    if (topology.siteType === "backbone") return getBackboneAssets();
-    const routers = getBackboneAssets().filter(asset => topology.id === "fuzhou" ? asset.routerRole === "核心" : asset.city === topology.name);
-    return getSiteAssets(topology).map(asset => {
-      if (asset.type !== "路由器") return asset;
-      const plane = asset.templateId === "wan-router-02" ? "B" : "A";
-      const router = routers.find(item => item.plane.endsWith("-" + plane));
-      return { ...router, templateId: asset.templateId, rect: asset.rect.slice(), sampleOrdinal: asset.sampleOrdinal };
+    const alarmCounts = countAssetAlarms(window.PlatformProvinceAlarms.list());
+    const routers = getBackboneAssets(alarmCounts);
+    if (topology === backboneTopology) return routers;
+    return topology.sites.flatMap(site => {
+      const siteRouters = routers.filter(router => site.id === "fuzhou" ? router.routerRole === "核心" : router.city === site.name);
+      return window.PlatformSiteInventory.getTemplates(site).flatMap((template, index) => {
+        if (isGatewayElementTemplate(template)) return [];
+        if (template.type === "路由器") {
+          const plane = template.id.endsWith("-01") ? "A" : "B";
+          const router = siteRouters.find(item => item.plane.endsWith("-" + plane));
+          if (router) return [{ ...router, topologySiteId: site.id, templateId: template.id, sampleOrdinal: index }];
+        }
+        const assetId = site.id + "-asset-" + template.id;
+        return [makeAsset(site, template, index, alarmCounts.get(assetId) || 0)];
+      });
     });
+  }
+
+  function getBackboneLinks() {
+    return Array.from(document.querySelectorAll("[data-backbone-link-id]"), line => ({
+      id: line.dataset.backboneLinkId, sourceId: line.dataset.sourceId, targetId: line.dataset.targetId, label: line.dataset.linkLabel
+    }));
   }
 
   function getTopologyLinks(topology) {
-    if (topology.siteType === "backbone") {
-      return Array.from(document.querySelectorAll("[data-backbone-link-id]")).map(line => ({ id: line.dataset.backboneLinkId, sourceId: line.dataset.sourceId, targetId: line.dataset.targetId, label: line.dataset.linkLabel }));
+    const backbone = getBackboneLinks();
+    if (topology === backboneTopology) return backbone;
+    const ids = new Map();
+    for (const asset of deviceRegistry.values()) {
+      ids.set((asset.topologySiteId || asset.siteId) + ":" + asset.templateId, asset.id);
     }
-    const ids = new Map(getCurrentTopologyAssets().map(asset => [asset.templateId, asset.id]));
-    return window.PlatformSiteInventory.getSiteLinks(topology).map(edge => ({ ...edge, sourceId: ids.get(edge.source), targetId: ids.get(edge.target) }));
-  }
-
-  function getDomainDevices(site, domainKey) {
-    return getSiteAssets(site).filter(function (asset) { return asset.domain === domainKey; });
-  }
-
-  function renderDomainTabs(site) {
-    const tabs = document.querySelector("[data-domain-tabs]");
-    if (!tabs) return;
-    tabs.innerHTML = "";
-    getDomainKeys(site).forEach(function (domainKey) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "domain-tab" + (domainKey === activeDomain ? " is-active" : "");
-      button.dataset.selectDomain = domainKey;
-      button.textContent = domainMeta[domainKey].label;
-      button.setAttribute("aria-pressed", domainKey === activeDomain ? "true" : "false");
-      tabs.appendChild(button);
-    });
-  }
-
-  function renderTopologyDomains(site) {
-    const domainLayer = document.querySelector("[data-topology-domain-layer]");
-    if (!domainLayer) return;
-    const domainKeys = getDomainKeys(site);
-    domainLayer.className = "topology-domain-layer is-site-domains";
-    domainLayer.innerHTML = "";
-
-    domainKeys.forEach(function (domainKey) {
-      const devices = getDomainDevices(site, domainKey);
-      const issue = site.issues.find(function (item) { return item.domain === domainKey; });
-      const domain = document.createElement("section");
-      domain.className = "topology-domain topology-domain--" + domainKey + (domainKey === activeDomain ? " is-active" : "") + (issue ? " has-issue" : "");
-      domain.dataset.topologyDomain = domainKey;
-      window.SiteTopology.applyRect(domain, window.SiteTopologyLayout.getDomains(site).find(item => item.key === domainKey).rect);
-      devices.forEach(function (device) {
-        deviceRegistry.set(device.id, device);
-      });
-      domain.dataset.defaultDeviceId = devices[0] ? devices[0].id : "";
-      domain.innerHTML =
-        '<header class="topology-domain__header">' +
-          '<strong class="topology-domain__title">' + escapeHtml(domainMeta[domainKey].label) + '</strong>' +
-          '<span class="topology-domain__meta">' + escapeHtml(domainMeta[domainKey].description) + '</span>' +
-        '</header>' +
-        '<button class="topology-domain__action" type="button" data-select-domain="' + domainKey + '">查看域设备</button>' +
-        (issue ? '<span class="domain-issue-marker">' + escapeHtml(issue.title) + '</span>' : "");
-      domainLayer.appendChild(domain);
-    });
+    const siteLinks = topology.sites.flatMap(site => window.PlatformSiteInventory.getSiteLinks(site).flatMap(edge => {
+      const sourceId = ids.get(site.id + ":" + edge.source);
+      const targetId = ids.get(site.id + ":" + edge.target);
+      return sourceId && targetId ? [{ ...edge, id: site.id + "-" + edge.id, sourceId, targetId }] : [];
+    }));
+    return backbone.concat(siteLinks);
   }
 
   function toPercent(value, total) {
@@ -1445,13 +1360,6 @@
       '<div class="backbone-topology-city-labels" aria-label="地市路由器节点">' + cityLabels + '</div>';
   }
 
-  function clearBackboneTopology() {
-    const layer = document.querySelector("[data-backbone-topology-layer]");
-    if (!layer) return;
-    layer.hidden = true;
-    layer.innerHTML = "";
-  }
-
   function getTopologyNodeState(index) {
     if (index > 0 && index % 13 === 0) return "disconnected";
     if (index % 11 === 0) return "new";
@@ -1468,52 +1376,72 @@
     return "unknown";
   }
 
+  function renderAssetAlarmBadge(asset, button) {
+    const next = button.nextElementSibling;
+    let badge = next?.dataset.topologyAssetAlarms === asset.id ? next : null;
+    const countLabel = asset.alarmCount ? "，" + asset.alarmCount + " 条安全告警" : "";
+    button.classList.toggle("is-alarm", !!asset.alarmCount);
+    button.setAttribute("aria-label", asset.name + "，" + asset.type + countLabel + "，点击选中资产，右键查看资产操作");
+    if (!asset.alarmCount) {
+      badge?.remove();
+      return;
+    }
+    if (!badge) {
+      badge = document.createElement("button");
+      badge.type = "button";
+      badge.className = "network-alarm-button";
+      badge.dataset.topologyAssetAlarms = asset.id;
+      badge.hidden = true;
+      button.after(badge);
+    }
+    badge.textContent = asset.alarmCount;
+    const label = asset.name + countLabel + "，查看资产画像安全告警";
+    badge.setAttribute("aria-label", label);
+    badge.title = label;
+  }
+
   function renderTopologyAssets(topology) {
     const assetLayer = document.querySelector("[data-topology-asset-layer]");
     if (!assetLayer) return;
     assetLayer.innerHTML = "";
-    const isBackbone = topology.siteType === "backbone";
+    const isBackbone = topology === backboneTopology;
 
-    getTopologyAssets(topology).forEach(function (asset, index) {
+    getTopologyAssets(topology).forEach(function (asset) {
       const button = document.createElement("button");
-      const rect = asset.rect;
       const router = asset.domain === "backbone";
-      asset.topologyNodeState = isBackbone ? "new" : getTopologyNodeState(index);
+      asset.topologyNodeState = isBackbone ? "new" : getTopologyNodeState(asset.sampleOrdinal);
       asset.topologyFilterScope = getTopologyFilterScope(asset);
       deviceRegistry.set(asset.id, asset);
       button.type = "button";
-      button.className = "topology-asset-hotspot" + (router ? " topology-router-node" : " site-topology-node") + (asset.alarmCount ? " is-alarm" : "");
+      button.className = "topology-asset-hotspot network-keyboard-node" + (router ? " topology-router-node" : " site-topology-node");
       button.dataset.deviceId = asset.id;
       button.dataset.topologyNodeState = asset.topologyNodeState;
       button.dataset.topologyFilterScope = asset.topologyFilterScope;
       if (router) button.dataset.routerRole = asset.routerRole;
-      button.style.left = toPercent(rect[0], TOPOLOGY_IMAGE_WIDTH);
-      button.style.top = toPercent(rect[1], TOPOLOGY_IMAGE_HEIGHT);
-      button.style.width = toPercent(rect[2], TOPOLOGY_IMAGE_WIDTH);
-      button.style.height = toPercent(rect[3], TOPOLOGY_IMAGE_HEIGHT);
-      button.setAttribute("aria-label", asset.name + "，" + asset.type + "，点击选中资产，右键查看资产操作");
-      if (asset.alarmCount) {
-        button.setAttribute("aria-label", asset.name + "，" + asset.type + "，" + asset.alarmCount + " 条告警，点击选中资产，右键查看资产操作");
-      }
       button.setAttribute("aria-pressed", "false");
-      button.title = asset.name + " · " + asset.type;
-      button.innerHTML = router
-        ? '<img src="' + BACKBONE_ROUTER_IMAGE + '" alt="" aria-hidden="true"><span class="topology-router-node__code">' + escapeHtml(asset.plane) + '</span><span class="topology-asset-hotspot__label">' + escapeHtml(asset.name) + "</span>"
-        : window.SiteTopology.icon(asset);
       assetLayer.appendChild(button);
-      if (asset.alarmCount) {
-        const badge = document.createElement("button");
-        badge.type = "button";
-        badge.className = "network-alarm-button";
-        badge.dataset.topologyAssetAlarms = asset.id;
-        badge.textContent = asset.alarmCount;
-        const label = asset.name + "，" + asset.alarmCount + " 条安全告警，查看资产画像安全告警";
-        badge.setAttribute("aria-label", label);
-        badge.title = label;
-        badge.hidden = true;
-        assetLayer.appendChild(badge);
-      }
+      renderAssetAlarmBadge(asset, button);
     });
+  }
+
+  function refreshTopologyAlarms() {
+    if (document.querySelector("[data-topology-detail-view]").hidden) return;
+    const counts = countAssetAlarms(window.PlatformProvinceAlarms.list());
+    let changed = false;
+    document.querySelectorAll("[data-topology-asset-layer] [data-device-id]").forEach(button => {
+      const asset = deviceRegistry.get(button.dataset.deviceId);
+      const count = counts.get(asset.id) || 0;
+      if (count === asset.alarmCount) return;
+      changed = true;
+      asset.alarmCount = count;
+      const site = sitesById.get(asset.siteId);
+      if (site) asset.status = getAssetStatus(site, asset.domain, asset.sampleOrdinal, count);
+      renderAssetAlarmBadge(asset, button);
+    });
+    if (changed) {
+      backboneOperations.updateMarkers();
+      window.NetworkTopology.updateAlarms(counts);
+    }
   }
 
   function getCurrentTopologyAssets() {
@@ -1532,7 +1460,7 @@
 
   function createTopologyConnectionRows(assets) {
     const byId = new Map(assets.map(asset => [asset.id, asset]));
-    return getTopologyLinks(activeSite).filter(edge => byId.has(edge.sourceId) && byId.has(edge.targetId)).map(edge => {
+    return getTopologyLinks(activeTopology).filter(edge => byId.has(edge.sourceId) && byId.has(edge.targetId)).map(edge => {
       const source = byId.get(edge.sourceId), target = byId.get(edge.targetId);
       return { id: edge.id, kind: edge.kind, sourceName: source.name, destinationName: target.name,
         sourceIp: source.networkInfo.managementIp, destinationIp: target.networkInfo.managementIp };
@@ -1541,7 +1469,7 @@
 
   function renderTopologyFilterResults() {
     const host = document.querySelector("[data-topology-filter-results]");
-    if (!host || activeTopologyMode !== "site") return;
+    if (!host || activeTopology !== provinceTopology) return;
     const allAssets = getCurrentTopologyAssets();
     const visibleAssets = getFilteredTopologyAssets();
     const rows = topologyFilterMode === "connections" ? createTopologyConnectionRows(visibleAssets) : visibleAssets;
@@ -1602,13 +1530,13 @@
   }
 
   function applyTopologyFilter() {
-    const canvas = document.querySelector("[data-topology-canvas]");
     const filterButton = document.querySelector("[data-topology-filter-open]");
-    const siteMode = activeTopologyMode === "site";
-    if (filterButton) filterButton.hidden = !siteMode;
-    if (!canvas) return;
-    canvas.classList.toggle("is-manual-links-highlighted", siteMode && topologyFilterState.highlightManualLinks);
-    if (!siteMode) { window.NetworkTopology.filter(new Set(getCurrentTopologyAssets().map(asset => asset.id)), false); return; }
+    const isProvince = activeTopology === provinceTopology;
+    if (filterButton) filterButton.hidden = !isProvince;
+    if (!isProvince) {
+      window.NetworkTopology.filter(new Set(deviceRegistry.keys()), false);
+      return;
+    }
 
     let visibleCount = 0;
     let selectedDeviceWasFiltered = false;
@@ -1621,18 +1549,6 @@
       button.setAttribute("aria-hidden", visible ? "false" : "true");
       if (visible) visibleCount += 1;
       if (!visible && button.dataset.deviceId === activeDeviceId) selectedDeviceWasFiltered = true;
-    });
-    document.querySelectorAll("[data-site-node-visual]").forEach(node => {
-      const asset = deviceRegistry.get(node.dataset.siteNodeVisual);
-      node.classList.toggle("is-filtered-out", !asset || !isTopologyAssetVisible(asset));
-    });
-    document.querySelectorAll("[data-site-link-id]").forEach(edge => {
-      const source = deviceRegistry.get(edge.dataset.sourceId), target = deviceRegistry.get(edge.dataset.targetId);
-      edge.classList.toggle("is-filtered-out", !source || !target || !isTopologyAssetVisible(source) || !isTopologyAssetVisible(target));
-    });
-    document.querySelectorAll("[data-wan-link]").forEach(path => {
-      const asset = deviceRegistry.get(activeSite.id + "-asset-" + path.dataset.wanLink);
-      path.style.display = asset && isTopologyAssetVisible(asset) ? "" : "none";
     });
     if (selectedDeviceWasFiltered) {
       activeDeviceId = "";
@@ -1652,10 +1568,10 @@
     const drawer = document.querySelector("[data-topology-filter-drawer]");
     const context = document.querySelector("[data-topology-filter-context]");
     const filterButton = document.querySelector("[data-topology-filter-open]");
-    if (!drawer || activeTopologyMode !== "site") return;
+    if (!drawer || activeTopology !== provinceTopology) return;
     if (drawer.hidden) topologyFilterReturnTarget = trigger || document.activeElement;
     topologyFilterPage = 1;
-    if (context) context.textContent = getSiteLabel(activeSite) + " · 网络拓扑";
+    if (context) context.textContent = "全省通信网拓扑";
     syncTopologyFilterControls();
     renderTopologyFilterResults();
     closeTopologyContextMenu();
@@ -1715,7 +1631,7 @@
   function openAssetContextMenu(event, assetButton, viewport) {
     const menu = document.querySelector("[data-asset-context-menu]");
     const device = deviceRegistry.get(assetButton.dataset.deviceId);
-    if (!menu || !device || !["site", "backbone"].includes(activeTopologyMode)) return;
+    if (!menu || !device) return;
     event.preventDefault();
     closeTopologyContextMenu();
     closeAssetContextMenu(false);
@@ -1723,7 +1639,7 @@
     assetContextDeviceId = device.id;
     assetContextReturnTarget = assetButton;
     menu.setAttribute("aria-label", device.name + "资产操作菜单");
-    menu.classList.toggle("is-backbone-menu", activeTopologyMode === "backbone");
+    menu.classList.toggle("is-backbone-menu", activeTopology === backboneTopology);
     menu.innerHTML = getAssetContextActions(device).map(function (action) {
       return '<button type="button" role="menuitem" tabindex="-1" data-asset-menu-action="' + escapeHtml(action.key) + '">' + escapeHtml(action.label) + '</button>';
     }).join("");
@@ -1774,12 +1690,12 @@
 
   function openTopologyContextMenu(event, viewport) {
     const menu = document.querySelector("[data-topology-context-menu]");
-    if (!menu || !["site", "backbone"].includes(activeTopologyMode)) return;
+    if (!menu) return;
     event.preventDefault();
     closeAssetContextMenu(false);
     topologyContextReturnTarget = viewport;
-    menu.classList.toggle("is-backbone-menu", activeTopologyMode === "backbone");
-    menu.querySelector('[data-topology-menu-action="spatial-profile"]').hidden = activeTopologyMode === "backbone";
+    menu.classList.toggle("is-backbone-menu", activeTopology === backboneTopology);
+    menu.querySelector('[data-topology-menu-action="spatial-profile"]').hidden = activeTopology === backboneTopology;
     menu.querySelectorAll("button").forEach(function (button) { button.tabIndex = -1; });
     const bounds = viewport.getBoundingClientRect();
     const scaleX = bounds.width ? viewport.clientWidth / bounds.width : 1;
@@ -1804,15 +1720,11 @@
       showToast("拓扑已恢复为全局显示。");
     } else if (button.dataset.topologyMenuAction === "spatial-profile") {
       openSpacePortrait();
-    } else if (activeTopologyMode === "backbone") {
+    } else if (activeTopology === backboneTopology) {
       backboneOperations.topologyAction(button.dataset.topologyMenuAction, returnTarget);
     } else {
       showToast("“" + label + "”暂不可用。");
     }
-  }
-
-  function getActiveTopology() {
-    return activeTopologyMode === "backbone" ? backboneTopology : activeSite;
   }
 
   function renderLegacyDeviceInspector(device) {
@@ -1896,78 +1808,17 @@
       element.classList.toggle("is-selected", selected);
       element.setAttribute("aria-pressed", selected ? "true" : "false");
     });
-    updateDomainSelection(device.domain, false);
     window.NetworkTopology.select(deviceId);
   }
 
-  function updateDomainSelection(domainKey, selectDefaultDevice) {
-    if (activeTopologyMode === "backbone") {
-      activeDomain = "backbone";
-      return;
-    }
-    if (!getDomainKeys(activeSite).includes(domainKey)) return;
-    activeDomain = domainKey;
-    window.NetworkTopology.setDomain(domainKey);
-
-    document.querySelectorAll("[data-select-domain]").forEach(function (button) {
-      const active = button.dataset.selectDomain === domainKey;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-    document.querySelectorAll("[data-topology-domain]").forEach(function (domain) {
-      domain.classList.toggle("is-active", domain.dataset.topologyDomain === domainKey);
-    });
-
-    if (selectDefaultDevice) {
-      const domain = document.querySelector('[data-topology-domain="' + domainKey + '"]');
-      if (domain && domain.dataset.defaultDeviceId) updateSelectedDevice(domain.dataset.defaultDeviceId);
-    }
-  }
-
   function renderTopology(topology) {
-    clearIssueFocus();
     const canvas = document.querySelector("[data-topology-canvas]");
-    const siteLayer = document.querySelector("[data-site-topology-layer]");
-    const siteTools = document.querySelector("[data-site-topology-tools]");
-    const domainLayer = document.querySelector("[data-topology-domain-layer]");
-    const encryptionLane = document.querySelector("[data-topology-encryption-lane]");
-    const domainTabs = document.querySelector("[data-domain-tabs]");
-    if (!canvas) return;
     deviceRegistry = new Map();
-    const isBackbone = topology.siteType === "backbone";
-    canvas.className = "topology-canvas" + (isBackbone ? " is-backbone" : " is-editable-site");
-    if (siteTools) siteTools.hidden = true;
-
-    if (isBackbone) {
-      window.SiteTopology.clear();
-      if (siteLayer) { siteLayer.hidden = true; siteLayer.innerHTML = ""; }
-      if (domainTabs) {
-        domainTabs.hidden = true;
-        domainTabs.innerHTML = "";
-      }
-      if (domainLayer) {
-        domainLayer.hidden = true;
-        domainLayer.innerHTML = "";
-      }
-      if (encryptionLane) {
-        encryptionLane.hidden = true;
-        encryptionLane.innerHTML = "";
-      }
-      renderBackboneTopology();
-      renderTopologyAssets(topology);
-    } else {
-      if (domainTabs) { domainTabs.hidden = true; domainTabs.innerHTML = ""; }
-      if (domainLayer) domainLayer.hidden = false;
-      if (encryptionLane) encryptionLane.hidden = false;
-      clearBackboneTopology();
-      renderTopologyDomains(topology);
-      renderTopologyAssets(topology);
-    }
+    canvas.className = "topology-canvas" + (topology === backboneTopology ? " is-backbone" : " is-editable-site");
+    renderBackboneTopology();
+    renderTopologyAssets(topology);
+    backboneOperations.updateMarkers();
     activeDeviceId = "";
-    document.querySelectorAll("[data-device-id]").forEach(function (element) {
-      element.classList.remove("is-selected");
-      element.setAttribute("aria-pressed", "false");
-    });
     topologyFilterPage = 1;
     window.NetworkTopology.draw(topology, getCurrentTopologyAssets(), getTopologyLinks(topology));
     applyTopologyFilter();
@@ -1981,7 +1832,7 @@
       secondary: "[data-detail-domain-total]",
       tertiary: "[data-detail-encryption-total]",
       issues: "[data-detail-issue-total]",
-      gateways: "[data-detail-gateway-total]",
+      monitors: "[data-detail-monitor-total]",
       routers: "[data-detail-router-total]"
     };
     const valueElement = document.querySelector(valueSelectors[metricKey]);
@@ -1997,12 +1848,11 @@
     document.querySelectorAll('.primary-dropdown__item[href]').forEach(function (link) {
       if (!/\/(baseline-security|operation-security|network-attack)\//.test(link.pathname)) return;
       const url = new URL(link.href);
-      if (/\/(baseline-security|operation-security)\//.test(url.pathname) || topology.siteType === "backbone") url.searchParams.delete("site");
-      else url.searchParams.set("site", topology.id);
+      url.searchParams.delete("site");
       link.href = url.href;
     });
 
-    const isBackbone = topology.siteType === "backbone";
+    const isBackbone = topology === backboneTopology;
     const footer = document.querySelector(".actual-topology-card__footer");
     if (footer) {
       footer.classList.toggle("is-backbone", isBackbone);
@@ -2010,33 +1860,21 @@
         metric.hidden = isBackbone && metric.dataset.detailMetric !== "total";
       });
     }
-    if (isBackbone) {
-      if (contextTitle) contextTitle.textContent = "传输网管网路由拓扑";
-      const issueCount = topology.issues.length;
-      if (detailStatus) {
-        detailStatus.textContent = issueCount ? issueCount + " 项不合规" : "未发现不合规";
-        detailStatus.className = "status-tag " + (issueCount ? "status-tag--danger" : "status-tag--success");
-      }
-      setDetailMetric("total", "路由器资产总数", getBackboneAssets().length, " 台");
-      return;
-    }
-
-    const title = getSiteLabel(topology) + "网络拓扑";
-    const issueCount = topology.issues.length;
-    if (contextTitle) contextTitle.textContent = title;
+    const issueCount = isBackbone ? topology.issues.length : getAllIssues().length;
+    if (contextTitle) contextTitle.textContent = isBackbone ? "传输网管网路由拓扑" : "福建省通信网拓扑";
     if (detailStatus) {
       detailStatus.textContent = issueCount ? issueCount + " 项不合规" : "未发现不合规";
       detailStatus.className = "status-tag " + (issueCount ? "status-tag--danger" : "status-tag--success");
     }
 
-    const assets = getTopologyAssets(topology);
+    const assets = getCurrentTopologyAssets();
+    setDetailMetric("total", isBackbone ? "路由器资产总数" : "资产总数", assets.length, " 台");
+    if (isBackbone) return;
     const countTypes = types => assets.filter(asset => types.includes(asset.type)).length;
-    setDetailMetric("total", "资产总数", assets.length, " 台");
     setDetailMetric("secondary", "主机资产", countTypes(["网管终端", "网管服务器", "服务器"]), " 台");
     setDetailMetric("tertiary", "交换机资产", countTypes(["交换机"]), " 台");
     setDetailMetric("routers", "路由器资产", assets.filter(asset => asset.category === "路由器").length, " 台");
-    setDetailMetric("issues", "安防资产", countTypes(["防火墙", "IDS", "堡垒机", "纵向加密装置"]), " 台");
-    setDetailMetric("gateways", "网关网元资产", countTypes(["网关网元"]), " 台");
+    setDetailMetric("issues", "安防资产", countTypes(["防火墙", "IDS", "堡垒机", "纵向加密装置", "监测装置"]), " 台");
   }
 
   function applyTopologyTransform() {
@@ -2061,12 +1899,6 @@
     topologyScale = Math.min(MAX_TOPOLOGY_SCALE, Math.max(MIN_TOPOLOGY_SCALE, nextScale));
     topologyScale = Math.round(topologyScale * 100) / 100;
     applyTopologyTransform();
-  }
-
-  function updateDetailInspectorLayout(topology) {
-    const inspector = document.querySelector(".detail-inspector");
-    const isCity = topology.siteType === "city";
-    if (inspector) inspector.classList.toggle("detail-inspector--city", isCity);
   }
 
   function renderAssetModelFields(fields) {
@@ -2475,8 +2307,7 @@
   }
 
   function getPortraitBehaviorRecords() {
-    const topology = activeTopologyMode === "backbone" ? backboneTopology : activeSite;
-    return window.PortraitBehaviors.getRecords(getTopologyAssets(topology), window.NetworkTopology.getScene()?.edges || [], topology);
+    return window.PortraitBehaviors.getRecords(Array.from(deviceRegistry.values()), getTopologyLinks(activeTopology), activeTopology);
   }
 
   function getAssetBehaviorRecords(device) {
@@ -2814,11 +2645,11 @@
   function openAssetPortrait(device, tabKey, trigger, alertId, presentation) {
     assetAssessmentTab = "baseline";
     const modal = document.querySelector("[data-asset-portrait-modal]");
-    if (!device || !modal || !["site", "backbone"].includes(activeTopologyMode)) return;
+    if (!device || !modal) return;
     const spaceModal = document.querySelector("[data-space-portrait-modal]");
     const fromSpace = presentation === "space" && spaceModal && !spaceModal.hidden;
     if (fromSpace && !getSpacePortraitAssets().some(asset => asset.id === device.id)) { showToast("当前资产画像暂不可用。"); return; }
-    assetPortraitSpaceOrigin = fromSpace ? { modal: spaceModal, siteId: activeSite.id, trigger: trigger } : null;
+    assetPortraitSpaceOrigin = fromSpace ? { modal: spaceModal, topology: activeTopology, trigger: trigger } : null;
     // Replace the active layer while retaining the scoped list and its controls.
     if (fromSpace) window.PlatformContentLayers.close(spaceModal, false);
     if (device.domain === "backbone") backboneOperations.beginPortrait(device);
@@ -2870,7 +2701,7 @@
     }
     assetPortraitDeviceId = "";
     assetPortraitSelectedAlertId = "";
-    if (spaceOrigin && restoreFocus !== false && spaceOrigin.siteId === activeSite.id) {
+    if (spaceOrigin && restoreFocus !== false && spaceOrigin.topology === activeTopology) {
       window.PlatformContentLayers.open(spaceOrigin.modal, { trigger: spacePortraitReturnTarget, onClose: closeSpacePortrait, focus: spaceOrigin.trigger });
     } else if (!spaceOrigin && restoreFocus !== false && assetPortraitReturnTarget && assetPortraitReturnTarget.isConnected) {
       assetPortraitReturnTarget.focus({ preventScroll: true });
@@ -2929,23 +2760,29 @@
   }
 
   function getSpaceUnknownAssets() {
-    const siteIndex = Math.max(0, sites.findIndex(function (site) { return site.id === activeSite.id; }));
-    return [1, 2].map(function (index) {
+    return sites.flatMap((site, siteIndex) => [1, 2].map(index => {
+      const shortName = "待识别节点 " + String(index).padStart(2, "0");
       return {
-        id: activeSite.id + "-pending-" + index,
-        name: getSiteLabel(activeSite) + " · 待识别节点 " + String(index).padStart(2, "0"),
-        shortName: "待识别节点 " + String(index).padStart(2, "0"),
+        id: site.id + "-pending-" + index,
+        name: getSiteLabel(site) + " · " + shortName,
+        shortName,
         ip: "10." + (20 + siteIndex) + ".31." + (200 + index),
         type: "未知资产",
         status: "未确认",
         domain: "待归属"
       };
-    });
+    }));
+  }
+
+  function getSpacePortraitAlerts() {
+    return window.PlatformProvinceAlarms.list().filter(alert =>
+      alert.assetIds.length ? alert.assetIds.some(id => deviceRegistry.has(id)) : sitesById.has(alert.siteId)
+    );
   }
 
   function getSpacePortraitSnapshot() {
     const assets = getSpacePortraitAssets();
-    const alerts = window.PlatformProvinceAlarms.list({ siteId: activeSite.id }).filter(alert => isSiteAlertVisible(activeSite, alert));
+    const alerts = getSpacePortraitAlerts();
     const security = assets.filter(function (device) { return device.category === "安全设备" || device.category === "纵密设备"; });
     const monitors = assets.filter(function (device) { return /检测|监测|采集|审计/.test(device.type); });
     const countHealthy = function (items) { return items.filter(function (item) { return item.status !== "告警"; }).length; };
@@ -2961,8 +2798,8 @@
         ["受控设备监控率", percent(assets.length, assets.length)],
         ["监测装置运行可靠率", percent(countHealthy(monitors), monitors.length)],
         ["网安平台可靠率", "100%"],
-        ["纵向密通率", percent(activeSite.encryption, 2)],
-        ["纵向密通保持率", activeSite.encryption ? "100%" : "0%"]
+        ["纵向密通率", percent(assets.filter(asset => asset.type === "纵向加密装置").length, sites.length * 2)],
+        ["纵向密通保持率", percent(sites.filter(site => site.encryption > 0).length, sites.length)]
       ]
     };
   }
@@ -3024,8 +2861,8 @@
   }
 
   function renderSpacePortraitOverview(snapshot) {
-    const domainKeys = getDomainKeys(activeSite);
-    const baseline = window.PortraitVulnerability.summary(snapshot, activeSite);
+    const domainKeys = [...new Set(snapshot.assets.map(asset => asset.domain).filter(domain => domainMeta[domain]))];
+    const baseline = window.PortraitVulnerability.summary(snapshot, activeTopology);
     const riskItems = [
       ["适用核查项", baseline.total, "settings"], ["合格项", baseline.passed, "shield"],
       ["不合规项", baseline.failed, "vulnerability"], ["存在不合规资产", baseline.failedAssets, "server"]
@@ -3147,15 +2984,15 @@
   }
 
   function renderSpacePortraitBehavior(snapshot) {
-    return window.PortraitBehaviors.render(snapshot.behaviors, { scope: "space", scopeId: activeSite.id, period: spaceBehaviorRange });
+    return window.PortraitBehaviors.render(snapshot.behaviors, { scope: "space", scopeId: activeTopology.id, period: spaceBehaviorRange });
   }
 
   function renderSpacePortraitAlerts(snapshot) {
-    return '<div class="portrait-alert-view">' + window.PortraitCharts.alarmSummary(snapshot.alerts) + window.PlatformAlarmUI.viewMarkup({ siteId: activeSite.id }) + '</div>';
+    return '<div class="portrait-alert-view">' + window.PortraitCharts.alarmSummary(snapshot.alerts) + window.PlatformAlarmUI.viewMarkup() + '</div>';
   }
 
   function renderSpacePortraitVulnerability(snapshot) {
-    return window.PortraitVulnerability.render(snapshot, activeSite);
+    return window.PortraitVulnerability.render(snapshot, activeTopology);
   }
 
   function renderSpacePortrait() {
@@ -3169,7 +3006,7 @@
     closeSpaceAssetFilter(false);
     const snapshot = getSpacePortraitSnapshot();
     modal.dataset.activeTab = activeSpacePortraitTab;
-    context.textContent = getSiteLabel(activeSite);
+    context.textContent = activeTopology.name;
     renderSpacePortraitTabs();
     renderSpacePortraitSidebar(snapshot);
     kpis.hidden = activeSpacePortraitTab !== "overview";
@@ -3187,7 +3024,10 @@
     } });
     if (activeSpacePortraitTab !== 'assets') {
       content.querySelectorAll('.asset-portrait-pagination, .space-portrait-pagination').forEach(pager => pager.remove());
-      window.PlatformAlarmUI.initViews(content, { resolveAsset: id => deviceRegistry.get(id) });
+      window.PlatformAlarmUI.initViews(content, {
+        resolveAsset: id => deviceRegistry.get(id),
+        alarmSource: { ...window.PlatformProvinceAlarms, list: getSpacePortraitAlerts }
+      });
       window.PortraitCharts.bindAlarmSummary(content, snapshot.alerts);
       content.querySelectorAll('table:not(.pb-table):not(.pv-table)').forEach(table => window.PlatformContentLayers.paginate(table));
     }
@@ -3198,7 +3038,7 @@
 
   function openSpacePortrait() {
     const modal = document.querySelector("[data-space-portrait-modal]");
-    if (!modal || activeTopologyMode !== "site") return;
+    if (!modal || activeTopology !== provinceTopology) return;
     spacePortraitReturnTarget = document.querySelector("[data-topology-viewport]");
     activeSpacePortraitTab = "overview";
     spaceAssetsMode = "known";
@@ -3233,28 +3073,16 @@
     spacePortraitReturnTarget = null;
   }
 
-  function enterTopology(trigger) {
+  function openTopology(topology, trigger) {
     const detail = document.querySelector('[data-topology-detail-view]');
     if (detail.hidden) overviewReturnTarget = trigger || document.activeElement;
+    activeTopology = topology;
     document.querySelectorAll('[data-overview-scene]').forEach(panel => { panel.hidden = true; });
     detail.hidden = false;
     document.querySelector(".overview-main-layout").classList.add("is-detail");
     closeOverviewIssues(false);
-    const select = document.querySelector('[data-topology-site-select]');
-    select.innerHTML = sites.map(site => '<option value="' + escapeHtml(site.id) + '">' + escapeHtml(getSiteLabel(site)) + '</option>').join('') + '<option value="backbone">传输网管网</option>';
-    select.value = activeTopologyMode === 'backbone' ? 'backbone' : activeSite.id;
-  }
-
-  function openDetail(siteId, domainKey, trigger) {
-    const site = sites.find(function (item) { return item.id === siteId; });
-    if (!site) return;
-    activeTopologyMode = "site";
-    activeSite = site;
-    activeDomain = getDomainKeys(site).includes(domainKey) ? domainKey : getDomainKeys(site)[0];
-
-    const assetView = document.querySelector("[data-asset-drilldown-view]");
-    enterTopology(trigger);
-    if (assetView) assetView.hidden = true;
+    document.querySelector('[data-topology-site-select]').value = topology.id;
+    document.querySelector("[data-asset-drilldown-view]").hidden = true;
     closeTopologyFilter(false);
     closeTopologyContextMenu();
     closeAssetContextMenu(false);
@@ -3262,33 +3090,8 @@
     closeSpacePortrait(false);
     assetViewReturnTarget = null;
 
-    updateDetailInspectorLayout(site);
-    updateDetailHeader(site);
-    renderTopology(site);
-    updateDomainSelection(activeDomain, false);
-    resetTopologyTransform();
-    document.querySelector('[data-detail-context-title]').focus({ preventScroll: true });
-  }
-
-  function openBackboneDetail(trigger) {
-    activeTopologyMode = "backbone";
-    activeDomain = "backbone";
-
-    const assetView = document.querySelector("[data-asset-drilldown-view]");
-    enterTopology(trigger);
-    if (assetView) assetView.hidden = true;
-    closeTopologyFilter(false);
-    closeTopologyContextMenu();
-    closeAssetContextMenu(false);
-    closeAssetPortrait(false);
-    closeSpacePortrait(false);
-    assetViewReturnTarget = null;
-
-    updateDetailInspectorLayout(backboneTopology);
-    updateDetailHeader(backboneTopology);
-    renderTopology(backboneTopology);
-    backboneOperations.updateMarkers();
-    resetTopologyTransform();
+    renderTopology(topology);
+    updateDetailHeader(topology);
     document.querySelector('[data-detail-context-title]').focus({ preventScroll: true });
   }
 
@@ -3438,7 +3241,7 @@
       const overviewIssuesOpen = event.target.closest("[data-overview-issues-open]");
       if (overviewIssuesOpen) { openOverviewIssues(overviewIssuesOpen); return; }
       const detailIssuesOpen = event.target.closest("[data-detail-status]");
-      if (detailIssuesOpen) { openOverviewIssues(detailIssuesOpen, getActiveTopology()); return; }
+      if (detailIssuesOpen) { openOverviewIssues(detailIssuesOpen, activeTopology === backboneTopology ? backboneTopology : null); return; }
       if (event.target.closest("[data-overview-issues-close]")) { closeOverviewIssues(); return; }
       const spaceClose = event.target.closest("[data-space-portrait-close]");
       if (spaceClose) {
@@ -3741,14 +3544,15 @@
         return;
       }
 
-      if (event.target.closest("[data-open-backbone-topology]")) {
-        openBackboneDetail(event.target.closest('[data-open-backbone-topology]'));
+      const backboneTrigger = event.target.closest("[data-open-backbone-topology]");
+      if (backboneTrigger) {
+        openTopology(backboneTopology, backboneTrigger);
         return;
       }
 
-      const openDomainButton = event.target.closest("[data-open-site-id][data-open-domain]");
-      if (openDomainButton) {
-        openDetail(openDomainButton.dataset.openSiteId, openDomainButton.dataset.openDomain, openDomainButton);
+      const companyTrigger = event.target.closest("[data-open-site-id]");
+      if (companyTrigger) {
+        openTopology(provinceTopology, companyTrigger);
         return;
       }
 
@@ -3767,22 +3571,8 @@
           window.PlatformContentLayers.close(issueModal);
           issueModal.remove();
         }
-        if (!document.querySelector("[data-topology-detail-view]").hidden) {
-          if (activeSite.id !== issueCard.dataset.issueSiteId) {
-            openDetail(issueCard.dataset.issueSiteId, issueCard.dataset.issueDomain, trigger);
-          } else {
-            updateDomainSelection(issueCard.dataset.issueDomain, false);
-          }
-        } else {
-          openDetail(issueCard.dataset.issueSiteId, issueCard.dataset.issueDomain, trigger);
-        }
+        if (document.querySelector("[data-topology-detail-view]").hidden) openTopology(provinceTopology, trigger);
         focusTopologyIssue(issueCard.dataset.issueId);
-        return;
-      }
-
-      const domainTab = event.target.closest("[data-select-domain]");
-      if (domainTab) {
-        updateDomainSelection(domainTab.dataset.selectDomain, false);
         return;
       }
 
@@ -3792,27 +3582,8 @@
         return;
       }
 
-      const cityCard = event.target.closest(".site-card--city[data-site-id]");
-      if (cityCard) {
-        openDetail(cityCard.dataset.siteId, "operations", cityCard);
-        return;
-      }
-
       if (event.target.closest("[data-back-overview]")) {
         closeDetail();
-        return;
-      }
-
-      if (event.target.closest("[data-architecture-zoom-in]")) {
-        setArchitectureScale(architectureScale + ARCHITECTURE_SCALE_STEP);
-        return;
-      }
-      if (event.target.closest("[data-architecture-zoom-out]")) {
-        setArchitectureScale(architectureScale - ARCHITECTURE_SCALE_STEP);
-        return;
-      }
-      if (event.target.closest("[data-architecture-reset]")) {
-        resetArchitectureView();
         return;
       }
 
@@ -3825,8 +3596,7 @@
 
     document.addEventListener("change", function (event) {
       if (event.target.matches('[data-topology-site-select]')) {
-        if (event.target.value === 'backbone') openBackboneDetail(event.target);
-        else openDetail(event.target.value, 'operations', event.target);
+        openTopology(event.target.value === "backbone" ? backboneTopology : provinceTopology, event.target);
         return;
       }
       if (event.target.matches("[data-space-behavior-category]")) {
@@ -3990,12 +3760,6 @@
 
     const architectureViewport = document.querySelector("[data-architecture-viewport]");
     if (architectureViewport) {
-      architectureViewport.addEventListener("wheel", function (event) {
-        if (!event.ctrlKey) return;
-        event.preventDefault();
-        setArchitectureScale(architectureScale + (event.deltaY < 0 ? ARCHITECTURE_SCALE_STEP : -ARCHITECTURE_SCALE_STEP));
-      }, { passive: false });
-
       let architectureDragging = false;
       let architectureStartX = 0;
       let architectureStartY = 0;
@@ -4044,7 +3808,6 @@
 
     viewport.addEventListener("contextmenu", function (event) {
       if (event.target.closest("[data-network-graph]")) return;
-      if (!["site", "backbone"].includes(activeTopologyMode)) return;
       const assetButton = event.target.closest("[data-device-id]");
       if (assetButton && !assetButton.disabled) {
         openAssetContextMenu(event, assetButton, viewport);
@@ -4102,8 +3865,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     window.addEventListener('platform-alarms-changed', () => {
-      const topology = getActiveTopology();
-      topology.alerts = window.PlatformProvinceAlarms.list({ siteId: topology.id }).filter(alert => isSiteAlertVisible(topology, alert));
+      refreshTopologyAlarms();
       const assetPortrait = document.querySelector("[data-asset-portrait-modal]");
       if (!assetPortrait.hidden && activeAssetPortraitTab === "overview") {
         const device = deviceRegistry.get(assetPortraitDeviceId);
@@ -4114,13 +3876,10 @@
     backboneOperations.configure({
       isBackbone: function () {
         const device = deviceRegistry.get(assetPortraitDeviceId || activeDeviceId);
-        return !document.querySelector("[data-topology-detail-view]").hidden && (activeTopologyMode === "backbone" || device?.domain === "backbone");
+        return !document.querySelector("[data-topology-detail-view]").hidden && (activeTopology === backboneTopology || device?.domain === "backbone");
       },
       getAssets: function () { return getCurrentTopologyAssets().filter(asset => asset.domain === "backbone"); },
-      getLinks: function () {
-        const ids = new Set(getCurrentTopologyAssets().filter(asset => asset.domain === "backbone").map(asset => asset.id));
-        return getTopologyLinks(getActiveTopology()).filter(edge => ids.has(edge.sourceId) || ids.has(edge.targetId));
-      },
+      getLinks: getBackboneLinks,
       getView: function () { return window.NetworkTopology.getView(); },
       setView: function (view) { window.NetworkTopology.setView(view); },
       openPortrait: function (device, tabKey, trigger) {
@@ -4134,14 +3893,14 @@
       },
       rebuild: function () {
         const selectedId = activeDeviceId;
-        renderTopology(getActiveTopology());
+        renderTopology(activeTopology);
         if (deviceRegistry.has(selectedId)) updateSelectedDevice(selectedId);
       },
       refresh: function () {
         const bookmark = backboneOperations.focusBookmark();
         backboneOperations.updateMarkers();
         window.NetworkTopology.confirmations();
-        updateDetailHeader(getActiveTopology());
+        updateDetailHeader(activeTopology);
         const portrait = document.querySelector("[data-asset-portrait-modal]");
         if (!portrait.hidden && assetPortraitDeviceId) renderAssetPortrait(deviceRegistry.get(assetPortraitDeviceId));
         backboneOperations.restoreBookmark(bookmark);
@@ -4157,11 +3916,7 @@
       context: function (id, event, button) { if (button) openAssetContextMenu(event, button, document.querySelector('[data-topology-viewport]')); },
       canvasContext: function (event) { openTopologyContextMenu(event, document.querySelector('[data-topology-viewport]')); },
       dismiss: function () { closeTopologyContextMenu(); closeAssetContextMenu(false); },
-      ready: function () {
-        applyTopologyFilter();
-        window.NetworkTopology.setDomain(activeDomain);
-        if (focusedIssueId) focusTopologyIssue(focusedIssueId);
-      },
+      ready: applyTopologyFilter,
       positions: function (scene) { scene.nodes.forEach(node => { const device = deviceRegistry.get(node.id); if (device) device.rect = node.rect.slice(); }); }
     });
     window.NetworkTopology.bind();

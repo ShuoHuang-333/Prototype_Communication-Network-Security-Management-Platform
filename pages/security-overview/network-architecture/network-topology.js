@@ -6,6 +6,7 @@
   const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v5", names = false, merged = true;
   let graph = null, scene = null, model = null, site = null, ticket = 0, bridge = {}, selected = "", selectedDomain = "", focus = null, dragFrame = 0, draggingId = "", dragRejected = false, lastDrag = 0;
   let positions = {}, storageAvailable = true, hidden = new Set(), highlightManual = false;
+  let assetButtons = new Map(), alarmButtons = new Map(), alarmCounts = new Map();
   try { const value = JSON.parse(localStorage.getItem(storageKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) positions = value; } catch (_) { storageAvailable = false; }
   const $ = selector => document.querySelector(selector);
   const copy = value => JSON.parse(JSON.stringify(value));
@@ -20,7 +21,8 @@
   function nodeView(node, colors) {
     const key = node.symbol.replace("city-icon-", ""), icon = window.SiteTopologyIconGeometry.icons[key];
     const ratio = icon.viewBox[2] / icon.viewBox[3], width = Math.min(62, 34 * ratio), height = width / ratio;
-    const confirmation = scene?.backbone ? assetButton(node.id)?.classList.contains("is-node-confirmed") : null;
+    const confirmation = node.domain === "backbone" && (scene?.backbone || scene?.province)
+      ? !!assetButton(node.id)?.classList.contains("is-node-confirmed") : null;
     const badges = confirmation !== null ? [{ text: confirmation ? "✓" : "待", placement: node.alarmCount ? "top-left" : "top-right", fill: confirmation ? colors.surface : colors.secondary, backgroundFill: confirmation ? colors.primary : colors.subtle }] : [];
     return {
       id: node.id, ...(scene.groups.some(group => group.id === node.group && ["domain", "backbone"].includes(group.kind)) ? { combo: "group-" + node.group } : {}), data: { templateId: node.templateId, name: node.name, group: node.group, missing: node.missing },
@@ -36,14 +38,14 @@
         labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelFontSize: 14, labelLineHeight: 18,
         labelTextAlign: "center", labelTextBaseline: "top", labelWordWrap: false,
         badges,
-        badgeFill: colors.surface, badgeFontSize: 11, badgeBackgroundFill: colors.error,
+        badgeFill: colors.surface, badgeFontSize: scene.province ? 15 : 11, badgeBackgroundFill: colors.error,
         ports: Object.entries(node.ports).map(([key, point]) => ({ key, placement: [(point[0] - node.rect[0]) / node.rect[2], (point[1] - node.rect[1]) / node.rect[3]], r: 0 })),
         cursor: node.missing ? "default" : "grab", zIndex: 3
       }
     };
   }
   function edgeView(edge, colors) {
-    const confirmed = !!scene?.backbone && Array.from(document.querySelectorAll('[data-backbone-link-id]')).some(line => line.dataset.backboneLinkId === edge.id && line.classList.contains('is-link-confirmed'));
+    const confirmed = edge.id.startsWith("backbone-link-") && !!$('[data-backbone-link-id="' + edge.id + '"].is-link-confirmed');
     return { id: edge.id, source: edge.source, target: edge.target, type: "network-orthogonal", data: { originalConnection: true, kind: edge.kind, bus: edge.bus, confirmed }, style: {
       routePoints: edge.points, controlPoints: edge.points.slice(1, -1), sourcePort: edge.sourceSide, targetPort: edge.targetSide,
       stroke: confirmed ? colors.primary : edge.kind === "monitor" ? colors.monitor : merged && edge.bus ? colors.primary : colors.link,
@@ -53,11 +55,15 @@
   }
   function comboView(group, colors) {
     const framed = group.kind === "domain";
+    const siteLabel = group.kind === "site";
+    const bottom = siteLabel && group.direction > 0;
     return { id: "group-" + group.id, type: "network-group", data: { name: group.name, tier: group.tier, groupId: group.id }, style: {
       x: group.rect[0] + group.rect[2] / 2, y: group.rect[1] + group.rect[3] / 2, size: group.rect.slice(2),
       fixedBox: group.rect, fill: framed ? colors.surface : "transparent", stroke: framed ? colors.border : "transparent", lineWidth: framed ? 1 : 0, radius: framed ? 7 : 0,
       labelText: group.name,
-      labelFill: colors.primary, labelFontSize: framed || group.id === "core" ? 16 : 14, labelFontWeight: 600, labelPlacement: "top-left", labelOffsetX: 16, labelOffsetY: 18, labelTextAlign: "left", labelTextBaseline: "top",
+      labelFill: colors.primary, labelFontSize: siteLabel ? 26 : framed || group.id === "core" ? 16 : 14,
+      labelFontWeight: 600, labelPlacement: bottom ? "bottom-left" : "top-left",
+      labelOffsetX: 16, labelOffsetY: bottom ? -30 : 18, labelTextAlign: "left", labelTextBaseline: "top",
       labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelWordWrap: false, zIndex: 0
     } };
   }
@@ -91,7 +97,7 @@
     window.G6.register(window.G6.ExtensionCategory.BEHAVIOR, "network-drag-canvas", ScaledDragCanvas);
     register.done = true;
   }
-  function assetButton(id) { return Array.from(document.querySelectorAll("[data-topology-asset-layer] [data-device-id]")).find(button => button.dataset.deviceId === id); }
+  function assetButton(id) { return assetButtons.get(id); }
   let tooltip, tooltipAsset = "";
   function hideTooltip() {
     if (tooltip) tooltip.hidden = true;
@@ -130,12 +136,13 @@
       button.style.width = 88 * zoom + "px"; button.style.height = 52 * zoom + "px";
       button.classList.add("network-keyboard-node");
       button.removeAttribute("title");
-      const badge = document.querySelector('[data-topology-asset-alarms="' + node.id + '"]');
+      const badge = alarmButtons.get(node.id);
       if (badge) {
         const point = graph.getViewportByCanvas([node.rect[0] + node.rect[2], node.rect[1]]);
+        const badgeScale = scene.province ? Math.max(zoom, Math.min(.92, zoom * 1.7)) : zoom;
         badge.style.left = point[0] + "px";
         badge.style.top = point[1] + "px";
-        badge.style.transform = "translate(-50%, -50%) scale(" + zoom + ")";
+        badge.style.transform = "translate(-50%, -50%) scale(" + badgeScale + ")";
         badge.hidden = hidden.has(node.id);
       }
     });
@@ -146,7 +153,10 @@
   async function refreshStates() {
     if (!graph || !scene || !graph.rendered) return;
     const states = {};
-    scene.nodes.forEach(node => { states[node.id] = node.id === selected ? ["selected"] : focus?.templateId === node.templateId ? ["attention"] : []; });
+    scene.nodes.forEach(node => {
+      const attention = focus?.nodeIds?.includes(node.id) || focus?.templateId === node.templateId;
+      states[node.id] = node.id === selected ? ["selected"] : attention ? ["attention"] : [];
+    });
     scene.groups.filter(group => group.kind === "domain").forEach(group => { states["group-" + group.id] = focus && (focus.domains || []).includes(group.id) ? ["attention"] : selectedDomain === group.id ? ["active"] : []; });
     scene.edges.forEach(edge => { states[edge.id] = selected && (edge.source === selected || edge.target === selected) ? ["selected"] : []; });
     await graph.setElementState(states, false);
@@ -156,6 +166,19 @@
     const current = graph;
     await current.fitView({ when: "always", direction: "both" }, false);
     if (current !== graph || current.destroyed) return;
+    sync();
+  }
+  async function fitIssue() {
+    if (!graph?.rendered || !focus?.nodeIds?.length) return;
+    const nodes = scene.nodes.filter(node => focus.nodeIds.includes(node.id) && !hidden.has(node.id));
+    if (!nodes.length) return;
+    const current = graph, [width, height] = current.getSize();
+    const left = Math.min(...nodes.map(node => node.rect[0])), right = Math.max(...nodes.map(node => node.rect[0] + node.rect[2]));
+    const top = Math.min(...nodes.map(node => node.rect[1])), bottom = Math.max(...nodes.map(node => node.rect[1] + node.rect[3]));
+    await current.zoomTo(Math.min(1.15, (width - 120) / (right - left), (height - 120) / (bottom - top)), false);
+    if (graph !== current || current.destroyed) return;
+    const [x, y] = current.getViewportByCanvas([(left + right) / 2, (top + bottom) / 2]);
+    await current.translateBy([width / 2 - x, height / 2 - y], false);
     sync();
   }
   async function waitForPicking(current, revision) {
@@ -201,6 +224,9 @@
     const revision = ++ticket; site = topology; selected = ""; selectedDomain = ""; focus = null; hidden = new Set(); lastDrag = 0;
     model = engine.makeModel(topology, assets, links); scene = null;
     destroy();
+    assetButtons = new Map(Array.from(document.querySelectorAll("[data-topology-asset-layer] [data-device-id]"), button => [button.dataset.deviceId, button]));
+    alarmCounts = new Map(assets.map(asset => [asset.id, asset.alarmCount]));
+    indexAlarmButtons();
     $("[data-network-graph]").dataset.state = "loading";
     status("正在整理网络拓扑…", "loading"); setBusy(true);
     try {
@@ -208,17 +234,19 @@
       if (!window.G6) throw new Error("拓扑显示暂不可用，请刷新后重试");
       const calculated = await engine.layout(model, positions[topology.id] || {}, merged);
       if (revision !== ticket) return;
-      scene = calculated; const colors = palette(), container = $("[data-network-graph]");
+      scene = calculated;
+      scene.nodes.forEach(node => { node.alarmCount = alarmCounts.get(node.id) || 0; });
+      const colors = palette(), container = $("[data-network-graph]");
       graph = new window.G6.Graph({
         container, width: container.clientWidth, height: container.clientHeight, padding: [28, 40, 38, 40], autoResize: false,
         animation: false, zoomRange: [.2, 3], background: colors.surface,
-        data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: scene.groups.filter(group => ["domain", "backbone"].includes(group.kind)).map(group => comboView(group, colors)) },
+        data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: scene.groups.filter(group => ["domain", "backbone", "site"].includes(group.kind)).map(group => comboView(group, colors)) },
         node: { type: "rect", state: { selected: { stroke: colors.primary, strokeOpacity: 1, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 }, attention: { stroke: colors.error, strokeOpacity: 1, lineWidth: 3 } } },
         combo: { type: "network-group", state: { active: { stroke: colors.primary, lineWidth: 1.8, halo: false }, attention: { stroke: colors.error, lineWidth: 2.5, halo: false } } },
         edge: { type: "network-orthogonal", state: { selected: { stroke: colors.primary, lineWidth: 3, halo: false } } },
         behaviors: ["network-drag-canvas", { type: "zoom-canvas", animation: false, sensitivity: .7 }, {
           type: "network-drag-element", animation: false, dropEffect: "none", enable: event => scene.nodes.some(node => node.id === event.target.id && !node.missing),
-          onFinish: () => { flushDrag(); lastDrag = Date.now(); draggingId = ""; persist(); status(dragRejected ? "该位置不可放置，请避开其他设备并保持在当前分组内" : storageAvailable ? "布局已保存在当前浏览器" : "浏览器存储不可用，布局仅在本页保留"); }
+          onFinish: () => { flushDrag(); lastDrag = Date.now(); draggingId = ""; persist(); status(dragRejected ? "该位置不可放置，请避开其他设备并保持在所属区域内" : storageAvailable ? "布局已保存在当前浏览器" : "浏览器存储不可用，布局仅在本页保留"); }
         }]
       });
       graph.on("node:pointerenter", event => showTooltip(event.target.id));
@@ -234,13 +262,13 @@
       graph.on("canvas:pointerdown", () => bridge.dismiss?.());
       graph.on("combo:pointerdown", () => bridge.dismiss?.());
       graph.on("edge:pointerdown", () => bridge.dismiss?.());
-      container.addEventListener("contextmenu", event => event.preventDefault());
       graph.on("aftertransform", () => { hideTooltip(); sync(); }); graph.on("afterdraw", sync);
       await graph.render();
       if (revision !== ticket) return;
       await fit();
       bridge.ready?.();
       await refreshStates();
+      await fitIssue();
       await waitForPicking(graph, revision);
       if (revision !== ticket) return;
       status("");
@@ -277,10 +305,30 @@
       edges: scene.edges.map(edge => ({ id: edge.id, source: edge.source, target: edge.target, kind: edge.kind, label: edge.label, points: copy(edge.points), bus: edge.bus })) };
   }
   function getView() { return graph?.rendered ? { scale: graph.getZoom(), panX: graph.getPosition()[0], panY: graph.getPosition()[1] } : { scale: 1, panX: 0, panY: 0 }; }
+  function indexAlarmButtons() {
+    alarmButtons = new Map(Array.from(document.querySelectorAll("[data-topology-asset-alarms]"), button => [button.dataset.topologyAssetAlarms, button]));
+  }
+  async function updateAlarms(counts) {
+    alarmCounts = counts;
+    indexAlarmButtons();
+    if (!graph?.rendered || !scene) return;
+    const changes = scene.nodes.filter(node => node.alarmCount !== (counts.get(node.id) || 0));
+    if (!changes.length) return;
+    const current = graph, colors = palette();
+    for (const node of changes) node.alarmCount = counts.get(node.id) || 0;
+    current.updateNodeData(changes.map(node => nodeView(node, colors)));
+    try {
+      await current.draw();
+      if (current === graph) await refreshStates();
+    } catch (error) {
+      if (current === graph) status(error.message, "error");
+    }
+  }
   async function confirmations() {
-    if (!graph?.rendered || !scene?.backbone) return;
-    graph.updateNodeData(scene.nodes.map(node => nodeView(node, palette())));
-    graph.updateEdgeData(scene.edges.map(edge => edgeView(edge, palette())));
+    if (!graph?.rendered || !scene) return;
+    const colors = palette();
+    graph.updateNodeData(scene.nodes.filter(node => node.domain === "backbone").map(node => nodeView(node, colors)));
+    graph.updateEdgeData(scene.edges.filter(edge => edge.id.startsWith("backbone-link-")).map(edge => edgeView(edge, colors)));
     await graph.draw(); await refreshStates();
   }
   async function setView(view) { if (!graph?.rendered) return; await graph.zoomTo(view.scale, false); await graph.translateTo([view.panX, view.panY], false); sync(); }
@@ -294,6 +342,7 @@
     tooltip.innerHTML = '<div class="network-asset-tooltip__name" data-network-tooltip-name></div><div class="network-asset-tooltip__ip"><span>管理 IP</span><strong data-network-tooltip-ip></strong></div>';
     document.body.appendChild(tooltip);
     const container = $("[data-network-graph]");
+    container.addEventListener("contextmenu", event => event.preventDefault());
     container.addEventListener("pointerleave", hideTooltip);
     document.addEventListener("pointerdown", hideTooltip, true);
     document.addEventListener("scroll", hideTooltip, true);
@@ -314,9 +363,13 @@
     new ResizeObserver(() => { if (graph && !graph.destroyed) { const box = $("[data-network-graph]"); if (box.clientWidth && box.clientHeight) { graph.setSize(box.clientWidth, box.clientHeight); if (graph.rendered) fit(); } } }).observe($("[data-network-graph]"));
   }
   window.NetworkTopology = Object.freeze({
-    configure: value => { bridge = value; }, bind, draw, fit, select, filter, getView, setView, exportData, confirmations,
+    configure: value => { bridge = value; }, bind, draw, fit, select, filter, getView, setView, exportData, confirmations, updateAlarms,
     setDomain: value => { selectedDomain = value; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); },
-    focusIssue: value => { focus = value ? { ...value, domains: value.domains || [] } : null; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); },
+    focusIssue: value => {
+      focus = value;
+      const revision = ticket;
+      refreshStates().then(() => revision === ticket && fitIssue()).catch(error => { if (revision === ticket) status(error.message, "error"); });
+    },
     clear: () => { ticket++; destroy(); scene = null; model = null; site = null; },
     getScene: () => scene && copy(scene), getGraph: () => graph
   });

@@ -215,7 +215,9 @@
       const serviceTime = fixedTime(index,7), serviceType = index % 2;
       const service = Object.assign(componentBase(serviceTime,1), { SVID: sm3(gid(asset) + "network|/usr/sbin/network-service"), NAME: "network", UNAME: "operator", STARTCMD: "/usr/sbin/network-service", STAT: serviceType ? 2 : 1 });
       records.push(record(scope,asset,"0x0212",serviceTime,serviceType,index % 4 === 0 ? 1 : 0,process(asset,serviceTime,"systemd",index),service,{}));
-      const sessionTime = fixedTime(index,8), terminal = assets.find(function (candidate) { return /终端/.test(candidate.type || ""); }) || asset;
+      const sessionTime = fixedTime(index,8), terminal = assets.find(function (candidate) {
+        return candidate.siteId === asset.siteId && /终端/.test(candidate.type || "");
+      }) || asset;
       const operation = record(scope,asset,"0x021c",sessionTime,0,index % 6 === 0 ? 2 : 0,session(terminal,asset,sessionTime,index),null,{ OPPATH: index % 2 ? "/etc" : "/var/log", OPCMD: index % 2 ? "ip addr show" : "systemctl status network", OPTTY: "pts/" + index % 4, OPUSER: "operator" });
       operation.subjectAssetId = assetKey(terminal); operation.subjectName = assetName(terminal);
       // 会话操作没有客体；SUB.SGID/DGID保留参与资产，画像按明确关联筛选。

@@ -163,44 +163,6 @@
   font-weight: 600;
 }
 
-.page-network-architecture .architecture-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.page-network-architecture .architecture-tools button {
-  min-width: 30px;
-  height: 30px;
-  padding: 0 8px;
-  cursor: pointer;
-  color: var(--color-primary);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 15px;
-  line-height: 28px;
-}
-
-.page-network-architecture .architecture-tools button[data-architecture-reset] {
-  min-width: 44px;
-  font-size: 11px;
-}
-
-.page-network-architecture .architecture-tools button:hover {
-  background: #edf7f5;
-  border-color: var(--color-primary);
-}
-
-.page-network-architecture .architecture-tools strong {
-  min-width: 42px;
-  color: var(--color-primary);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 30px;
-  text-align: right;
-}
-
 .page-network-architecture .architecture-viewport {
   position: relative;
   min-width: 0;
@@ -320,8 +282,9 @@
   border-radius: inherit;
 }
 
-.page-network-architecture .site-card__open-overlay:hover {
-  background: color-mix(in srgb, var(--color-primary) 3%, transparent);
+.page-network-architecture .site-card:has(.site-card__open-overlay:hover, .site-card__open-overlay:focus-visible) {
+  background: color-mix(in srgb, var(--color-primary) 13%, var(--color-surface));
+  border-color: var(--color-primary);
 }
 
 .page-network-architecture .site-card__open-overlay:focus-visible {
@@ -365,7 +328,7 @@
 
 .page-network-architecture .site-card--control .site-card__domains { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
-.page-network-architecture .site-domain-button {
+.page-network-architecture .site-domain-summary {
   position: relative;
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
@@ -373,16 +336,14 @@
   gap: 8px;
   min-width: 0;
   padding: 6px 8px;
-  cursor: pointer;
   color: var(--color-text);
   text-align: left;
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
-  pointer-events: auto;
 }
 
-.page-network-architecture .site-domain-button + .site-domain-button::before {
+.page-network-architecture .site-domain-summary + .site-domain-summary::before {
   position: absolute;
   top: 20%;
   bottom: 20%;
@@ -392,8 +353,6 @@
   background: var(--color-divider);
 }
 
-.page-network-architecture .site-domain-button:hover { background: var(--overview-tint); }
-.page-network-architecture .site-domain-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .page-network-architecture .site-domain-button__icon { display: grid; width: 42px; height: 48px; place-items: center; }
 .page-network-architecture .site-domain-button__icon svg { display: block; width: 46px; height: 42px; overflow: visible; }
 .page-network-architecture .site-domain-button__copy { display: grid; align-content: center; min-width: 0; gap: 2px; }
@@ -1209,7 +1168,7 @@
 
 .page-network-architecture .actual-topology-card__footer {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   min-width: 0;
   border-top: 1px solid var(--color-divider);
@@ -4246,7 +4205,7 @@
 .page-network-architecture .asset-portrait-defense__steps {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
 
@@ -4922,7 +4881,7 @@
 
 .page-network-architecture .space-portrait-kpis {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--color-divider);
@@ -5360,7 +5319,7 @@
 .page-network-architecture .site-status { position: relative; z-index: 2; flex: 0 0 auto; margin-left: auto; padding: 2px 0; background: transparent; border: 0; pointer-events: auto; font-size: 12px; line-height: 20px; }
 .page-network-architecture .site-status:not(:disabled) { cursor: pointer; }
 .page-network-architecture .site-status:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
-.page-network-architecture .site-status:disabled { opacity: 1; cursor: default; }
+.page-network-architecture .site-status:disabled { opacity: 1; pointer-events: none; }
 .page-network-architecture .site-status:focus-visible { outline: 2px solid var(--color-info); outline-offset: 3px; }
 .page-network-architecture .site-issue-details { display: grid; gap: 16px; }
 .page-network-architecture .site-issue-details article { padding: 20px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-error); border-radius: var(--radius-md); }
