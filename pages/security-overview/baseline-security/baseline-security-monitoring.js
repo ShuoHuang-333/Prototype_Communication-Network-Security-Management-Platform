@@ -7,25 +7,38 @@
     window.history.replaceState(window.history.state, "", pageUrl.href);
   }
   const demo = window.SecurityMonitoringDemo;
-  const { inventory, escapeHtml, familyFor } = demo;
+  const { inventory, escapeHtml } = demo;
   const layers = window.PlatformContentLayers;
   const core = window.PlatformBaselineChecks;
-  const { checkAsset, scanAsset, sortRecords, resultLabels, getVulnerabilityCatalog } = core;
+  const { checkAsset, scanAsset, sortRecords, resultLabels } = core;
   const governanceStore = window.PlatformBaselineGovernance;
   const scanTasks = window.SecurityScanTasks;
-  let governance = governanceStore.read();
+  // Local fixtures for the results view. They do not create scan tasks.
+  const initialVulnerabilityBatch = {
+    fuzhou: ["ai-server", "server-01", "tms-server", "terminal-01"],
+    ningde: ["server-02", "database-audit-server", "terminal-02"],
+    sanming: ["terminal-01", "terminal-02", "terminal-03"]
+  };
+  const isHostAsset = asset => core.supportFor(asset).category === "host";
+  const supportsConfigurationCheck = asset => {
+    const { category, supported } = core.supportFor(asset);
+    return supported && (category === "host" || category === "switch");
+  };
+  const assets = inventory.sites.flatMap(site => inventory.getSiteAssets(site));
+  const taskUI = window.PlatformBaselineTaskUI;
+  const scheduleTypes = ["baseline", "vulnerability"];
+  const dayMs = 24 * 60 * 60 * 1000;
+  let scheduleTimer;
+  let resultTimer;
+  let pendingSchedule = null;
   let records = [];
   let active = null;
   let vulnerabilityRecords = [];
-  let currentView = "baseline";
-  let rulePage = 1;
-  let rulePageSize = 20;
-  let ruleTotalPages = 1;
   let baselinePage = 1;
   let baselinePageSize = 20;
   let baselineTotalPages = 1;
   let baselineReturnFocus = null;
-  let baselineTaskReturn = null;
+  let baselineTaskFlow = null;
   let assetHistory = [];
   const baselineFilters = { site: [], type: [], state: [], search: "" };
   let baselineSort = "failed-desc";
@@ -37,86 +50,70 @@
   const executionLabels = { success: "核查成功", failed: "核查失败", running: "核查中" };
   const historyColumns = window.TableColumnControls.create([
     { label: "序号", controls: false },
-    { label: "任务名称／编号", value: row => (row.task.name || "基线核查") + " " + row.task.id, filterKind: "text" },
+    { label: "任务编号", value: row => row.task.id, filterKind: "text" },
     { label: "下发时间", value: row => formatCheckTime(row.task.dispatchedAt), filterKind: "date", sortable: true },
     { label: "执行状态", value: row => executionLabels[row.device.status], filterKind: "enum" },
     { label: "核查项数", value: row => row.record.taskResultEmpty ? null : row.record.items.length, kind: "number", filterKind: false, sortable: true },
     { label: "合格项数", value: row => row.record.taskResultEmpty ? null : row.record.passed, kind: "number", filterKind: false, sortable: true },
     { label: "不合格项数", value: row => row.record.taskResultEmpty ? null : row.record.failed, kind: "number", filterKind: false, sortable: true },
-    { label: "合规率", value: row => percent(row.record.passed, row.record.passed + row.record.failed), kind: "number", filterKind: false, sortable: true },
-    { label: "操作", controls: false }
+    { label: "合规率", value: row => row.record.rate, kind: "number", filterKind: false, sortable: true }
   ], { defaultSort: { index: 2, direction: "desc" } });
-  const vulnerabilityCve = item => item.cve || (/^CVE-\d{4}-\d+$/i.test(item.id || "") ? item.id : "");
-  const vulnerabilityLevel = item => item.level || item.severity || "--";
-  // Front-end catalog records, independently constructed for this interface.
-  const vulnerabilityCatalogDetails = {
-    "VUL-HOST-1": { cve: "CVE-2025-900001", level: "高危", cvss: 8.1, software: "服务器操作系统", description: "系统组件存在安全更新缺失，可能使设备暴露于已知攻击风险。", publishedAt: "2025-03-12 09:00:00", updatedAt: "2025-04-02 10:30:00" },
-    "VUL-HOST-2": { cve: "CVE-2025-900002", level: "中危", cvss: 6.5, software: "远程管理组件", description: "远程管理组件版本存在安全风险，可能影响管理接口的访问控制。", publishedAt: "2025-04-18 10:00:00", updatedAt: "2025-05-06 14:20:00" },
-    "VUL-NET-1": { cve: "CVE-2025-900003", level: "中危", cvss: 5.8, software: "设备管理服务", description: "设备管理服务组件存在版本风险，可能影响管理面的安全性。", publishedAt: "2025-05-10 08:30:00", updatedAt: "2025-06-02 11:00:00" },
-    "VUL-NET-2": { cve: "CVE-2025-900004", level: "高危", cvss: 7.5, software: "网络设备固件", description: "设备固件缺少安全更新，可能受到针对管理服务的攻击。", publishedAt: "2025-06-15 09:20:00", updatedAt: "2025-07-01 16:10:00" },
-    "VUL-SEC-1": { cve: "CVE-2025-900005", level: "中危", cvss: 6.2, software: "安全设备管理组件", description: "安全设备管理组件存在版本风险，可能影响管理接口的安全性。", publishedAt: "2025-07-08 13:00:00", updatedAt: "2025-07-23 09:40:00" },
-    "VUL-SEC-2": { cve: "CVE-2025-900006", level: "低危", cvss: 3.7, software: "安全检测组件", description: "检测组件存在安全更新缺失，可能影响组件的稳定运行。", publishedAt: "2025-08-11 15:30:00", updatedAt: "2025-08-26 10:15:00" }
-  };
-  const vulnerabilityColumns = window.TableColumnControls.create([
-    { label: "CVE编号", value: item => vulnerabilityCve(item) || "--", filterKind: "text" },
-    { label: "漏洞名称", value: item => item.title || "--", filterKind: "text" },
-    { label: "级别", value: vulnerabilityLevel, filterKind: "enum" },
-    { label: "CVSS得分", key: "cvss", kind: "number", filterKind: false, sortable: true },
-    { label: "软件名称", value: item => item.software || "--", filterKind: "text" },
-    { label: "漏洞描述", value: item => item.description || "--", filterKind: "text" },
-    { label: "解决办法", value: item => item.suggestion || "--", filterKind: "text" },
-    { label: "漏洞公开时间", key: "publishedAt", filterKind: "date", sortable: true },
-    { label: "漏洞更新时间", key: "updatedAt", filterKind: "date", sortable: true }
-  ]);
-
-  const familyLabels = {
-    server: "网管服务器", terminal: "网管终端", firewall: "防火墙", encryption: "纵向加密装置",
-    security: "安全防护 / 检测 / 审计设备", device: "其他设备", router: "路由器", switch: "交换机", gateway: "网关网元"
-  };
-
-  function allAssets() {
-    return inventory.sites.flatMap(function (site) { return inventory.getSiteAssets(site); });
-  }
-
   function completedSiteTask(type, siteId) {
     return scanTasks.latest({ type: type, scope: "site", siteId: siteId }, true);
   }
 
   function rebuildBaselineRecords() {
+    const latestByAsset = new Map();
+    taskUI.readTasks().forEach(task => {
+      task.deviceResults.forEach(device => {
+        if (device.status !== "running" && !latestByAsset.has(device.assetId)) latestByAsset.set(device.assetId, device);
+      });
+    });
     records = inventory.sites.flatMap(function (site) {
       const task = completedSiteTask("baseline", site.id);
-      return inventory.getSiteAssets(site).filter(asset => core.supportFor(asset).supported).map(function (asset) {
-        return Object.assign(checkAsset(asset, task ? task.id : 0), { checkTask: task });
+      return inventory.getSiteAssets(site).filter(supportsConfigurationCheck).map(asset => {
+        const device = latestByAsset.get(asset.id);
+        return device ? resultForDevice({ ...device, asset }) : checkAsset(asset, task ? task.id : 0);
       });
     });
     renderOverview();
-    resetBaselinePage();
+    renderRows();
   }
 
   function rebuildVulnerabilityRecords() {
+    const provinceTask = scanTasks.latest({ type: "vulnerability", scope: "province" }, true);
+    const provinceTargets = new Set(provinceTask?.targetAssetIds);
     vulnerabilityRecords = inventory.sites.flatMap(function (site) {
-      const task = completedSiteTask("vulnerability", site.id);
-      return task ? inventory.getSiteAssets(site).map(function (asset) { return scanAsset(asset, task.id); }) : [];
+      const siteTask = completedSiteTask("vulnerability", site.id);
+      const templates = initialVulnerabilityBatch[site.id] || [];
+      return inventory.getSiteAssets(site).filter(isHostAsset).flatMap(asset => {
+        const applicableSiteTask = !siteTask?.targetAssetIds || siteTask.targetAssetIds.includes(asset.id) ? siteTask : null;
+        const task = provinceTargets.has(asset.id) && (!applicableSiteTask || provinceTask.startedAt >= applicableSiteTask.startedAt) ? provinceTask : applicableSiteTask;
+        if (task) return [scanAsset(asset, task.id)];
+        return templates.includes(asset.templateId) ? [{ ...scanAsset(asset, "initial-vulnerability-batch"), testBatch: true }] : [];
+      });
     });
-    renderVulnerabilityRows();
+    renderVulnerabilityRows(false);
   }
 
   function rateMarkup(record) {
-    if (record.rate === null) return '<span class="baseline-no-result">无适用项</span>';
+    if (record.rate === null) return '<span class="baseline-no-result">—</span>';
     const color = record.rate < 70 ? "is-error" : (record.rate < 90 ? "is-warning" : "");
     return '<span class="monitor-progress"><span class="monitor-progress__track"><span class="monitor-progress__fill ' + color + '" style="width:' + record.rate + '%"></span></span><strong>' + record.rate.toFixed(1) + '%</strong></span>';
   }
 
   function aggregate(input) {
     return input.reduce(function (total, record) {
-      total.passed += record.passed;
-      total.failed += record.failed;
+      total.passed += record.passed ?? 0;
+      total.failed += record.failed ?? 0;
       total.items += record.items.length;
       if (record.state === "pass") total.passAssets += 1;
       else if (record.state === "fail") total.failAssets += 1;
+      else if (record.state === "failed") total.failureAssets += 1;
+      else if (record.failed === null || record.items.length) total.unknownAssets += 1;
       else total.notApplicableAssets += 1;
       return total;
-    }, { passed: 0, failed: 0, items: 0, passAssets: 0, failAssets: 0, notApplicableAssets: 0 });
+    }, { passed: 0, failed: 0, items: 0, passAssets: 0, failAssets: 0, failureAssets: 0, unknownAssets: 0, notApplicableAssets: 0 });
   }
 
   function percent(part, whole) {
@@ -138,7 +135,7 @@
 
     const assetCount = records.length;
     const distribution = [
-      ["is-pass", "合规", total.passAssets], ["is-fail", "不合规", total.failAssets]
+      ["is-pass", "合规", total.passAssets], ["is-fail", "不合规", total.failAssets], ["is-failed", "核查失败", total.failureAssets]
     ];
     document.querySelector("[data-asset-stacked]").innerHTML = distribution.map(function (item) {
       const width = assetCount ? item[2] / assetCount * 100 : 0;
@@ -150,8 +147,11 @@
     document.querySelector("[data-asset-percentages]").innerHTML = distribution.map(function (item) { const share = percent(item[2], assetCount); return '<span>' + item[1] + ' ' + (share === null ? '—' : share.toFixed(1) + '%') + '</span>'; }).join("");
     document.querySelector("[data-asset-stacked]").setAttribute("aria-label", distribution.map(item => item[1] + " " + item[2] + " 台").join("，"));
     const notApplicable = document.querySelector("[data-asset-not-applicable]");
-    notApplicable.hidden = total.notApplicableAssets === 0;
-    notApplicable.textContent = "另有 " + total.notApplicableAssets + " 台资产无适用基线项";
+    const notes = [];
+    if (total.notApplicableAssets) notes.push(total.notApplicableAssets + " 台无适用基线项");
+    if (total.unknownAssets) notes.push(total.unknownAssets + " 台未取得核查结果");
+    notApplicable.hidden = !notes.length;
+    notApplicable.textContent = notes.join(" · ");
 
     const bySite = inventory.sites.map(function (site) {
       const summary = aggregate(records.filter(record => record.asset.siteId === site.id));
@@ -184,9 +184,14 @@
       firewall: '<path d="M2 3h12v6H2zM2 15h6v6H2zm0-6h6v6H2zm6 0h7m-7 6h5M8 3v6m10-1 5 2v5c0 3-3 5-5 6-2-1-5-3-5-6v-5l5-2Z"/><path d="m16 14 2 2 3-4"/>'
     };
     host.innerHTML = '<span class="baseline-object-counts__label">核查对象</span>' + Object.entries(labels).map(([category,label]) => {
-      const count = records.filter(record => core.supportFor(record.asset).category === category).length;
+      const count = assets.filter(asset => {
+        const support = core.supportFor(asset);
+        return support.supported && support.category === category;
+      }).length;
       const title = label + '，共 ' + count + ' 台';
-      return '<button type="button" class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[category] + '</svg><span>' + label + '</span><strong>' + count + '</strong><span>台</span></button>';
+      const content = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icons[category] + '</svg><span>' + label + '</span><strong>' + count + '</strong><span>台</span>';
+      const attrs = ' class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"';
+      return category === "firewall" ? '<span' + attrs + '>' + content + '</span>' : '<button type="button"' + attrs + '>' + content + '</button>';
     }).join('') + '<span class="baseline-object-count__note">数据库服务器、路由器不支持核查</span>';
   }
 
@@ -211,7 +216,7 @@
 
   function baselineOptions(field) {
     if (field === "site") return inventory.sites.map(site => ({ value: site.id, label: inventory.getSiteLabel(site) }));
-    if (field === "state") return ["pass", "fail", "na"].filter(value => records.some(record => record.state === value)).map(value => ({ value: value, label: resultLabels[value] }));
+    if (field === "state") return ["fail", "pass", "failed"].map(value => ({ value, label: resultLabels[value] }));
     return Array.from(new Set(records.map(record => record.asset.type))).sort((left, right) => left.localeCompare(right, "zh-CN")).map(value => ({ value: value, label: value }));
   }
 
@@ -316,7 +321,8 @@
     const pageRecords = visible.slice(offset, offset + baselinePageSize);
     document.querySelector("[data-baseline-count]").textContent = "显示 " + visible.length + " / " + records.length + " 台";
     document.querySelector("[data-baseline-rows]").innerHTML = pageRecords.length ? pageRecords.map(function (record, index) {
-      return '<tr data-baseline-asset-id="' + escapeHtml(record.asset.id) + '" data-baseline-result="' + record.state + '"><td>' + (offset + index + 1) + '</td><td>' + escapeHtml(record.asset.site) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + resultTag(record.state, resultLabels[record.state]) + '</td><td>' + record.failed + '</td><td>' + rateMarkup(record) + '</td><td><button class="monitor-link" type="button" data-baseline-open="' + escapeHtml(record.asset.id) + '">查看详情</button></td></tr>';
+      const result = record.state === "na" ? "—" : resultTag(record.state, resultLabels[record.state]);
+      return '<tr data-baseline-asset-id="' + escapeHtml(record.asset.id) + '" data-baseline-result="' + record.state + '"><td>' + (offset + index + 1) + '</td><td>' + escapeHtml(record.asset.site) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + result + '</td><td>' + (record.failed ?? "—") + '</td><td>' + rateMarkup(record) + '</td><td><button class="monitor-link" type="button" data-baseline-open="' + escapeHtml(record.asset.id) + '">查看详情</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="8">当前筛选条件下没有资产。</td></tr>';
     document.querySelector("[data-baseline-total]").textContent = "总共 " + visible.length + " 条数据";
     document.querySelector("[data-baseline-page]").textContent = baselinePage;
@@ -340,7 +346,6 @@
   }
 
   function showView(view) {
-    currentView = view;
     closeBaselineFilter(false);
     closeBaselineDetail();
     document.querySelectorAll("[data-baseline-panel]").forEach(function (panel) { panel.hidden = panel.dataset.baselinePanel !== view; });
@@ -351,150 +356,188 @@
     });
   }
 
-  function renderVulnerabilityRows() {
+  function renderVulnerabilityRows(reset = true) {
     const search = document.querySelector("[data-vulnerability-search]").value.trim().toLowerCase();
     const state = document.querySelector("[data-vulnerability-state]").value;
     const siteId = document.querySelector("[data-vulnerability-site]").value;
     const visible = vulnerabilityRecords.filter(function (record) {
       return (!search || record.asset.name.toLowerCase().includes(search)) && (!siteId || record.asset.siteId === siteId) && (!state || record.state === state);
     });
-    document.querySelector("[data-vulnerability-count]").textContent = "已完成扫描 " + visible.length + " / " + allAssets().length + " 台";
+    document.querySelector("[data-vulnerability-count]").textContent = "显示 " + visible.length + " / " + vulnerabilityRecords.length + " 台";
     document.querySelector("[data-vulnerability-rows]").innerHTML = visible.length ? visible.map(function (record, index) {
       return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(record.asset.site) + '</td><td>' + escapeHtml(record.asset.type) + '</td><td class="monitor-asset-name">' + escapeHtml(record.asset.name) + '</td><td>' + record.findings.length + ' 项</td><td>' + (record.findings.length ? '<span class="status-tag status-tag--warning">发现问题</span>' : '<span class="status-tag status-tag--success">未发现问题</span>') + '</td><td><button class="monitor-link" type="button" data-vulnerability-open="' + escapeHtml(record.asset.id) + '">查看结果</button></td></tr>';
     }).join("") : '<tr><td class="monitor-empty" colspan="7">' + (vulnerabilityRecords.length ? "当前筛选条件下没有资产。" : "暂无已完成的漏洞扫描结果。") + '</td></tr>';
-    layers.paginate(document.querySelector('.vulnerability-table'), { label: "漏洞扫描结果分页" }).update(true);
-  }
-
-  function familyAssetTypes(family) {
-    return Array.from(new Set(allAssets().filter(asset => familyFor(asset) === family).map(asset => asset.type)));
-  }
-
-  function familyDisplay(family) {
-    return familyAssetTypes(family).join(" / ") || familyLabels[family] || family;
-  }
-
-  function applicableTypes(rule, baselineOnly) {
-    const assets = baselineOnly ? allAssets().filter(asset => core.supportFor(asset).supported) : allAssets();
-    return Array.from(new Set(assets.filter(asset => (rule.applicableFamilies || []).includes(familyFor(asset))).map(asset => asset.type))).join("、") || "未设置";
-  }
-
-  function allFamilies() {
-    return Array.from(new Set(allAssets().map(familyFor)));
+    layers.paginate(document.querySelector('.vulnerability-table'), { label: "漏洞扫描结果分页" }).update(reset !== false);
   }
 
   function syncScheduleControl(kind) {
     const select = document.querySelector('[data-schedule-select="' + kind + '"]');
-    const input = document.querySelector('[data-schedule-custom="' + kind + '"]');
     const unit = document.querySelector('[data-schedule-custom-unit="' + kind + '"]');
-    const custom = select.value === "custom";
-    input.hidden = !custom;
-    unit.hidden = !custom;
-    const config = governance.schedules[kind] || { customDays: 7 };
-    if (custom && !input.value) input.value = config.customDays || 7;
+    unit.hidden = select.value !== "custom";
   }
 
-  function loadScheduleForm() {
-    ["baseline", "vulnerability"].forEach(function (kind) {
-      const config = governance.schedules[kind] || { frequency: "7", customDays: 7 };
-      const select = document.querySelector('[data-schedule-select="' + kind + '"]');
-      select.value = ["3", "7", "15", "30", "custom"].includes(String(config.frequency)) ? String(config.frequency) : "7";
-      document.querySelector('[data-schedule-custom="' + kind + '"]').value = config.customDays || 7;
-      syncScheduleControl(kind);
+  function clearScheduleError() {
+    document.querySelector("[data-schedule-form-error]").textContent = "";
+    document.querySelectorAll("[data-schedule-custom]").forEach(input => input.removeAttribute("aria-invalid"));
+  }
+
+  function openScheduleEditor(restoreDraft = false) {
+    const editor = document.querySelector("[data-schedule-editor]");
+    if (!restoreDraft) {
+      const { schedules } = governanceStore.read();
+      scheduleTypes.forEach(kind => {
+        const config = schedules[kind] || { frequency: "7", customDays: 7 };
+        const select = editor.querySelector('[data-schedule-select="' + kind + '"]');
+        select.value = ["3", "7", "15", "30", "custom"].includes(String(config.frequency)) ? String(config.frequency) : "7";
+        editor.querySelector('[data-schedule-custom="' + kind + '"]').value = config.customDays || 7;
+        syncScheduleControl(kind);
+      });
+      clearScheduleError();
+      document.querySelector("[data-schedule-status]").textContent = "";
+    }
+    layers.open(editor, {
+      trigger: document.querySelector("[data-schedule-open]"),
+      focus: editor.querySelector(restoreDraft ? 'button[type="submit"]' : 'select'),
+      onClose: closeScheduleEditor
     });
   }
 
-  let pendingSchedule = null;
+  function closeScheduleEditor() {
+    pendingSchedule = null;
+    layers.close(document.querySelector("[data-schedule-editor]"));
+  }
 
-  function saveSchedule(event) {
+  function reviewSchedule(event) {
     event.preventDefault();
-    const status = document.querySelector("[data-schedule-status]");
-    status.classList.remove("is-error");
+    clearScheduleError();
     const next = {};
-    for (const kind of ["baseline", "vulnerability"]) {
-      const frequency = document.querySelector('[data-schedule-select="' + kind + '"]').value;
-      const customDays = Number(document.querySelector('[data-schedule-custom="' + kind + '"]').value);
-      if (frequency === "custom" && (!Number.isInteger(customDays) || customDays < 1 || customDays > 365)) {
-        status.textContent = "自定义周期需填写 1 至 365 天。";
-        status.classList.add("is-error");
-        document.querySelector('[data-schedule-custom="' + kind + '"]').focus();
+    for (const kind of scheduleTypes) {
+      const select = document.querySelector('[data-schedule-select="' + kind + '"]');
+      const input = document.querySelector('[data-schedule-custom="' + kind + '"]');
+      const frequency = select.value;
+      const days = Number(frequency === "custom" ? input.value : frequency);
+      if (!Number.isInteger(days) || days < 1 || days > 365) {
+        document.querySelector("[data-schedule-form-error]").textContent = select.labels[0].textContent + "需填写 1 至 365 天的整数。";
+        input.setAttribute("aria-invalid", "true");
+        input.focus({ preventScroll: true });
         return;
       }
-      next[kind] = { frequency: frequency, customDays: frequency === "custom" ? customDays : Number(frequency) };
+      next[kind] = { frequency, customDays: days };
     }
-    status.textContent = "";
     pendingSchedule = next;
     document.querySelector("[data-schedule-confirm-baseline]").textContent = "基线核查：每 " + next.baseline.customDays + " 天";
     document.querySelector("[data-schedule-confirm-vulnerability]").textContent = "漏洞扫描：每 " + next.vulnerability.customDays + " 天";
+    document.querySelector("[data-schedule-confirm-error]").textContent = "";
+    layers.close(document.querySelector("[data-schedule-editor]"), false);
     const dialog = document.querySelector("[data-schedule-confirm]");
-    layers.open(dialog, { trigger: document.querySelector('[data-schedule-form] button[type="submit"]'), focus: dialog.querySelector('[data-schedule-confirm-save]'), onClose: closeScheduleConfirmation });
+    layers.open(dialog, { trigger: document.querySelector("[data-schedule-open]"), focus: dialog.querySelector("[data-schedule-confirm-save]"), onClose: returnToScheduleEditor });
   }
 
-  function closeScheduleConfirmation() {
+  function returnToScheduleEditor() {
+    pendingSchedule = null;
+    layers.close(document.querySelector("[data-schedule-confirm]"), false);
+    openScheduleEditor(true);
+  }
+
+  async function confirmSchedule(event) {
+    const draft = pendingSchedule;
+    if (!draft) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    let saved = false;
+    try {
+      saved = await scanTasks.withLock(() => {
+        if (pendingSchedule !== draft) return false;
+        const state = governanceStore.read();
+        const now = Date.now();
+        for (const kind of scheduleTypes) {
+          const previous = state.schedules[kind];
+          const plan = draft[kind];
+          const retainDate = previous?.customDays === plan.customDays && Number.isFinite(previous.nextRunAt);
+          state.schedules[kind] = { ...plan, nextRunAt: retainDate ? previous.nextRunAt : now + plan.customDays * dayMs };
+        }
+        return governanceStore.write(state, { requireStorage: true });
+      });
+    } catch (error) {
+      console.error("自动核查计划保存失败", error);
+    } finally {
+      button.disabled = false;
+    }
+    if (pendingSchedule !== draft) return;
+    if (!saved) {
+      document.querySelector("[data-schedule-confirm-error]").textContent = "周期设置保存失败，请重试。";
+      button.focus({ preventScroll: true });
+      return;
+    }
     pendingSchedule = null;
     layers.close(document.querySelector("[data-schedule-confirm]"));
+    document.querySelector("[data-schedule-status]").textContent = "自动核查计划已保存";
+    checkScheduledPlans();
   }
 
-  function confirmSchedule() {
-    if (!pendingSchedule) return;
-    const updated = Object.assign({}, governance, { schedules: pendingSchedule });
-    const saved = governanceStore.write(updated);
-    if (saved) governance = updated;
-    closeScheduleConfirmation();
-    const status = document.querySelector("[data-schedule-status]");
-    status.textContent = saved ? "周期设置已保存" : "周期设置保存失败，请重试";
-    status.classList.toggle("is-error", !saved);
-  }
-
-  function renderVulnerabilityLibrary() {
-    const items = governance.vulnerability.items.map(item => Object.assign({}, vulnerabilityCatalogDetails[item.id] || {}, item));
-    const rows = vulnerabilityColumns.apply(items);
-    const table = document.querySelector("[data-vuln-library-table]");
-    table.querySelector("thead").outerHTML = vulnerabilityColumns.header();
-    vulnerabilityColumns.bind(table, renderVulnerabilityLibrary);
-    const display = value => escapeHtml(value == null || value === "" ? "--" : String(value));
-    document.querySelector("[data-vuln-library-rows]").innerHTML = rows.length ? rows.map(function (item) {
-      return '<tr><td>' + display(vulnerabilityCve(item)) + '</td><td class="monitor-asset-name">' + display(item.title) + '</td><td>' + display(vulnerabilityLevel(item)) + '</td><td>' + display(item.cvss) + '</td><td>' + display(item.software) + '</td><td>' + display(item.description) + '</td><td>' + display(item.suggestion) + '</td><td>' + display(item.publishedAt) + '</td><td>' + display(item.updatedAt) + '</td></tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="9">当前筛选条件下没有漏洞记录。</td></tr>';
-    layers.paginate(table, { label: "漏洞库分页" }).update(true);
-  }
-
-  function ruleRows() {
-    const query = document.querySelector("[data-rule-search]").value.trim().toLowerCase();
-    const family = document.querySelector("[data-rule-family]").value;
-    const state = document.querySelector("[data-rule-state]").value;
-    return governance.rules.filter(function (rule) {
-      if (!allAssets().some(asset => core.supportFor(asset).supported && (rule.applicableFamilies || []).includes(familyFor(asset)))) return false;
-      return (!query || (rule.id + " " + rule.name).toLowerCase().includes(query)) && (!family || (rule.applicableFamilies || []).includes(family)) && (!state || (state === "enabled" ? rule.enabled !== false : rule.enabled === false));
-    }).sort(function (left, right) { return left.id.localeCompare(right.id, "zh-CN", { numeric: true }); });
-  }
-
-  function renderRuleLibrary() {
-    const familySelect = document.querySelector("[data-rule-family]");
-    if (familySelect.options.length <= 1) {
-      familySelect.innerHTML += allFamilies().filter(family => allAssets().some(asset => familyFor(asset) === family && core.supportFor(asset).supported)).map(function (family) { return '<option value="' + escapeHtml(family) + '">' + escapeHtml(familyDisplay(family)) + '</option>'; }).join("");
+  function runDueSchedules() {
+    const state = governanceStore.read();
+    const now = Date.now();
+    let started = false;
+    let wakeAt = Infinity;
+    for (const kind of scheduleTypes) {
+      const plan = state.schedules[kind];
+      if (!Number.isFinite(plan?.nextRunAt) || !Number.isInteger(plan.customDays) || plan.customDays < 1 || plan.customDays > 365) continue;
+      if (plan.nextRunAt <= now) {
+        const targets = assets.filter(kind === "baseline" ? supportsConfigurationCheck : isHostAsset);
+        const id = (kind === "baseline" ? "BL" : "VS") + "-AUTO-" + plan.nextRunAt;
+        const task = scanTasks.start({
+          id, type: kind, scope: "province", siteLabel: "全省资产", requireStorage: true,
+          targetAssetIds: targets.map(asset => asset.id), totalUnits: targets.length, unitLabel: "台",
+          createDeviceResults: kind === "baseline" ? round => targets.map(asset => core.taskDeviceResult(asset, round, state.rules)) : undefined
+        });
+        if (task?.id !== id) {
+          wakeAt = Math.min(wakeAt, now + 60_000);
+          continue;
+        }
+        started = true;
+        const interval = plan.customDays * dayMs;
+        plan.nextRunAt += (Math.floor((now - plan.nextRunAt) / interval) + 1) * interval;
+      }
+      wakeAt = Math.min(wakeAt, plan.nextRunAt);
     }
-    const visible = ruleRows();
-    ruleTotalPages = Math.max(1, Math.ceil(visible.length / rulePageSize));
-    rulePage = Math.min(rulePage, ruleTotalPages);
-    const offset = (rulePage - 1) * rulePageSize;
-    const page = visible.slice(offset, offset + rulePageSize);
-    document.querySelector("[data-rule-total]").textContent = "总共 " + visible.length + " 条数据";
-    document.querySelector("[data-rule-page]").textContent = rulePage;
-    document.querySelector("[data-rule-prev]").disabled = rulePage === 1;
-    document.querySelector("[data-rule-next]").disabled = rulePage === ruleTotalPages;
-    const jump = document.querySelector("[data-rule-jump]");
-    jump.value = rulePage;
-    jump.max = ruleTotalPages;
-    jump.disabled = visible.length === 0;
-    document.querySelector("[data-rule-rows]").innerHTML = page.length ? page.map(function (rule) {
-      return '<tr data-rule-row="' + escapeHtml(rule.id) + '"><td>' + escapeHtml(rule.id) + '</td><td>' + escapeHtml(rule.group) + '</td><td class="monitor-asset-name">' + escapeHtml(rule.name) + '</td><td>' + escapeHtml(applicableTypes(rule, true)) + '</td><td>' + escapeHtml(rule.version || "1.0.0") + '</td><td>' + (rule.enabled === false ? '<span class="status-tag status-tag--warning">已停用</span>' : '<span class="status-tag status-tag--success">已启用</span>') + '</td><td class="baseline-rule-actions"><button type="button" class="monitor-link" data-rule-action="toggle" data-rule-id="' + escapeHtml(rule.id) + '">' + (rule.enabled === false ? "启用" : "停用") + '</button></td></tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="7">当前筛选条件下没有规则。</td></tr>';
+    if (started) {
+      const updated = { ...governanceStore.read(), schedules: state.schedules };
+      if (!governanceStore.write(updated, { requireStorage: true })) wakeAt = Math.min(wakeAt, now + 60_000);
+    }
+    return { started, wakeAt };
   }
 
-  function updateVulnerabilityLibrary() {
-    governance.vulnerability = governanceStore.updateVulnerabilityLibrary(getVulnerabilityCatalog());
-    renderVulnerabilityLibrary();
-    document.querySelector("[data-vuln-update-status]").textContent = "目录已更新至 " + governance.vulnerability.version + "；外部漏洞源同步暂不可用";
+  async function checkScheduledPlans() {
+    const { started, wakeAt } = await scanTasks.withLock(runDueSchedules);
+    if (started) refreshScanResults();
+    window.clearTimeout(scheduleTimer);
+    if (Number.isFinite(wakeAt)) {
+      // setTimeout cannot represent delays beyond roughly 24 days.
+      scheduleTimer = window.setTimeout(checkScheduledPlans, Math.min(2_147_483_647, Math.max(0, wakeAt - Date.now())));
+    }
+  }
+
+  function refreshScanResults() {
+    rebuildBaselineRecords();
+    rebuildVulnerabilityRecords();
+    const now = Date.now();
+    const nextCompletion = scanTasks.list({}, false).reduce((time, task) => {
+      const completesAt = task.startedAt + task.durationMs;
+      return completesAt > now ? Math.min(time, completesAt) : time;
+    }, Infinity);
+    window.clearTimeout(resultTimer);
+    if (Number.isFinite(nextCompletion)) resultTimer = window.setTimeout(refreshScanResults, nextCompletion - now);
+
+    // Leave historical snapshots and their filters intact while refreshing current results.
+    if (active && !baselineTaskFlow && !document.querySelector('[data-baseline-detail]').hidden) {
+      const updated = records.find(record => record.asset.id === active.asset.id);
+      if (updated) {
+        active = updated;
+        renderDetailSummary();
+        renderItems();
+      }
+    }
   }
 
   function openVulnerabilityDetail(id, trigger) {
@@ -504,8 +547,9 @@
     document.querySelector("[data-vulnerability-detail-title]").textContent = record.asset.name;
     const findings = record.findings.length ? record.findings.map(function (finding, index) {
       return '<article class="vulnerability-finding"><strong>' + (index + 1) + '. ' + escapeHtml(finding.title) + '</strong><p>' + escapeHtml(finding.suggestion) + '</p></article>';
-    }).join("") : '<p class="vulnerability-empty">本次扫描未发现问题。</p>';
-    document.querySelector("[data-vulnerability-detail]").innerHTML = '<div class="alarm-drawer__badges"><span class="status-tag status-tag--info">扫描完成</span><span class="status-tag ' + (record.findings.length ? 'status-tag--warning">发现 ' + record.findings.length + ' 项' : 'status-tag--success">未发现问题') + '</span></div><section class="alarm-detail-section"><h4>资产信息</h4><dl><div><dt>设备名称</dt><dd>' + escapeHtml(record.asset.name) + '</dd></div><div><dt>设备类型</dt><dd>' + escapeHtml(record.asset.type) + '</dd></div><div><dt>所属区域</dt><dd>' + escapeHtml(record.asset.site) + '</dd></div></dl></section><section class="alarm-detail-section"><h4>发现项</h4>' + findings + '</section>';
+    }).join("") : '<p class="vulnerability-empty">未发现问题。</p>';
+    const batchStatus = record.testBatch ? "测试批次" : "扫描完成";
+    document.querySelector("[data-vulnerability-detail]").innerHTML = '<div class="alarm-drawer__badges"><span class="status-tag status-tag--info">' + batchStatus + '</span><span class="status-tag ' + (record.findings.length ? 'status-tag--warning">发现 ' + record.findings.length + ' 项' : 'status-tag--success">未发现问题') + '</span></div><section class="alarm-detail-section"><h4>资产信息</h4><dl><div><dt>设备名称</dt><dd>' + escapeHtml(record.asset.name) + '</dd></div><div><dt>设备类型</dt><dd>' + escapeHtml(record.asset.type) + '</dd></div><div><dt>所属区域</dt><dd>' + escapeHtml(record.asset.site) + '</dd></div></dl></section><section class="alarm-detail-section"><h4>发现项</h4>' + findings + '</section>';
     layers.open(document.querySelector('[data-vulnerability-drawer]'), { trigger, onClose: closeVulnerabilityDetail, focus: document.querySelector('[data-vulnerability-close="button"]') });
   }
 
@@ -514,7 +558,7 @@
   }
 
   function resultTag(status, label) {
-    const meta = { pass: ["合格", "status-tag--success"], fail: ["不合格", "status-tag--danger"], na: ["无适用项", "status-tag--info"] }[status];
+    const meta = { pass: ["合格", "status-tag--success"], fail: ["不合格", "status-tag--danger"], failed: ["核查失败", "status-tag--warning"] }[status];
     return '<span class="status-tag ' + meta[1] + '">' + escapeHtml(label || meta[0]) + '</span>';
   }
 
@@ -537,21 +581,26 @@
       return '<button type="button" class="baseline-detail-metric ' + item[3] + '" data-baseline-detail-filter="' + item[0] + '" aria-pressed="false" aria-label="' + item[1] + '基线项，共 ' + value + ' 项"' + (item[2] ? '' : ' disabled') + '><span class="baseline-detail-metric__label">' + item[1] + '</span><span class="baseline-detail-metric__value"><strong>' + value + '</strong><small>项</small></span></button>';
     }).join("");
     document.querySelector("[data-baseline-summary]").innerHTML =
-      '<div class="baseline-result__main"><div class="baseline-result__compliance"><div class="baseline-result__donut" style="background:' + chart + '" role="img" aria-label="基线合规率 ' + rateLabel + '" title="合规率 = 合格项 ÷ 核查项数"><span><strong>' + rateLabel + '</strong><small>合格 ÷ 核查项数</small></span></div></div><div class="baseline-result__overview"><div class="baseline-detail-metrics">' + metrics + '</div></div></div>';
+      '<div class="baseline-result__main"><div class="baseline-result__compliance"><div class="baseline-result__donut" style="background:' + chart + '" role="img" aria-label="基线合规率 ' + rateLabel + '"><span><strong>' + rateLabel + '</strong><small>合规率</small></span></div></div><div class="baseline-result__overview"><div class="baseline-detail-metrics">' + metrics + '</div></div></div>';
   }
 
   function resultForDevice(device) {
-    const items = device.status === "success" && Array.isArray(device.result?.items) ? device.result.items : [];
-    const passed = items.filter(item => item.status === "pass").length;
-    const failed = items.filter(item => item.status === "fail").length;
+    const hasResult = device.status === "success" && Array.isArray(device.result?.items);
+    const items = hasResult ? device.result.items.filter(item => item && typeof item === "object") : [];
+    const passed = hasResult ? items.filter(item => item.status === "pass").length : null;
+    const failed = hasResult ? items.filter(item => item.status === "fail").length : null;
     const emptyMessages = {
-      success: "尚未取得本次任务的核查结果。",
+      success: hasResult ? "当前设备没有适用基线项。" : "尚未取得本次任务的核查结果。",
       failed: "本次设备核查失败，暂无核查结果。",
-      running: "本次设备正在核查中，暂无核查结果。"
+      running: device.resultUnavailable ? "尚未取得本次任务的核查结果。" : "本次设备正在核查中，暂无核查结果。"
     };
+    let state = "na";
+    if (device.status === "failed") state = "failed";
+    else if (failed > 0) state = "fail";
+    else if (passed > 0 && passed === items.length) state = "pass";
     return {
       asset: device.asset, items, passed, failed,
-      state: items.length ? (failed ? "fail" : "pass") : "na",
+      rate: percent(passed, passed + failed), state,
       taskExecutionStatus: device.status,
       taskExecutionLabel: executionLabels[device.status],
       taskResultEmpty: !items.length,
@@ -559,10 +608,10 @@
     };
   }
 
-  function openTaskResult(device, executionLabel, trigger, onReturn) {
+  function openTaskResult(device, { trigger, onReturn, onClose }) {
     active = resultForDevice(device);
     baselineReturnFocus = trigger;
-    baselineTaskReturn = onReturn;
+    baselineTaskFlow = { onReturn, onClose };
     detailColumns.close(false);
     detailColumns.reset();
     renderDetail();
@@ -573,35 +622,39 @@
     const asset = active.asset;
     const domain = asset.domain ? window.PlatformSiteInventory.getDomainLabel(asset.domain) : "未取得";
     const back = document.querySelector('button[data-baseline-back]');
-    back.className = baselineTaskReturn ? "button-secondary baseline-dialog-back" : "content-dialog__close";
-    back.textContent = baselineTaskReturn ? "← 返回" : "×";
-    back.setAttribute("aria-label", baselineTaskReturn ? "返回核查任务详情" : "关闭基线核查详情");
+    const close = document.querySelector('[data-baseline-detail-close]');
+    back.hidden = !baselineTaskFlow;
+    close.title = baselineTaskFlow ? "关闭全部核查弹窗" : "关闭配置核查详情";
+    close.setAttribute("aria-label", close.title);
     document.querySelector("[data-baseline-position]").textContent = asset.site + " / " + domain;
     document.querySelector("[data-baseline-type-badge]").textContent = asset.type;
     const ip = asset.networkInfo?.managementIp || asset.ip || asset.ipAddress || "未取得";
     const model = asset.deviceInfo?.model || asset.model || asset.productName || "未取得";
     document.querySelector("[data-baseline-identity]").innerHTML = '<h4 class="baseline-identity__name">' + escapeHtml(asset.name) + '</h4><dl class="monitor-dl"><dt>资产IP</dt><dd>' + escapeHtml(ip) + '</dd><dt>型号</dt><dd>' + escapeHtml(model) + '</dd><dt>所属节点</dt><dd>' + escapeHtml(asset.site) + '</dd><dt>所属安全域</dt><dd>' + escapeHtml(domain) + '</dd></dl>';
-    assetHistory = window.PlatformBaselineTaskUI.readTasks().flatMap(task =>
+    assetHistory = taskUI.readTasks().flatMap(task =>
       task.deviceResults.filter(device => device.assetId === asset.id).map(device => ({ task, device, record: resultForDevice(device) }))
-    ).map((row, index) => ({ ...row, id: String(index) }));
+    );
     historyColumns.reset();
     renderAssetHistory();
     selectDetailTab("results");
     renderDetailSummary();
     renderItems();
-    layers.open(document.querySelector('[data-baseline-detail]'), { trigger: baselineReturnFocus, onClose: closeBaselineDetail, focus: document.querySelector('button[data-baseline-back]') });
+    layers.open(document.querySelector('[data-baseline-detail]'), {
+      trigger: baselineReturnFocus, onClose: closeBaselineDetail, focus: baselineTaskFlow ? back : close
+    });
   }
 
-  function closeBaselineDetail() {
+  function closeBaselineDetail({ dismissAll = false } = {}) {
     detailColumns.close(false);
     historyColumns.close(false);
-    const wasOpen = !document.querySelector('[data-baseline-detail]').hidden;
-    const onReturn = baselineTaskReturn;
-    baselineTaskReturn = null;
-    layers.close(document.querySelector('[data-baseline-detail]'), !onReturn);
-    if (wasOpen && onReturn) {
+    const layer = document.querySelector('[data-baseline-detail]');
+    const wasOpen = !layer.hidden;
+    const onDismiss = dismissAll ? baselineTaskFlow?.onClose : baselineTaskFlow?.onReturn;
+    baselineTaskFlow = null;
+    layers.close(layer, !onDismiss);
+    if (wasOpen && onDismiss) {
       baselineReturnFocus = null;
-      onReturn();
+      onDismiss();
       return;
     }
     if (wasOpen && baselineReturnFocus && !baselineReturnFocus.isConnected) {
@@ -655,54 +708,14 @@
     table.querySelector("tbody").innerHTML = rows.length ? rows.map((row, index) => {
       const record = row.record;
       const number = value => record.taskResultEmpty ? "—" : value;
-      const rate = percent(record.passed, record.passed + record.failed);
+      const rate = record.rate;
       const statusClass = { success: "success", failed: "danger", running: "warning" }[row.device.status];
-      return '<tr><td>' + (index + 1) + '</td><td><strong>' + escapeHtml(row.task.name || "基线核查") + '</strong><small>' + escapeHtml(row.task.id) + '</small></td>' +
+      return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(row.task.id) + '</td>' +
         '<td>' + escapeHtml(formatCheckTime(row.task.dispatchedAt)) + '</td><td><span class="status-tag status-tag--' + statusClass + '">' + executionLabels[row.device.status] + '</span></td>' +
-        '<td>' + number(record.items.length) + '</td><td>' + number(record.passed) + '</td><td>' + number(record.failed) + '</td><td>' + (rate === null ? "—" : rate.toFixed(1) + "%") + '</td>' +
-        '<td><button type="button" class="monitor-link" data-baseline-history-result="' + row.id + '">查看结果</button></td></tr>';
-    }).join("") : '<tr><td colspan="9" class="monitor-empty">' + (assetHistory.length ? "当前条件下没有历史核查记录" : "暂无历史核查记录") + '</td></tr>';
+        '<td>' + number(record.items.length) + '</td><td>' + number(record.passed) + '</td><td>' + number(record.failed) + '</td><td>' + (rate === null ? "—" : rate.toFixed(1) + "%") + '</td></tr>';
+    }).join("") : '<tr><td colspan="8" class="monitor-empty">' + (assetHistory.length ? "当前条件下没有历史核查记录" : "暂无历史核查记录") + '</td></tr>';
     historyColumns.bind(table, renderAssetHistory);
     layers.paginate(table, { label: "历史核查情况分页" }).update(true);
-  }
-
-  function openHistoryResult(row, trigger) {
-    historyColumns.close(false);
-    const record = row.record;
-    const rate = percent(record.passed, record.passed + record.failed);
-    const metrics = [
-      ["执行状态", executionLabels[row.device.status]],
-      ["核查项数", record.taskResultEmpty ? "—" : record.items.length],
-      ["合格项数", record.taskResultEmpty ? "—" : record.passed],
-      ["不合格项数", record.taskResultEmpty ? "—" : record.failed],
-      ["合规率", rate === null ? "—" : rate.toFixed(1) + "%"]
-    ];
-    const pane = layers.openInline("历史核查详情", [
-      '<div class="baseline-history-context"><strong>' + escapeHtml(active.asset.name) + '</strong>',
-      '<span>' + escapeHtml((row.task.name || "基线核查") + " ／ " + row.task.id) + '</span>',
-      '<span>下发时间 ' + escapeHtml(formatCheckTime(row.task.dispatchedAt)) + '</span></div>',
-      '<dl class="baseline-history-metrics">' + metrics.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + escapeHtml(String(value)) + '</dd></div>').join("") + '</dl>',
-      '<section class="panel-card baseline-history-items"><header class="monitor-card-head"><h3>核查结果</h3><button type="button" class="button-secondary" data-history-items-reset>重置</button></header>',
-      '<div class="monitor-table-scroll"><table class="monitor-table monitor-table--baseline-items"><thead></thead><tbody></tbody></table></div></section>'
-    ].join(""), trigger);
-    pane.classList.add("baseline-history-result");
-    const columns = window.TableColumnControls.create(core.getDetailColumnDefinitions());
-    const table = pane.querySelector("table");
-    function render() {
-      table.querySelector("thead").innerHTML = columns.header().replace(/^<thead>|<\/thead>$/g, "");
-      table.querySelector("tbody").innerHTML = baselineItemRows(columns.apply(record.items),
-        record.items.length ? "该筛选条件下没有基线项。" : record.emptyMessage);
-      columns.bind(table, render);
-      layers.paginate(table, { label: "历史核查项分页" }).update(true);
-      // Header rerenders can remove the focused filter or sort control.
-      if (!pane.contains(document.activeElement)) {
-        table.tabIndex = -1;
-        table.focus({ preventScroll: true });
-      }
-    }
-    pane.querySelector("[data-history-items-reset]").addEventListener("click", () => { columns.close(false); columns.reset(); render(); });
-    pane.querySelector("[data-content-inline-back]").addEventListener("click", () => columns.close(false));
-    render();
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -725,28 +738,27 @@
       historyColumns.reset();
       renderAssetHistory();
     });
-    document.querySelector(".baseline-history-table").addEventListener("click", event => {
-      const button = event.target.closest("[data-baseline-history-result]");
-      if (!button) return;
-      const row = assetHistory.find(item => item.id === button.dataset.baselineHistoryResult);
-      if (row) openHistoryResult(row, button);
-    });
     document.querySelector('[data-baseline-object-counts]')?.addEventListener('click', event => {
-      const button = event.target.closest('[data-baseline-object-category]');
+      const button = event.target.closest('button[data-baseline-object-category]');
       if (!button) return;
-      baselineFilters.type = [...new Set(records.filter(record => core.supportFor(record.asset).category === button.dataset.baselineObjectCategory).map(record => record.asset.type))];
+      const category = button.dataset.baselineObjectCategory;
+      if (category === 'encryption') {
+        document.querySelector('[data-baseline-view="vertical"]').click();
+        return;
+      }
+      baselineFilters.type = [...new Set(records.filter(record => core.supportFor(record.asset).category === category).map(record => record.asset.type))];
       showView('baseline'); renderOverview(); resetBaselinePage();
     });
     renderBaselineHeaders();
     renderSites();
-    loadScheduleForm();
-    rebuildBaselineRecords();
-    rebuildVulnerabilityRecords();
-    renderRuleLibrary();
-    renderVulnerabilityLibrary();
+    refreshScanResults();
+    checkScheduledPlans();
     showView("baseline");
-    document.querySelector("[data-schedule-form]").addEventListener("submit", saveSchedule);
-    document.querySelectorAll("[data-schedule-cancel]").forEach(node => node.addEventListener("click", closeScheduleConfirmation));
+    document.querySelector("[data-schedule-open]").addEventListener("click", () => openScheduleEditor());
+    document.querySelectorAll("[data-schedule-editor-close]").forEach(node => node.addEventListener("click", closeScheduleEditor));
+    document.querySelector("[data-schedule-form]").addEventListener("submit", reviewSchedule);
+    document.querySelector("[data-schedule-form]").addEventListener("input", clearScheduleError);
+    document.querySelectorAll("[data-schedule-cancel]").forEach(node => node.addEventListener("click", returnToScheduleEditor));
     document.querySelector("[data-schedule-confirm-save]").addEventListener("click", confirmSchedule);
     document.querySelectorAll("[data-schedule-select]").forEach(select => select.addEventListener("change", function () { syncScheduleControl(select.dataset.scheduleSelect); }));
     document.querySelectorAll("[data-baseline-view]").forEach(button => button.addEventListener("click", function () { closeVulnerabilityDetail(); showView(button.dataset.baselineView); }));
@@ -825,37 +837,19 @@
     document.querySelector("[data-vulnerability-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-vulnerability-open]"); if (button) openVulnerabilityDetail(button.dataset.vulnerabilityOpen, button); });
     document.querySelectorAll("[data-vulnerability-close]").forEach(function (button) { button.addEventListener("click", closeVulnerabilityDetail); });
     document.querySelector("[data-baseline-reset]").addEventListener("click", function () { baselineFilters.site = []; baselineFilters.type = []; baselineFilters.state = []; baselineFilters.search = ""; baselineSort = "failed-desc"; closeBaselineFilter(false); renderOverview(); resetBaselinePage(); });
-    document.querySelectorAll('[data-baseline-back]').forEach(button => button.addEventListener('click', closeBaselineDetail));
-    document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; baselineReturnFocus = button; baselineTaskReturn = null; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; detailColumns.close(false); detailColumns.reset(); renderDetail(); });
+    document.querySelectorAll('[data-baseline-back]').forEach(button => button.addEventListener('click', () => closeBaselineDetail()));
+    document.querySelector('[data-baseline-detail-close]').addEventListener('click', () => closeBaselineDetail({ dismissAll: true }));
+    document.querySelector("[data-baseline-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-baseline-open]"); if (!button) return; baselineReturnFocus = button; baselineTaskFlow = null; active = records.find(function (record) { return record.asset.id === button.dataset.baselineOpen; }) || null; detailColumns.close(false); detailColumns.reset(); renderDetail(); });
     document.querySelector("[data-node-chart]").addEventListener("click", function (event) { const button = event.target.closest("[data-node-filter]"); if (!button) return; const id = button.dataset.nodeFilter; baselineFilters.site = [id]; showView("baseline"); renderOverview(); resetBaselinePage(); Array.from(document.querySelectorAll("[data-node-filter]")).find(item => item.dataset.nodeFilter === id)?.focus({ preventScroll: true }); });
     document.querySelector("[data-node-sort]").addEventListener("click", function () { nodeSortDescending = !nodeSortDescending; renderOverview(); document.querySelector("[data-node-chart]").scrollTop = 0; });
 
-    document.querySelector("[data-rule-search]").addEventListener("input", function () { rulePage = 1; renderRuleLibrary(); });
-    document.querySelector("[data-rule-family]").addEventListener("change", function () { rulePage = 1; renderRuleLibrary(); });
-    document.querySelector("[data-rule-state]").addEventListener("change", function () { rulePage = 1; renderRuleLibrary(); });
-    document.querySelector("[data-rule-reset]").addEventListener("click", function () { document.querySelector("[data-rule-search]").value = ""; document.querySelector("[data-rule-family]").value = ""; document.querySelector("[data-rule-state]").value = ""; rulePage = 1; renderRuleLibrary(); });
-    document.querySelector("[data-rule-prev]").addEventListener("click", function () { rulePage = Math.max(1, rulePage - 1); renderRuleLibrary(); });
-    document.querySelector("[data-rule-next]").addEventListener("click", function () { rulePage = Math.min(ruleTotalPages, rulePage + 1); renderRuleLibrary(); });
-    document.querySelector("[data-rule-page-size]").addEventListener("change", function (event) { rulePageSize = Number(event.currentTarget.value); rulePage = 1; renderRuleLibrary(); });
-    document.querySelector("[data-rule-jump]").addEventListener("change", function (event) { rulePage = Math.max(1, Math.min(ruleTotalPages, Number(event.currentTarget.value) || 1)); renderRuleLibrary(); });
-    document.querySelector("[data-rule-jump]").addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); rulePage = Math.max(1, Math.min(ruleTotalPages, Number(event.currentTarget.value) || 1)); renderRuleLibrary(); } });
-    document.querySelector("[data-rule-rows]").addEventListener("click", function (event) {
-      const button = event.target.closest("[data-rule-action]");
-      if (!button) return;
-      const id = button.dataset.ruleId;
-      if (button.dataset.ruleAction !== "toggle") return;
-      const rule = governance.rules.find(item => item.id === id);
-      if (!rule) return;
-      rule.enabled = rule.enabled === false;
-      governanceStore.write(governance);
-      renderRuleLibrary();
-      rebuildBaselineRecords();
-      const replacement = Array.from(document.querySelectorAll('[data-rule-row]')).find(row => row.dataset.ruleRow === id)?.querySelector('[data-rule-action="toggle"]');
-      if (replacement) replacement.focus({ preventScroll: true });
+    window.addEventListener("storage", event => {
+      if ([governanceStore.storageKey, scanTasks.storageKey, taskUI.storageKey, null].includes(event.key)) refreshScanResults();
+      if (event.key === governanceStore.storageKey || event.key === null) checkScheduledPlans();
     });
-
-    document.querySelector("[data-vuln-library-reset]").addEventListener("click", function () { vulnerabilityColumns.reset(); renderVulnerabilityLibrary(); });
-    document.querySelector("[data-vuln-library-update]").addEventListener("click", updateVulnerabilityLibrary);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkScheduledPlans();
+    });
   });
   window.PlatformBaselineMonitoring = Object.freeze({ openTaskResult });
 }());

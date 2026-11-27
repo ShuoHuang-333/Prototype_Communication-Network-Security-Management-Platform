@@ -36,7 +36,6 @@
 .page-network-architecture .is-editable-site .topology-domain--platform { --domain-color: var(--color-chart-orange); }
 .page-network-architecture .is-editable-site .topology-domain.is-active { border-color: var(--domain-color); box-shadow: inset 0 0 0 1px var(--domain-color); }
 .page-network-architecture .is-editable-site .topology-domain.has-issue { border-color: var(--color-error); }
-.page-network-architecture .is-editable-site .topology-domain.is-issue-focused { border: 3px solid var(--color-error); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 15%, transparent); }
 .page-network-architecture .is-editable-site .topology-domain__header { padding: 0; min-height: 24px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .page-network-architecture .is-editable-site .topology-domain__title { font-size: 16px; font-size: clamp(12px, .957cqw, 18px); line-height: 24px; }
 .page-network-architecture .is-editable-site .topology-domain__action {

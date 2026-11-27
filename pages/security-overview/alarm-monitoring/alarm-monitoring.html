@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>告警监视 - 电力通信网网络安全监测平台</title>
-  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261119-spec-color">
   <link rel="stylesheet" href="../monitoring-pages.css">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
@@ -19,7 +19,7 @@
       <section class="panel-card monitor-list-card alarm-list-card" aria-label="告警列表">
         <div class="alarm-list-toolbar unified-alarm-toolbar" data-alarm-toolbar>
           <div class="unified-alarm-toolbar__bulk"><button type="button" class="button-secondary" data-alarm-batch-confirm disabled>批量确认</button><button type="button" class="button-secondary" data-alarm-batch-dispose disabled>批量处置</button><span data-alarm-selected-count aria-live="polite">已选择 0 条告警</span></div>
-          <div class="unified-alarm-toolbar__actions"><span class="alarm-data-time" data-alarm-latest></span><button type="button" class="button-secondary unified-alarm-tool" data-alarm-refresh aria-label="刷新告警列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.4 7a8 8 0 0 1 13.2-2L20 7M4 17l1.4 2A8 8 0 0 0 18.6 17"/></svg>刷新</button><button type="button" class="button-secondary unified-alarm-tool" data-alarm-reset aria-label="重置告警列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.7 8M4 4v6h6M12 8v5l3 2"/></svg>重置</button><button type="button" class="button-secondary unified-alarm-tool" data-alarm-filter aria-label="筛选告警列表" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M9 19h6"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/></svg>筛选</button></div>
+          <div class="unified-alarm-toolbar__actions"><span class="alarm-data-time" data-alarm-latest></span><button type="button" class="button-secondary unified-alarm-tool" data-alarm-refresh data-page-spec-anchor aria-label="刷新告警列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.4 7a8 8 0 0 1 13.2-2L20 7M4 17l1.4 2A8 8 0 0 0 18.6 17"/></svg>刷新</button><button type="button" class="button-secondary unified-alarm-tool" data-alarm-reset aria-label="重置告警列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.7 8M4 4v6h6M12 8v5l3 2"/></svg>重置</button><button type="button" class="button-secondary unified-alarm-tool" data-alarm-filter aria-label="筛选告警列表" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M9 19h6"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/></svg>筛选</button></div>
         </div>
         <div class="alarm-active-conditions" data-alarm-conditions aria-live="polite" hidden></div>
         <div class="monitor-table-scroll" data-alarm-scroll><table class="monitor-table alarm-table unified-alarm-table unified-alarm-table--detailed" data-alarm-table><thead><tr><th scope="col"><input type="checkbox" data-alarm-select-page aria-label="选择当前页告警"></th><th scope="col">序号</th><th scope="col">开始时间</th><th scope="col">最新时间</th><th scope="col">告警名称</th><th scope="col">告警类型</th><th scope="col">描述</th><th scope="col">告警等级</th><th scope="col">发起资产</th><th scope="col">受影响资产</th><th scope="col">上报设备</th><th scope="col">采集设备</th><th scope="col">区域</th><th scope="col">安全区</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody id="alarm-results" data-alarm-rows></tbody></table></div>
@@ -28,8 +28,8 @@
       <div class="content-layer alarm-drawer" data-alarm-drawer hidden><div class="alarm-drawer__backdrop" data-alarm-close="backdrop"></div><section class="content-dialog alarm-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="alarm-detail-title"><header><div><span>全省告警 / <span data-alarm-detail-site></span></span><h3 id="alarm-detail-title" data-alarm-detail-title>告警详情</h3></div><button type="button" data-alarm-close="button" aria-label="关闭告警详情">×</button></header><div class="alarm-drawer__body" data-alarm-detail></div></section></div>
     </main>
   </div></div></div>
-  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
-  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/navigation.config.js?v=20261119-monitor-specs"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261119-spec-color"></script>
   <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
   <script defer src="../../../shared/site-inventory-demo.js?v=20261023-2"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>

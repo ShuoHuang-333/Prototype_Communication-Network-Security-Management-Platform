@@ -495,7 +495,7 @@
 /* 一级右侧：不合规内容 */
 .page-network-architecture .compliance-panel {
   display: grid;
-  grid-template-rows: 54px 88px minmax(0, 1fr);
+  grid-template-rows: 54px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
@@ -603,7 +603,6 @@
   width: 100%;
   margin-bottom: 9px;
   padding: 10px 11px;
-  cursor: pointer;
   color: var(--color-text);
   text-align: left;
   background: var(--color-surface);
@@ -612,12 +611,6 @@
   border-radius: var(--radius-sm);
 }
 
-.page-network-architecture button.issue-card:hover {
-  background: #fffafa;
-  border-color: #e7aaa6;
-}
-
-.page-network-architecture article.issue-card { cursor: default; }
 .page-network-architecture button[data-detail-status] { cursor: pointer; font: inherit; }
 .page-network-architecture button[data-detail-status]:hover { text-decoration: underline; }
 .page-network-architecture button[data-detail-status]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
@@ -645,13 +638,6 @@
 .page-network-architecture .issue-card__description {
   color: var(--color-text-secondary);
   font-size: 11px;
-  line-height: 17px;
-}
-
-.page-network-architecture .issue-card__action {
-  color: var(--color-primary);
-  font-size: 11px;
-  font-weight: 500;
   line-height: 17px;
 }
 
@@ -706,7 +692,7 @@
 
 .page-network-architecture .actual-topology-card {
   display: grid;
-  grid-template-rows: 58px minmax(0, 1fr) 44px;
+  grid-template-rows: 58px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
@@ -745,6 +731,83 @@
 .page-network-architecture .domain-tab.is-active {
   color: var(--color-on-primary);
   background: var(--color-primary);
+}
+
+.page-network-architecture .topology-asset-stats {
+  position: absolute;
+  z-index: 4;
+  top: 56%;
+  transform: translateY(-50%);
+  left: 12px;
+  display: grid;
+  gap: 8px;
+  width: 132px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.page-network-architecture .topology-asset-stat {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  line-height: var(--font-caption-line-height);
+  min-height: 54px;
+  padding: 5px 6px 5px 48px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.page-network-architecture .topology-asset-stat dt {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-network-architecture .topology-asset-stat dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.page-network-architecture .topology-asset-stat strong {
+  color: var(--color-primary);
+  font-size: var(--font-number-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-network-architecture .topology-asset-stat__icon {
+  position: absolute;
+  inset: 0 auto 0 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+}
+
+.page-network-architecture .topology-asset-stat__icon img {
+  width: 100%;
+  height: 32px;
+  object-fit: contain;
+}
+
+.page-network-architecture .topology-asset-stat__icon--unknown::after {
+  position: absolute;
+  top: calc(50% + 3px);
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: var(--color-on-primary);
+  background: var(--color-text-secondary);
+  border: 1px solid var(--color-surface);
+  border-radius: 50%;
+  content: "?";
+  font-size: 11px;
+  line-height: 1;
 }
 
 .page-network-architecture .topology-viewport {
@@ -1165,38 +1228,6 @@
   font-size: 18px;
   font-weight: 600;
 }
-
-.page-network-architecture .actual-topology-card__footer {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: center;
-  min-width: 0;
-  border-top: 1px solid var(--color-divider);
-}
-
-.page-network-architecture .actual-topology-card__footer > span {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  height: 100%;
-  color: var(--color-text-secondary);
-  border-right: 1px solid var(--color-divider);
-  font-size: 11px;
-  line-height: 42px;
-  white-space: nowrap;
-}
-
-.page-network-architecture .actual-topology-card__footer strong {
-  color: var(--color-primary);
-  font-size: var(--font-number-size);
-  font-weight: 600;
-}
-
-.page-network-architecture .actual-topology-card__footer > span:last-child { border-right: 0; }
-.page-network-architecture .actual-topology-card__footer.is-backbone { grid-template-columns: minmax(0, 1fr); }
-.page-network-architecture .actual-topology-card__footer.is-backbone > span { border-right: 0; }
 
 /* 二级右侧检查面板 */
 .page-network-architecture .detail-inspector {
@@ -2587,57 +2618,48 @@
   box-shadow: 0 0 0 3px rgba(7, 144, 164, 0.2);
 }
 
-/* 下钻拓扑数据过滤入口与空白区域右键菜单 */
-.page-network-architecture .topology-filter-tab {
+/* 下钻拓扑右侧工具与空白区域右键菜单 */
+.page-network-architecture .topology-filter-tabs {
   position: absolute;
-  z-index: 42;
+  z-index: 7;
   top: 28px;
   right: 0;
   display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 4px;
-  width: 34px;
-  min-height: 96px;
-  padding: 7px 5px;
+  gap: 10px;
+}
+
+.page-network-architecture .topology-filter-tab {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 114px;
+  padding: 12px 0;
   cursor: pointer;
   color: var(--color-primary);
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-right: 0;
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
-  box-shadow: 0 3px 10px rgba(16, 42, 39, 0.12);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  writing-mode: vertical-rl;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2px;
 }
 
-.page-network-architecture .topology-filter-tab:hover,
+.page-network-architecture .topology-filter-tab:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.page-network-architecture .topology-filter-tab:hover:not(:disabled),
 .page-network-architecture .topology-filter-tab:focus-visible,
 .page-network-architecture .topology-filter-tab[aria-expanded="true"] {
-  background: #edf7f5;
+  color: var(--color-primary-active);
+  background: var(--color-surface);
   border-color: var(--color-primary);
-  outline: none;
 }
 
-.page-network-architecture .topology-filter-tab > span {
-  display: inline-grid;
-  width: 22px;
-  height: 22px;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 600;
-  place-items: center;
-}
-
-.page-network-architecture .topology-filter-tab > strong {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  line-height: 16px;
-  writing-mode: vertical-rl;
-}
-
-.page-network-architecture .topology-filter-tab[hidden],
+.page-network-architecture .topology-filter-tabs[hidden],
 .page-network-architecture .topology-context-menu[hidden],
 .page-network-architecture .asset-context-menu[hidden],
 .page-network-architecture .topology-filter-drawer[hidden] {
@@ -5305,10 +5327,6 @@
 .page-network-architecture .space-portrait-score p { grid-column: 1 / 3; margin: 6px 0 0; color: var(--color-text); font-size: 12px; text-align: center; }
 .page-network-architecture .space-portrait-category-cards { align-items: center; flex: 1 1 auto; }
 
-/* A drilldown keeps the architecture workspace mounted. */
-.page-network-architecture .detail-context-bar__site { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: 12px; }
-.page-network-architecture .detail-context-bar__site select { height: 32px; min-width: 130px; padding: 0 8px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-family: var(--font-family); font-size: 14px; }
-.page-network-architecture .detail-context-bar__site select:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
 .page-network-architecture .content-layer { z-index: 340; }
 
 .page-network-architecture .asset-portrait-modal[data-presentation="modal"] { z-index: 245; }
@@ -5322,11 +5340,6 @@
 .page-network-architecture .site-status:disabled { opacity: 1; pointer-events: none; }
 .page-network-architecture .site-status:focus-visible { outline: 2px solid var(--color-info); outline-offset: 3px; }
 .page-network-architecture .site-issue-details { display: grid; gap: 16px; }
-.page-network-architecture .site-issue-details article { padding: 20px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-error); border-radius: var(--radius-md); }
-.page-network-architecture .site-issue-details article > span { color: var(--color-text-secondary); font-size: 14px; }
-.page-network-architecture .site-issue-details h4 { margin: 8px 0; font-size: 16px; }
-.page-network-architecture .site-issue-details p { margin: 0 0 16px; font-size: 14px; line-height: 22px; }
-.page-network-architecture .topology-domain.is-issue-focused { border: 3px solid var(--color-error); background: color-mix(in srgb, var(--color-error) 6%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-error) 18%, transparent); }
 .page-network-architecture .topology-issue-path { position: absolute; width: 100%; height: 100%; fill: none; stroke: var(--color-error); stroke-width: 5; }
 .page-network-architecture .topology-issue-path path:first-child { stroke-dasharray: 10 6; }
 .page-network-architecture .topology-issue-path-label { position: absolute; top: 54%; left: 32%; padding: 8px 12px; color: var(--color-error); background: var(--color-surface); border: 1px solid currentColor; border-radius: var(--radius-sm); font-size: 14px; }
@@ -5337,11 +5350,9 @@
 .page-network-architecture .asset-portrait-content .unified-alarm-table-wrap, .page-network-architecture .space-portrait-content .unified-alarm-table-wrap { max-height: 430px; }
 
 /* Overview findings stay off the canvas until opened. */
-.page-network-architecture .overview-issues-trigger { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 4px 12px; color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
-.page-network-architecture .overview-issues-trigger:hover { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-surface-subtle); }
-.page-network-architecture .overview-issues-trigger__icon { display: grid; place-items: center; width: 17px; height: 17px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
-.page-network-architecture .overview-issues-trigger strong { min-width: 19px; padding: 0 4px; border-radius: 9px; background: var(--color-surface-subtle); font-size: 12px; font-variant-numeric: tabular-nums; }
-.page-network-architecture .overview-issues-trigger.has-issues strong { color: var(--color-error); background: #FFF0EF; }
+.page-network-architecture .overview-issues-trigger { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 12px; color: var(--color-error); background: #FFF0EF; border: 0; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-variant-numeric: tabular-nums; }
+.page-network-architecture .overview-issues-trigger:hover { filter: brightness(0.97); }
+.page-network-architecture .overview-issues-trigger:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .page-network-architecture .overview-issues-drawer { position: absolute; z-index: 215; inset: 0; }
 .page-network-architecture .overview-issues-drawer__backdrop { position: absolute; inset: 0; background: var(--color-overlay); }
 .page-network-architecture .overview-issues-drawer .compliance-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 440px; background: var(--color-surface); border-left: 1px solid var(--color-border); box-shadow: -8px 0 24px rgba(16,42,39,.16); animation: context-drawer-open 180ms ease-out; }
@@ -5358,3 +5369,18 @@
 .page-network-architecture .asset-assessment-progress { display:flex; align-items:center; gap:6px; width:100%; min-width:0; }
 .page-network-architecture .asset-assessment-progress progress { flex:1; min-width:0; height:8px; accent-color:var(--color-primary); }
 .page-network-architecture .asset-assessment-progress b { color:var(--color-primary); font-size:12px; font-variant-numeric:tabular-nums; }
+
+.page-network-architecture .architecture-check-layer .content-dialog {
+  width: 440px;
+}
+
+.page-network-architecture .architecture-check-layer p {
+  margin: 0;
+}
+
+.page-network-architecture .architecture-check-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v5", names = false, merged = true;
-  let graph = null, scene = null, model = null, site = null, ticket = 0, bridge = {}, selected = "", selectedDomain = "", focus = null, dragFrame = 0, draggingId = "", dragRejected = false, lastDrag = 0;
+  let graph = null, scene = null, model = null, site = null, ticket = 0, bridge = {}, selected = "", selectedDomain = "", dragFrame = 0, draggingId = "", dragRejected = false, lastDrag = 0;
   let positions = {}, storageAvailable = true, hidden = new Set(), highlightManual = false;
   let assetButtons = new Map(), alarmButtons = new Map(), alarmCounts = new Map();
   try { const value = JSON.parse(localStorage.getItem(storageKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) positions = value; } catch (_) { storageAvailable = false; }
@@ -55,15 +55,14 @@
   }
   function comboView(group, colors) {
     const framed = group.kind === "domain";
-    const siteLabel = group.kind === "site";
-    const bottom = siteLabel && group.direction > 0;
+    const showLabel = group.kind !== "site";
     return { id: "group-" + group.id, type: "network-group", data: { name: group.name, tier: group.tier, groupId: group.id }, style: {
       x: group.rect[0] + group.rect[2] / 2, y: group.rect[1] + group.rect[3] / 2, size: group.rect.slice(2),
       fixedBox: group.rect, fill: framed ? colors.surface : "transparent", stroke: framed ? colors.border : "transparent", lineWidth: framed ? 1 : 0, radius: framed ? 7 : 0,
-      labelText: group.name,
-      labelFill: colors.primary, labelFontSize: siteLabel ? 26 : framed || group.id === "core" ? 16 : 14,
-      labelFontWeight: 600, labelPlacement: bottom ? "bottom-left" : "top-left",
-      labelOffsetX: 16, labelOffsetY: bottom ? -30 : 18, labelTextAlign: "left", labelTextBaseline: "top",
+      label: showLabel, labelText: showLabel ? group.name : "",
+      labelFill: colors.primary, labelFontSize: framed || group.id === "core" ? 16 : 14,
+      labelFontWeight: 600, labelPlacement: "top-left",
+      labelOffsetX: 16, labelOffsetY: 18, labelTextAlign: "left", labelTextBaseline: "top",
       labelFontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', labelWordWrap: false, zIndex: 0
     } };
   }
@@ -153,11 +152,10 @@
   async function refreshStates() {
     if (!graph || !scene || !graph.rendered) return;
     const states = {};
-    scene.nodes.forEach(node => {
-      const attention = focus?.nodeIds?.includes(node.id) || focus?.templateId === node.templateId;
-      states[node.id] = node.id === selected ? ["selected"] : attention ? ["attention"] : [];
+    scene.nodes.forEach(node => { states[node.id] = node.id === selected ? ["selected"] : []; });
+    scene.groups.filter(group => group.kind === "domain").forEach(group => {
+      states["group-" + group.id] = selectedDomain === group.id ? ["active"] : [];
     });
-    scene.groups.filter(group => group.kind === "domain").forEach(group => { states["group-" + group.id] = focus && (focus.domains || []).includes(group.id) ? ["attention"] : selectedDomain === group.id ? ["active"] : []; });
     scene.edges.forEach(edge => { states[edge.id] = selected && (edge.source === selected || edge.target === selected) ? ["selected"] : []; });
     await graph.setElementState(states, false);
   }
@@ -166,19 +164,6 @@
     const current = graph;
     await current.fitView({ when: "always", direction: "both" }, false);
     if (current !== graph || current.destroyed) return;
-    sync();
-  }
-  async function fitIssue() {
-    if (!graph?.rendered || !focus?.nodeIds?.length) return;
-    const nodes = scene.nodes.filter(node => focus.nodeIds.includes(node.id) && !hidden.has(node.id));
-    if (!nodes.length) return;
-    const current = graph, [width, height] = current.getSize();
-    const left = Math.min(...nodes.map(node => node.rect[0])), right = Math.max(...nodes.map(node => node.rect[0] + node.rect[2]));
-    const top = Math.min(...nodes.map(node => node.rect[1])), bottom = Math.max(...nodes.map(node => node.rect[1] + node.rect[3]));
-    await current.zoomTo(Math.min(1.15, (width - 120) / (right - left), (height - 120) / (bottom - top)), false);
-    if (graph !== current || current.destroyed) return;
-    const [x, y] = current.getViewportByCanvas([(left + right) / 2, (top + bottom) / 2]);
-    await current.translateBy([width / 2 - x, height / 2 - y], false);
     sync();
   }
   async function waitForPicking(current, revision) {
@@ -221,7 +206,7 @@
     if (graph) { graph.destroy(); graph = null; }
   }
   async function draw(topology, assets, links) {
-    const revision = ++ticket; site = topology; selected = ""; selectedDomain = ""; focus = null; hidden = new Set(); lastDrag = 0;
+    const revision = ++ticket; site = topology; selected = ""; selectedDomain = ""; hidden = new Set(); lastDrag = 0;
     model = engine.makeModel(topology, assets, links); scene = null;
     destroy();
     assetButtons = new Map(Array.from(document.querySelectorAll("[data-topology-asset-layer] [data-device-id]"), button => [button.dataset.deviceId, button]));
@@ -237,12 +222,15 @@
       scene = calculated;
       scene.nodes.forEach(node => { node.alarmCount = alarmCounts.get(node.id) || 0; });
       const colors = palette(), container = $("[data-network-graph]");
+      const stats = container.parentElement.querySelector(".topology-asset-stats");
+      // Keep the fitted graph clear of the floating cards while leaving the full canvas available for panning.
+      const leftPadding = stats ? stats.offsetLeft + stats.offsetWidth + 16 : 40;
       graph = new window.G6.Graph({
-        container, width: container.clientWidth, height: container.clientHeight, padding: [28, 40, 38, 40], autoResize: false,
+        container, width: container.clientWidth, height: container.clientHeight, padding: [28, 40, 38, leftPadding], autoResize: false,
         animation: false, zoomRange: [.2, 3], background: colors.surface,
         data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: scene.groups.filter(group => ["domain", "backbone", "site"].includes(group.kind)).map(group => comboView(group, colors)) },
-        node: { type: "rect", state: { selected: { stroke: colors.primary, strokeOpacity: 1, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 }, attention: { stroke: colors.error, strokeOpacity: 1, lineWidth: 3 } } },
-        combo: { type: "network-group", state: { active: { stroke: colors.primary, lineWidth: 1.8, halo: false }, attention: { stroke: colors.error, lineWidth: 2.5, halo: false } } },
+        node: { type: "rect", state: { selected: { stroke: colors.primary, strokeOpacity: 1, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 } } },
+        combo: { type: "network-group", state: { active: { stroke: colors.primary, lineWidth: 1.8, halo: false } } },
         edge: { type: "network-orthogonal", state: { selected: { stroke: colors.primary, lineWidth: 3, halo: false } } },
         behaviors: ["network-drag-canvas", { type: "zoom-canvas", animation: false, sensitivity: .7 }, {
           type: "network-drag-element", animation: false, dropEffect: "none", enable: event => scene.nodes.some(node => node.id === event.target.id && !node.missing),
@@ -268,7 +256,6 @@
       await fit();
       bridge.ready?.();
       await refreshStates();
-      await fitIssue();
       await waitForPicking(graph, revision);
       if (revision !== ticket) return;
       status("");
@@ -365,11 +352,6 @@
   window.NetworkTopology = Object.freeze({
     configure: value => { bridge = value; }, bind, draw, fit, select, filter, getView, setView, exportData, confirmations, updateAlarms,
     setDomain: value => { selectedDomain = value; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); },
-    focusIssue: value => {
-      focus = value;
-      const revision = ticket;
-      refreshStates().then(() => revision === ticket && fitIssue()).catch(error => { if (revision === ticket) status(error.message, "error"); });
-    },
     clear: () => { ticket++; destroy(); scene = null; model = null; site = null; },
     getScene: () => scene && copy(scene), getGraph: () => graph
   });

@@ -23,3 +23,57 @@
 .parameter-confirm { margin: 0; line-height: 28px; overflow-wrap: anywhere; }
 .parameter-form-note { grid-column: 1 / -1; margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 20px; }
 .parameter-required { color: var(--color-error); }
+
+/* The rule and vulnerability catalogs keep their baseline-monitoring presentation. */
+.parameter-catalog { display: grid; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--color-surface); border-radius: 18px; background: linear-gradient(140deg, rgba(255,255,255,.98), rgba(249,253,255,.94)); box-shadow: 0 5px 18px rgba(43,135,146,.07), inset 0 0 0 1px #d7eaf0; }
+.parameter-rule-catalog { grid-template-rows: 52px minmax(0,1fr) 60px; }
+.parameter-vulnerability-catalog { grid-template-rows: 64px minmax(0,1fr) 60px; }
+.parameter-catalog .monitor-filters { gap: 14px; min-height: 52px; padding: 7px 14px; border-color: #e0edef; background: linear-gradient(100deg, #f0f9f8, #f9fcfd); }
+.parameter-catalog .monitor-filters label { font-size: 12px; }
+.parameter-catalog .monitor-filters input { width: 260px; }
+.parameter-catalog .monitor-filters select { min-width: 170px; }
+.parameter-catalog .monitor-filters :is(input,select) { height: 36px; padding: 0 10px; border: 1px solid #cee5e8; border-radius: 7px; background: var(--color-surface); }
+.parameter-catalog .monitor-card-head { padding: 10px 24px; border-bottom: 0; background: linear-gradient(100deg, rgba(240,251,250,.72), rgba(255,255,255,.25)); }
+.parameter-catalog .monitor-card-head h3 { font-size: 22px; font-weight: 700; }
+.parameter-catalog .monitor-card-head > div { display: flex; align-items: center; gap: 10px; }
+.parameter-catalog .monitor-card-head [data-vuln-update-status] { color: var(--color-text-secondary); font-size: 13px; }
+.parameter-catalog .monitor-table-scroll { min-width: 0; margin: 0 12px; border: 1px solid #deedf0; border-radius: 10px; overflow: auto; }
+.parameter-catalog .baseline-results-table { min-width: 1300px; font-size: 16px; line-height: 24px; }
+.parameter-catalog .baseline-results-table thead th { height: 48px; padding: 10px 16px; border-bottom: 1px solid #d6ecea; color: #152e37; background: linear-gradient(#eaf8f7,#dcf1ed); font-size: 16px; font-weight: 700; }
+.parameter-catalog .baseline-results-table tbody td { height: 42px; padding: 8px 16px; border-bottom: 1px solid #e0edf1; color: #152e37; font-weight: 500; }
+.parameter-catalog .baseline-results-table tbody tr { background: rgba(255,255,255,.6); }
+.parameter-catalog .baseline-results-table tbody tr:nth-child(even) { background: linear-gradient(100deg,#f4f9fb,#eff6f9); }
+.parameter-catalog .baseline-results-table tbody tr:hover { background: #e4f6f0; }
+.parameter-catalog .baseline-results-table .monitor-asset-name { color: #152e37; font-weight: 600; }
+.parameter-catalog .baseline-results-table .status-tag { padding: 3px 16px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 600; line-height: 22px; }
+.parameter-catalog .baseline-rule-table th:nth-child(1) { width: 112px; }
+.parameter-catalog .baseline-rule-table th:nth-child(2) { width: 150px; }
+.parameter-catalog .baseline-rule-table th:nth-child(3) { width: 270px; }
+.parameter-catalog .baseline-rule-table th:nth-child(4) { width: 430px; }
+.parameter-catalog .baseline-rule-table th:nth-child(5), .parameter-catalog .baseline-rule-table th:nth-child(6) { width: 100px; }
+.parameter-catalog .baseline-rule-table th:last-child { width: 120px; }
+.parameter-catalog .vulnerability-library-table { min-width: 1885px; table-layout: fixed; }
+.parameter-catalog .vulnerability-library-table th:nth-child(1) { width: 180px; }
+.parameter-catalog .vulnerability-library-table th:nth-child(2) { width: 250px; }
+.parameter-catalog .vulnerability-library-table th:nth-child(3) { width: 110px; }
+.parameter-catalog .vulnerability-library-table th:nth-child(4) { width: 145px; }
+.parameter-catalog .vulnerability-library-table th:nth-child(5) { width: 180px; }
+.parameter-catalog .vulnerability-library-table th:nth-child(6), .parameter-catalog .vulnerability-library-table th:nth-child(7) { width: 300px; }
+.parameter-catalog .vulnerability-library-table th:nth-child(8), .parameter-catalog .vulnerability-library-table th:nth-child(9) { width: 210px; }
+.parameter-catalog .vulnerability-library-table td { white-space: normal; overflow-wrap: anywhere; }
+.parameter-catalog .vulnerability-library-table td:is(:first-child,:nth-child(8),:nth-child(9)) { white-space: nowrap; }
+.parameter-catalog .baseline-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 48px; padding: 8px 16px; color: var(--color-text-secondary); background: var(--color-surface); border-top: 1px solid var(--color-divider); font-size: 14px; white-space: nowrap; }
+.parameter-catalog .baseline-pagination > span:first-child { margin-right: 8px; }
+.parameter-catalog .baseline-pagination button, .parameter-catalog .baseline-pagination__current { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 14px; }
+.parameter-catalog .baseline-pagination button { color: var(--color-text); background: var(--color-surface); }
+.parameter-catalog .baseline-pagination button:disabled { color: var(--color-text-disabled); }
+.parameter-catalog .baseline-pagination__current { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.parameter-catalog .baseline-pagination select, .parameter-catalog .baseline-pagination input { height: 32px; }
+.parameter-catalog .baseline-pagination label { display: flex; align-items: center; gap: 8px; }
+.parameter-catalog .baseline-pagination input { width: 56px; padding: 0 6px; text-align: center; }
+.parameter-catalog :is(.baseline-pagination,.content-pagination) { min-height: 60px; padding: 10px 16px; border-top: 0; color: #4f6570; background: transparent; font-size: 16px; }
+.parameter-catalog :is(.baseline-pagination,.content-pagination) :is(button,select,input,[aria-current="page"]) { height: 36px; min-width: 36px; border: 1px solid #cbe2e8; border-radius: 7px; background: linear-gradient(var(--color-surface), #f7fbfd); box-shadow: 0 2px 3px rgba(44,104,121,.07); font-size: 16px; }
+.parameter-catalog :is(.baseline-pagination,.content-pagination) :is(select,input) { padding: 0 8px; color: var(--color-text); font-family: var(--font-family); }
+.parameter-catalog :is(.baseline-pagination,.content-pagination) button { font-size: 24px; }
+.parameter-catalog :is(.baseline-pagination,.content-pagination) [aria-current="page"] { border: 1px solid #009c7a; color: var(--color-surface); background: linear-gradient(135deg, #00a581, #006651); box-shadow: inset 0 1px 2px rgba(255,255,255,.35), 0 3px 6px rgba(0,127,94,.18); }
+.parameter-catalog .baseline-results-table .monitor-link { color: #00795d; font-size: 16px; font-weight: 650; }

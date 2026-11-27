@@ -4,7 +4,7 @@ const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || '/Users/huangshuo/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const base = process.env.BASELINE_BASE_URL || 'http://127.0.0.1:8766';
 const fields = ['序号', '检查项名称', '检查项类型', '核查项状态', '核查项简述', '检查点结果', '修复建议', '检测方法'];
-const taskFields = ['序号', '任务名称／编号', '下发时间', '核查范围', '目标设备数', '任务情况', '操作'];
+const taskFields = ['序号', '任务编号', '下发时间', '核查范围', '目标设备数', '任务情况', '操作'];
 const deviceFields = ['序号', '所属节点', '设备名称', '执行状态', '操作'];
 let checks = 0;
 function eq(actual, expected, message) { assert.deepEqual(actual, expected, message); checks += 1; }
@@ -70,7 +70,7 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       eq(scope.router.rate, null, 'router has no compliance denominator');
       eq(scope.badSwitch.supported, false, 'nonallowlisted model excluded');
       eq(scope.audit.supported, true, 'database audit server remains host');
-      ok((await page.locator('[data-overview-checked]').innerText()).includes('96'), 'overview uses supported scope');
+      eq(await page.locator('[data-overview-checked]').innerText(), '75', 'overview counts supported hosts and switches');
       eq(await page.locator('[data-baseline-object-category]').count(), 4, 'four supported categories');
       await page.locator('[data-baseline-object-category="switch"]').click();
       ok((await page.locator('[data-baseline-rows]').innerText()).includes('交换机'), 'category shortcut filters assets');
@@ -79,7 +79,8 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       await page.locator('[data-baseline-open]').first().click();
       eq(await resultTable.locator('th').allTextContents(), fields, 'shared eight result fields');
       eq(await resultTable.locator('[data-tcc-sort]').count(), 2, 'name and status sort');
-      eq(await result.locator('button[data-baseline-back]').innerText(), '×', 'direct result entry closes normally');
+      ok(await result.locator('button[data-baseline-back]').isHidden(), 'direct result entry has no parent to return to');
+      eq(await result.locator('[data-baseline-detail-close]').innerText(), '×', 'direct result entry closes normally');
       for (const column of [1, 3]) {
         await resultTable.locator('[data-tcc-sort="' + column + '"]').click();
         eq(await resultTable.locator('th').nth(column).getAttribute('aria-sort'), 'ascending', 'ascending sort state');
@@ -91,17 +92,30 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       ok((await result.locator('#baseline-detail-results-panel .content-pagination').innerText()).includes('总共 0 条数据'), 'result empty state retains pagination');
       await page.keyboard.press('Escape');
 
+      await page.locator('[data-baseline-header-filter="state"]').click();
+      const stateFilter = page.locator('[data-baseline-filter-panel]');
+      eq(await stateFilter.locator('.baseline-filter-options label').allTextContents(), ['存在不合规', '全部合规', '核查失败'], 'configuration result has exactly three choices');
+      await stateFilter.getByLabel('核查失败', { exact: true }).check();
+      await stateFilter.getByRole('button', { name: '确定' }).click();
+      const failedAssets = page.locator('[data-baseline-rows] tr[data-baseline-result]');
+      ok(await failedAssets.count() > 0, 'explicit failed device results are visible');
+      ok((await failedAssets.locator('td:nth-child(5)').allTextContents()).every(label => label === '核查失败'), 'check failure remains separate from noncompliance');
+      eq(await failedAssets.first().locator('td').nth(5).innerText(), '—', 'failed check has no noncompliance count');
+      await page.locator('[data-baseline-reset]').click();
+
       await taskButton.click();
       await oneDialog('task list has a single modal');
       eq(await taskList.locator('.content-layer--drawer, .content-drawer').count(), 0, 'task list uses centered dialog');
       eq(await taskList.locator('th').allTextContents(), taskFields, 'task fields match comments');
-      eq(await visibleTasks().count(), 3, 'three reference tasks');
+      eq(await visibleTasks().count(), 4, 'three province tasks and one archived asset task');
+      eq(await visibleTasks().locator('td:nth-child(4)').allTextContents(), ['全省资产', '全省资产', '全省资产', '宁德备调 · 运维终端 02'], 'task scopes follow their target records');
+      eq(await visibleTasks().locator('td:nth-child(5)').allTextContents(), ['96 台', '96 台', '96 台', '1 台'], 'task counts match their target scope');
       eq(await taskList.locator('[data-content-size]').inputValue(), '20', 'task list defaults to twenty rows');
-      eq(await taskList.locator('tbody .baseline-task-status').allTextContents(), ['核查中', '存在失败', '核查成功'], 'only three task states');
+      eq(await taskList.locator('tbody .baseline-task-status').allTextContents(), ['核查中', '存在失败', '核查成功', '核查中'], 'an archive without execution data stays unresolved');
       const runningTask = taskList.locator('[data-baseline-task-id="BL-20261102-0930"]');
       eq(await runningTask.locator('td').nth(5).locator('small').count(), 0, 'running task has no count subtitle');
-      eq(await taskList.locator('[data-baseline-task-id="BL-20261102-0900"] td').nth(5).locator('small').innerText(), '成功 16、失败 5', 'failed task subtitle counts devices');
-      eq(await taskList.locator('[data-baseline-task-id="BL-20261102-0800"] td').nth(5).locator('small').innerText(), '成功 21、失败 0', 'successful task subtitle counts devices');
+      eq(await taskList.locator('[data-baseline-task-id="BL-20261102-0900"] td').nth(5).locator('small').innerText(), '成功 72、失败 24', 'failed task subtitle counts devices');
+      eq(await taskList.locator('[data-baseline-task-id="BL-20261102-0800"] td').nth(5).locator('small').innerText(), '成功 96、失败 0', 'successful task subtitle counts devices');
       ok(!(await taskList.innerText()).includes('下发成功表示'), 'dispatch explanation removed');
       const centered = await taskList.locator('[role="dialog"]').evaluate(dialog => {
         const box = dialog.getBoundingClientRect();
@@ -113,6 +127,15 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       ok(centered, 'task dialog centered and bounded by page content');
       if (viewport.width === 1920) await page.screenshot({ path: path.join(__dirname, '../outputs/基线核查任务列表.png') });
 
+      const archivedTask = taskList.locator('[data-baseline-task-id="1790594981831-ppuo0p"]');
+      eq(await archivedTask.locator('td').nth(2).innerText(), '2026-09-28 19:29:41', 'recovered task retains its original timestamp');
+      await archivedTask.locator('[data-task-detail]').click();
+      eq(await visibleDevices().locator('td:nth-child(3)').allTextContents(), ['宁德备调 · 运维终端 02'], 'recovered task retains its original device name');
+      await visibleDevices().locator('[data-task-result]').click();
+      ok((await result.locator('[data-baseline-items]').innerText()).includes('尚未取得本次任务的核查结果'), 'recovered task does not acquire artificial results');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+
       await taskList.locator('[data-tcc-filter="5"]').click();
       eq(await taskList.locator('[name="choices"]').evaluateAll(nodes => nodes.map(node => node.value).sort()), ['存在失败', '核查中', '核查成功'].sort(), 'task filter offers three states');
       await page.keyboard.press('Escape');
@@ -122,17 +145,17 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       await taskList.locator('[data-task-detail]:visible').click();
       await oneDialog('task detail replaces task list');
       eq(await taskDetail.locator('th').allTextContents(), deviceFields, 'device execution table has five requested fields');
-      eq(await taskDetail.locator('[data-task-meta] dt').allTextContents(), ['任务编号', '任务名称', '核查范围', '目标设备数', '下发时间'], 'metadata retains one dispatch time');
-      eq(await taskDetail.locator('[data-task-detail-summary] > div').allTextContents(), ['执行成功16台', '执行失败5台'], 'two execution summary bars');
+      eq(await taskDetail.locator('[data-task-meta] dt').allTextContents(), ['任务编号', '核查范围', '目标设备数', '下发时间'], 'metadata uses the identifier and one dispatch time');
+      eq(await taskDetail.locator('[data-task-detail-summary] > div').allTextContents(), ['执行成功72台', '执行失败24台'], 'two execution summary bars');
       eq(await visibleDevices().count(), 20, 'device table defaults to twenty rows');
-      eq(await taskDetail.locator('[data-content-total]').innerText(), '总共 21 条数据', 'device count uses task targets');
+      eq(await taskDetail.locator('[data-content-total]').innerText(), '总共 96 条数据', 'device count uses task targets');
       await applyEnum(taskDetail, 3, ['核查失败']);
-      eq(await visibleDevices().count(), 5, 'device status filter covers full task scope');
+      eq(await taskDetail.locator('[data-content-total]').innerText(), '总共 24 条数据', 'device status filter covers full task scope');
       await page.keyboard.press('Escape');
       eq(await visibleTasks().count(), 1, 'return restores task list filter');
       await taskList.locator('[data-task-reset]').click();
       await runningTask.locator('[data-task-detail]').click();
-      eq(await taskDetail.locator('[data-task-detail-summary] > div').allTextContents(), ['执行成功7台', '执行失败7台'], 'running task counts completed devices');
+      eq(await taskDetail.locator('[data-task-detail-summary] > div').allTextContents(), ['执行成功32台', '执行失败32台'], 'running task counts completed devices');
       eq(await deviceTable.locator('tbody .baseline-task-status').evaluateAll(nodes => [...new Set(nodes.map(node => node.textContent))].sort()), ['核查中', '核查失败', '核查成功'].sort(), 'running task includes all three device states');
       if (viewport.width === 1920) await page.screenshot({ path: path.join(__dirname, '../outputs/基线核查任务设备执行情况.png') });
 
@@ -142,7 +165,8 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       await successfulDevice.locator('[data-task-result]').click();
       await oneDialog('asset result replaces task detail');
       eq(await result.locator('button[data-baseline-back]').innerText(), '← 返回', 'task result has a back button');
-      eq(await result.locator('.content-dialog__close').count(), 0, 'task result header uses back navigation');
+      ok(await result.getByRole('button', { name: '关闭全部核查弹窗' }).isVisible(), 'task result header also offers full dismissal');
+      eq(await result.locator('.baseline-result__donut small').innerText(), '合规率', 'donut uses the requested label');
       eq(await resultTable.locator('th').allTextContents(), fields, 'task result reuses shared eight-column detail');
       eq(await result.locator('.baseline-identity__name').innerText(), assetName, 'result belongs to selected device');
       eq(await result.locator('[data-baseline-identity] dt').allTextContents(), ['资产IP', '型号', '所属节点', '所属安全域'], 'asset identity includes IP and model before site');
@@ -168,6 +192,7 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
         await oneDialog('Escape returns to device table');
       }
       await applyEnum(taskDetail, 3, ['核查中']);
+      await applyEnum(taskDetail, 1, ['福建省信通公司']);
       await applySearch(taskDetail, 2, '  网管终端  ');
       eq(await visibleDevices().count(), 1, 'device name search intersects execution filter');
       await visibleDevices().first().locator('[data-task-result]').click();
@@ -197,8 +222,8 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       });
       await taskButton.click();
       eq(await visibleTasks().count(), 20, 'persisted task page size');
-      eq(await taskList.locator('script').count(), 0, 'task names are escaped');
-      ok((await visibleTasks().first().innerText()).includes('<script>unsafe</script>'), 'task name remains literal text');
+      eq(await visibleTasks().first().locator('td').nth(1).innerText(), 'T-24', 'task number is the only identifier displayed');
+      ok(!(await visibleTasks().first().innerText()).includes('unsafe'), 'archived task name is omitted');
       await taskList.locator('[data-content-next]').click();
       eq(await visibleTasks().count(), 5, 'task second page size');
       eq(await visibleTasks().first().locator('td').first().innerText(), '21', 'task serial continues on second page');
@@ -250,20 +275,38 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
 
+      const allTaskDialogsClosed = async () => {
+        eq(await page.locator('[role="dialog"]:visible').count(), 0, 'close icon dismisses the whole flow');
+        ok(await taskList.isHidden() && await taskDetail.isHidden() && await result.isHidden(), 'all task layers are hidden');
+        ok(await taskButton.evaluate(node => node === document.activeElement && !node.closest('[inert]')), 'focus returns to the task entry');
+      };
+      await taskButton.click();
+      await taskList.locator('[data-baseline-task-id="ARCHIVED"] [data-task-detail]').click();
+      await taskDetail.getByRole('button', { name: '关闭全部核查弹窗' }).click();
+      await allTaskDialogsClosed();
+
+      await taskButton.click();
+      await taskList.locator('[data-baseline-task-id="ARCHIVED"] [data-task-detail]').click();
+      await visibleDevices().first().locator('[data-task-result]').click();
+      await result.getByRole('button', { name: '关闭全部核查弹窗' }).click();
+      await allTaskDialogsClosed();
+
       await page.evaluate(() => localStorage.setItem(PlatformBaselineTaskUI.storageKey, '[]'));
       await taskButton.click();
       eq(await taskList.locator('th').allTextContents(), taskFields, 'empty task list retains seven headers');
       eq(await taskList.locator('[data-content-total]').innerText(), '总共 0 条数据', 'empty task list retains pagination');
       await page.keyboard.press('Escape');
-      await page.evaluate(() => {
+      const legacyAssetName = await page.evaluate(() => {
         const asset = PlatformSiteInventory.getSiteAssets(PlatformSiteInventory.sites[0])[0];
         localStorage.setItem(PlatformBaselineTaskUI.storageKey, JSON.stringify([
           { id: 'OLD', name: '历史任务', siteLabel: asset.site, createdAt: '2026-11-01T09:00:00+08:00',
             receipts: [{ status: 'success', targetAssetIds: [asset.id, asset.id], dispatchedAt: '2026-11-01T09:01:00+08:00' }] }
         ]));
+        return asset.name;
       });
       await taskButton.click();
       eq(await visibleTasks().first().locator('td').nth(4).innerText(), '1 台', 'legacy receipt recovers unique targets');
+      eq(await visibleTasks().first().locator('td').nth(3).innerText(), legacyAssetName, 'single legacy target uses the asset name');
       eq(await visibleTasks().first().locator('td').nth(2).innerText(), '2026-11-01 09:01:00', 'legacy dispatch time is preserved');
       eq(await visibleTasks().first().locator('.baseline-task-status').innerText(), '核查中', 'collector receipt does not imply device execution success');
       await visibleTasks().first().locator('[data-task-detail]').click();
@@ -283,9 +326,11 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       eq(await taskDetail.locator('[data-content-total]').innerText(), '总共 0 条数据', 'legacy empty detail retains pagination');
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
-      await page.locator('[data-baseline-open]').first().click();
-      eq(await result.locator('button[data-baseline-back]').innerText(), '×', 'direct entry resets task return mode');
-      await page.keyboard.press('Escape');
+      const directEntry = page.locator('[data-baseline-open]').first();
+      await directEntry.click();
+      ok(await result.locator('button[data-baseline-back]').isHidden(), 'direct entry resets task return mode');
+      await result.getByRole('button', { name: '关闭配置核查详情' }).click();
+      ok(await directEntry.evaluate(node => node === document.activeElement), 'direct close restores the asset entry');
       eq(page.url(), originalUrl, 'all task navigation stays on the same page');
       eq(errors, [], 'no browser runtime errors');
       await context.close();

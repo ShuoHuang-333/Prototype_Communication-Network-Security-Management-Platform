@@ -150,11 +150,10 @@
       return state && Array.isArray(state.rules) ? state.rules : null;
     } catch (_) { return null; }
   }
-  function rulesFor(asset) {
+  function rulesFor(asset, catalog) {
     if (!supportFor(asset).supported) return [];
     const family = familyFor(asset);
-    const managed = storedRules();
-    const source = managed || getRuleCatalog();
+    const source = catalog || storedRules() || getRuleCatalog();
     return source.filter(function (rule) {
       return rule.enabled !== false && Array.isArray(rule.applicableFamilies) && rule.applicableFamilies.includes(family);
     }).map(function (rule) {
@@ -164,10 +163,10 @@
     });
   }
 
-  function checkAsset(asset, round) {
+  function checkAsset(asset, round, catalog) {
     const support = supportFor(asset);
     const seed = seedFor(asset.id + ":baseline:" + round);
-    const items = rulesFor(asset).map(function (rule, index) {
+    const items = rulesFor(asset, catalog).map(function (rule, index) {
       const marker = (seed + index * 11) % 23;
       const status = marker < 5 ? "fail" : "pass";
       return Object.assign({}, rule, { status: status, observation: status === "pass" ? rule.good : rule.bad });
@@ -187,9 +186,13 @@
     return { asset: asset, findings: findings, state: findings.length ? "found" : "clear" };
   }
 
+  function taskDeviceResult(asset, round, catalog) {
+    const { items, passed, failed, pending, rate, state } = checkAsset(asset, round, catalog);
+    return { assetId: asset.id, assetName: asset.name, status: 'success', result: { items, passed, failed, pending, rate, state } };
+  }
 
   const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
-  const resultLabels = Object.freeze({ fail: '存在不合规', pass: '全部合格', na: '无适用项' });
+  const resultLabels = Object.freeze({ fail: '存在不合规', pass: '全部合规', failed: '核查失败', na: '无适用项' });
   const sortModes = Object.freeze([
     { id: 'rate-asc', label: '合规率由低到高' },
     { id: 'rate-desc', label: '合规率由高到低' },
@@ -273,5 +276,5 @@
     });
     return Array.from(catalog.values());
   }
-  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels, getDetailColumnDefinitions, detailStatusLabel, detailCellValues, supportFor, supportedSwitchModels, switchIdentity });
+  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, taskDeviceResult, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels, getDetailColumnDefinitions, detailStatusLabel, detailCellValues, supportFor, supportedSwitchModels, switchIdentity });
 }());

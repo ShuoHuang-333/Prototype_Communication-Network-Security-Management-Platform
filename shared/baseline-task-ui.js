@@ -6,6 +6,17 @@
   const layers = window.PlatformContentLayers;
   const labels = { success: '核查成功', failed: '核查失败', running: '核查中' };
   const taskLabels = { success: '核查成功', failed: '存在失败', running: '核查中' };
+  // Recovered from the previous file:// asset portrait history. No device result was stored.
+  const archivedAssetTask = {
+    id: '1790594981831-ppuo0p',
+    type: 'baseline',
+    scope: 'asset',
+    siteId: 'ningde',
+    siteLabel: '宁德备调',
+    assetId: 'ningde-asset-terminal-02',
+    assetName: '宁德备调 · 运维终端 02',
+    startedAt: 1790594981831
+  };
   let taskLayer, detailLayer, taskColumns, deviceColumns;
   let tasks = [], activeTask, listTrigger, detailTrigger;
 
@@ -17,11 +28,9 @@
     }).replaceAll('/', '-') : '未取得';
   }
 
-  function referenceTasks() {
-    const inventory = window.PlatformSiteInventory;
-    const site = inventory.sites.find(item => item.id === 'fuzhou');
-    if (!site) return [];
-    const assets = inventory.getSiteAssets(site).filter(asset => window.PlatformBaselineChecks.supportFor(asset).supported);
+  function referenceTasks(inventoryAssets) {
+    const checks = window.PlatformBaselineChecks;
+    const assets = [...inventoryAssets.values()].filter(asset => checks.supportFor(asset).supported);
     const batches = [
       { id: 'BL-20261102-0800', dispatchedAt: '2026-11-02T08:00:00+08:00', states: ['success'] },
       { id: 'BL-20261102-0900', dispatchedAt: '2026-11-02T09:00:00+08:00', states: ['success', 'success', 'success', 'failed'] },
@@ -29,18 +38,13 @@
     ];
     return batches.map(batch => ({
       id: batch.id,
-      name: '福州节点基线核查',
       source: 'local-reference',
-      siteLabel: inventory.getSiteLabel(site),
+      scope: 'province',
       dispatchedAt: batch.dispatchedAt,
       targetAssetIds: assets.map(asset => asset.id),
       deviceResults: assets.map((asset, index) => {
         const status = batch.states[index % batch.states.length];
-        return {
-          assetId: asset.id,
-          status,
-          result: status === 'success' ? window.PlatformBaselineChecks.checkAsset(asset, batch.id) : null
-        };
+        return status === 'success' ? checks.taskDeviceResult(asset, batch.id) : { assetId: asset.id, status };
       })
     }));
   }
@@ -49,12 +53,16 @@
     if (task.dispatchedAt != null && task.dispatchedAt !== '') return task.dispatchedAt;
     const times = (task.receipts || []).map(row => row.dispatchedAt)
       .filter(value => value != null && value !== '' && Number.isFinite(new Date(value).getTime()));
-    return times.sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+    const receiptTime = times.sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+    return receiptTime ?? (task.scope === 'asset' && Number.isFinite(task.startedAt) ? task.startedAt : undefined);
   }
 
   function normalizeTask(task, assets) {
     const receipts = Array.isArray(task.receipts) ? task.receipts.filter(row => row && typeof row === 'object') : [];
-    const results = Array.isArray(task.deviceResults) ? task.deviceResults.filter(row => row && row.assetId) : [];
+    const awaitingResults = task.resultsAvailableAt > Date.now();
+    const results = Array.isArray(task.deviceResults) && !awaitingResults
+      ? task.deviceResults.filter(row => row && row.assetId)
+      : [];
     const resultById = new Map(results.map(row => [row.assetId, row]));
     // Legacy collector acknowledgements identify targets but do not establish device execution results.
     const ids = [...new Set([
@@ -63,39 +71,52 @@
       ...resultById.keys(),
       task.assetId
     ].filter(id => typeof id === 'string' && id.trim()))];
+    const singleAssetId = task.assetId || (task.scope === 'asset' && ids.length === 1 ? ids[0] : '');
+    const targetIds = singleAssetId ? [singleAssetId] : ids;
+    const deviceResults = targetIds.map(id => {
+      const row = resultById.get(id) || {};
+      const currentAsset = assets.get(id);
+      const recordedName = row.assetName || (id === singleAssetId && task.assetName);
+      const asset = currentAsset ? { ...currentAsset, name: recordedName || currentAsset.name } : {
+        id, name: recordedName || id, type: '未取得',
+        site: row.siteLabel || task.siteLabel || '未取得', sourceLabel: '未取得'
+      };
+      const hasStatus = Object.hasOwn(labels, row.status);
+      return {
+        ...row, assetId: id, asset,
+        siteLabel: row.siteLabel || asset.site || task.siteLabel || '未取得',
+        status: hasStatus ? row.status : 'running',
+        resultUnavailable: !hasStatus && !awaitingResults
+      };
+    });
+    let scopeLabel = task.siteLabel || '未取得';
+    if (task.scope === 'province') scopeLabel = '全省资产';
+    if (task.scope === 'asset' || (!task.scope && targetIds.length === 1)) {
+      scopeLabel = task.assetName || deviceResults[0]?.asset.name || '未取得';
+    }
     return {
       ...task,
       receipts,
+      scopeLabel,
       dispatchedAt: dispatchTime({ ...task, receipts }),
-      targetAssetIds: ids.length || Array.isArray(task.targetAssetIds) ? ids : null,
-      deviceResults: ids.map(id => {
-        const row = resultById.get(id) || {};
-        const asset = assets.get(id) || {
-          id, name: row.assetName || id, type: '未取得',
-          site: row.siteLabel || task.siteLabel || '未取得', sourceLabel: '未取得'
-        };
-        return {
-          ...row, assetId: id, asset,
-          siteLabel: row.siteLabel || asset.site || task.siteLabel || '未取得',
-          status: Object.hasOwn(labels, row.status) ? row.status : 'running'
-        };
-      })
+      targetAssetIds: targetIds.length || Array.isArray(task.targetAssetIds) ? targetIds : null,
+      deviceResults
     };
   }
 
   function readTasks() {
     let saved;
     try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { /* Read-only fallback. */ }
-    const list = (Array.isArray(saved) ? saved : referenceTasks()).filter(item => item && typeof item === 'object');
-    const seen = new Set(list.map(item => item.id));
-    (window.SecurityScanTasks?.list({ type: 'baseline' }, false) || []).forEach(task => {
-      if (seen.has(task.id)) return;
-      list.push({ ...task, name: task.assetName || '节点基线核查', createdAt: task.startedAt });
-      seen.add(task.id);
-    });
     const inventory = window.PlatformSiteInventory;
     const assets = new Map(inventory.sites.flatMap(site => inventory.getSiteAssets(site)).map(asset => [asset.id, asset]));
-    return list.map(task => normalizeTask(task, assets)).sort((a, b) =>
+    const source = Array.isArray(saved) ? saved : [...referenceTasks(assets), archivedAssetTask];
+    const list = new Map(source.filter(task => task?.id).map(task => [task.id, task]));
+    (window.SecurityScanTasks?.list({ type: 'baseline' }, false) || []).forEach(task => {
+      if (!task.id) return;
+      const dispatch = list.get(task.id);
+      list.set(task.id, { ...task, createdAt: task.startedAt, ...dispatch });
+    });
+    return [...list.values()].map(task => normalizeTask(task, assets)).sort((a, b) =>
       (new Date(b.dispatchedAt || b.createdAt).getTime() || 0) - (new Date(a.dispatchedAt || a.createdAt).getTime() || 0)
     );
   }
@@ -129,7 +150,10 @@
   }
   function closeTasks() {
     taskColumns.close(false);
-    layers.close(taskLayer);
+    deviceColumns.close(false);
+    layers.close(detailLayer, false);
+    layers.close(taskLayer, false);
+    if (listTrigger?.isConnected) listTrigger.focus({ preventScroll: true });
   }
   function returnToTasks() {
     deviceColumns.close(false);
@@ -162,7 +186,8 @@
       '<div class="content-layer__backdrop" data-task-detail-back></div>',
       '<section class="content-dialog baseline-task-detail" role="dialog" aria-modal="true" aria-labelledby="baseline-task-detail-title">',
       '<header class="content-dialog__header"><h3 id="baseline-task-detail-title">核查任务详情</h3>',
-      '<button type="button" class="button-secondary baseline-dialog-back" data-task-detail-back aria-label="返回核查任务">← 返回</button></header>',
+      '<div class="baseline-dialog-actions"><button type="button" class="button-secondary baseline-dialog-back" data-task-detail-back aria-label="返回核查任务">← 返回</button>',
+      '<button type="button" class="content-dialog__close" data-task-close aria-label="关闭全部核查弹窗" title="关闭全部核查弹窗">×</button></div></header>',
       '<div class="content-dialog__body"><dl class="monitor-dl" data-task-meta></dl>',
       '<div class="baseline-task-summary" data-task-detail-summary></div>',
       '<div class="monitor-table-scroll"><table class="monitor-table baseline-task-table baseline-task-devices"><thead></thead><tbody></tbody></table></div>',
@@ -170,9 +195,9 @@
     ].join(''));
     taskColumns = window.TableColumnControls.create([
       { label: '序号', controls: false },
-      { label: '任务名称／编号', value: task => (task.name || '') + ' ' + task.id, filterKind: 'text' },
+      { label: '任务编号', key: 'id', filterKind: 'text' },
       { label: '下发时间', value: task => time(task.dispatchedAt), filterKind: 'date', sortable: true },
-      { label: '核查范围', key: 'siteLabel', filterKind: 'enum' },
+      { label: '核查范围', key: 'scopeLabel', filterKind: 'text' },
       { label: '目标设备数', value: targetCount, filterKind: false, sortable: true, kind: 'number' },
       { label: '任务情况', value: taskLabel, filterKind: 'enum' },
       { label: '操作', controls: false }
@@ -185,6 +210,7 @@
       { label: '操作', controls: false }
     ]);
     taskLayer.querySelectorAll('[data-task-close]').forEach(node => node.addEventListener('click', closeTasks));
+    detailLayer.querySelector('[data-task-close]').addEventListener('click', closeTasks);
     detailLayer.querySelectorAll('[data-task-detail-back]').forEach(node => node.addEventListener('click', returnToTasks));
     taskLayer.querySelector('[data-task-reset]').addEventListener('click', () => {
       taskColumns.reset();
@@ -215,7 +241,9 @@
       if (!device) return;
       deviceColumns.close(false);
       layers.close(detailLayer, false);
-      window.PlatformBaselineMonitoring.openTaskResult(device, labels[device.status], button, () => showTaskDetail(button));
+      window.PlatformBaselineMonitoring.openTaskResult(device, {
+        trigger: button, onReturn: () => showTaskDetail(button), onClose: closeTasks
+      });
     });
   }
 
@@ -239,8 +267,8 @@
       const summary = status === 'running' ? '' : '<small>成功 ' + count.success + '、失败 ' + count.failed + '</small>';
       return [
         '<tr data-baseline-task-id="' + esc(task.id) + '"><td>' + (index + 1) + '</td>',
-        '<td><strong>' + esc(task.name || '基线核查') + '</strong><small>' + esc(task.id) + '</small></td>',
-        '<td>' + esc(time(task.dispatchedAt)) + '</td><td>' + esc(task.siteLabel) + '</td>',
+        '<td>' + esc(task.id) + '</td>',
+        '<td>' + esc(time(task.dispatchedAt)) + '</td><td>' + esc(task.scopeLabel) + '</td>',
         '<td>' + number(targetCount(task)) + '</td>',
         '<td>' + tag(status, taskLabels[status]) + summary + '</td>',
         '<td><button type="button" class="monitor-link" data-task-detail="' + esc(task.id) + '">查看详情</button></td></tr>'
@@ -264,8 +292,7 @@
     deviceColumns.reset();
     const count = counts(activeTask);
     detailLayer.querySelector('[data-task-meta]').innerHTML = [
-      ['任务编号', activeTask.id], ['任务名称', activeTask.name],
-      ['核查范围', activeTask.siteLabel], ['目标设备数', number(targetCount(activeTask))],
+      ['任务编号', activeTask.id], ['核查范围', activeTask.scopeLabel], ['目标设备数', number(targetCount(activeTask))],
       ['下发时间', time(activeTask.dispatchedAt)]
     ].map(([label, value]) => '<dt>' + label + '</dt><dd>' + esc(value) + '</dd>').join('');
     detailLayer.querySelector('[data-task-detail-summary]').innerHTML = [

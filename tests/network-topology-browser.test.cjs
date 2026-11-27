@@ -59,8 +59,6 @@ async function verifyScene(page) {
       }
       check(expectedAssets.size === 173 && scene.nodes.length === 173, 'Asset total is 173');
       check(scene.edges.length === 203, 'Connection total is 203');
-      const totals = [...document.querySelectorAll('[data-detail-metric]:not([data-detail-metric="total"]) strong')];
-      check(totals.reduce((sum, node) => sum + Number(node.textContent), 0) === scene.nodes.length, 'Asset counts cover the entire scene');
       check(scene.groups.length === 10 && scene.groups.every(group => group.kind === 'site'), 'Only company labels organize the diagram');
       check(!scene.nodes.some(node => node.type === '网关网元' || node.missing), 'Gateway elements and placeholders are absent');
       check(!byId.has('ningde-asset-log-audit-server') && !byId.has('quanzhou-asset-encryption-02'), 'Recorded missing equipment stays absent');
@@ -76,7 +74,23 @@ async function verifyScene(page) {
       JSON.stringify(expectedLinks.map(key).sort()), 'Declared visible links retain their IDs, endpoints and kinds');
     check(graph instanceof G6.Graph && graph.getNodeData().length === scene.nodes.length, 'G6 renders every node once');
     check(graph.getComboData().every(group => !group.style.lineWidth && group.style.fill === 'transparent'), 'No domain frames');
-    check(Number(document.querySelector('[data-detail-device-total]').textContent) === scene.nodes.length, 'Footer total matches the graph');
+    if (scene.province) check(graph.getComboData().every(group => !group.style.label && !group.style.labelText), 'Province canvas omits company name labels');
+    const stats = document.querySelector('.topology-asset-stats');
+    const labels = [...stats.querySelectorAll('dt')].map(node => node.textContent.trim());
+    const counts = [...stats.querySelectorAll('[data-topology-asset-count]')].map(node => Number(node.textContent));
+    const graphBounds = document.querySelector('[data-network-graph]').getBoundingClientRect();
+    const viewportBounds = document.querySelector('[data-topology-viewport]').getBoundingClientRect();
+    const statsBounds = stats.getBoundingClientRect();
+    check(labels.join('|') === '未知资产|主机设备|安防设备|网络设备|传输设备', 'Five asset categories appear in order');
+    check(counts.join('|') === (scene.province ? '0|59|26|88|0' : '0|0|0|20|0'), 'Asset counts match the current topology scope');
+    check(counts.reduce((sum, value) => sum + value, 0) === scene.nodes.length, 'Asset counts cover all graph nodes');
+    check(getComputedStyle(stats).position === 'absolute' &&
+      statsBounds.left >= graphBounds.left && statsBounds.right <= graphBounds.right &&
+      statsBounds.top >= graphBounds.top && statsBounds.bottom <= graphBounds.bottom &&
+      Math.abs(viewportBounds.width - document.querySelector('.detail-context-bar').getBoundingClientRect().width) < 1,
+      'Asset cards overlay the full-width topology canvas');
+    check(stats.querySelectorAll('img').length === 5 && [...stats.querySelectorAll('img')].every(img => img.naturalWidth > 0),
+      'All five asset icons load');
     const alarms = PlatformProvinceAlarms.list();
     const errorColor = getComputedStyle(document.documentElement).getPropertyValue('--color-error').trim();
     for (const node of scene.nodes) {
@@ -191,12 +205,22 @@ async function openAssetAlarm(page, id) {
     await page.locator('[data-asset-portrait-close="button"]').click();
     for (const id of [firstAsset, 'ningde-asset-server-02', 'quanzhou-asset-encryption-01']) await openAssetAlarm(page, id);
 
-    await page.locator('[data-topology-filter-open]').click();
-    for (const checkbox of await page.locator('[data-topology-scope-filter]').all()) await checkbox.uncheck();
-    assert.ok(await page.locator('[data-network-empty]').isVisible());
-    assert.equal(await page.locator('[data-topology-asset-alarms]:visible').count(), 0);
-    for (const checkbox of await page.locator('[data-topology-scope-filter]').all()) await checkbox.check();
-    await page.locator('[data-topology-filter-close="button"]').click();
+    const filterTabs = page.locator('[data-topology-filter-tabs] button');
+    assert.deepEqual(await filterTabs.allTextContents(), ['资产', '连线']);
+    const [assetTab, linksTab] = await Promise.all((await filterTabs.all()).map(button => button.boundingBox()));
+    assert.equal(assetTab.x, linksTab.x);
+    assert.ok(linksTab.y > assetTab.y + assetTab.height, 'The buttons stack with a gap');
+    const viewBeforeTools = await page.evaluate(() => NetworkTopology.getView());
+    for (const button of await filterTabs.all()) {
+      assert.ok(await button.isDisabled());
+      assert.equal(await button.evaluate(node => getComputedStyle(node).writingMode), 'vertical-rl');
+      const box = await button.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await button.dispatchEvent('click');
+    }
+    assert.ok(await page.locator('[data-topology-filter-drawer]').isHidden());
+    assert.deepEqual(await page.evaluate(() => NetworkTopology.getView()), viewBeforeTools);
+    assert.deepEqual(await identity(), provinceScene);
 
     const nodeY = id => page.evaluate(id => NetworkTopology.getScene().nodes.find(node => node.id === id).y, id);
     const beforeDrag = await nodeY(firstAsset);
@@ -205,19 +229,42 @@ async function openAssetAlarm(page, id) {
     assert.ok(afterDrag > beforeDrag, 'Dragging moves the original node and routes its links');
     assert.ok(await page.evaluate(({ key, assetId }) => !!JSON.parse(localStorage.getItem(key)).province[assetId], { key: storageKey, assetId: firstAsset }));
     await page.reload();
+    await page.locator('[data-site-issues="ningde"]').click();
+    const siteIssues = page.locator('[data-site-issues-modal="ningde"]');
+    assert.ok(await siteIssues.getByText('缺乏日志审计服务器', { exact: true }).isVisible());
+    assert.equal(await siteIssues.locator('.site-issue-details button, .site-issue-details a').count(), 0);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('[data-site-issues="ningde"]').evaluate(node => node === document.activeElement));
+
+    const drawer = page.locator('[data-overview-issues-drawer]');
+    const issueCards = drawer.locator('article.issue-card');
+    await page.locator('[data-overview-issues-open]').click();
+    assert.equal(await issueCards.count(), 3);
+    assert.equal(await drawer.locator('button.issue-card, .issue-card button, .issue-card a').count(), 0);
+    await issueCards.first().click();
+    assert.ok(await drawer.isVisible());
+    assert.ok(await page.locator('[data-topology-detail-view]').isHidden());
+    await page.keyboard.press('Escape');
+
     await page.locator('[data-open-site-id="ningde"]').click();
     await ready(page);
     assert.equal(await nodeY(firstAsset), afterDrag, 'Province layout is shared across entrances and survives reload');
 
     await page.locator('[data-detail-status]').click();
     assert.equal(await page.locator('[data-overview-issue-count]').innerText(), '3');
-    await page.locator('[data-overview-issue-list] [data-issue-id="ISSUE-001"]').click();
-    await page.waitForFunction(() => NetworkTopology.getGraph().getElementState('ningde-asset-service-access-02').includes('attention'));
-    assert.equal(await page.locator('[data-topology-site-select]').inputValue(), 'province');
+    const beforeIssue = await page.evaluate(() => NetworkTopology.getView());
+    await issueCards.nth(1).click();
+    assert.ok(await drawer.isVisible());
+    assert.deepEqual(await page.evaluate(() => NetworkTopology.getView()), beforeIssue);
+    assert.equal(await page.locator('[data-topology-site-select]').count(), 0);
+    assert.equal(await page.locator('[data-detail-context-title]').innerText(), '福建省通信网拓扑');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('[data-detail-status]').evaluate(node => node === document.activeElement));
     await page.locator('[data-back-overview]').click();
 
     await page.locator('.backbone-router').first().click();
     await ready(page, 'backbone');
+    assert.ok(await page.locator('[data-topology-filter-tabs]').isHidden());
     await verifyScene(page);
     assert.deepEqual(await routerIdentity(), provinceRouters);
     const routerBefore = await nodeY(router);
@@ -230,7 +277,8 @@ async function openAssetAlarm(page, id) {
     await page.locator('[data-business-confirm-submit]').click();
     await page.waitForFunction(id => NetworkTopology.getGraph().getNodeData(id).style.badges[0].text === '✓', router);
     await page.locator('[data-topology-business-close="button"]').click();
-    await page.locator('[data-topology-site-select]').selectOption('province');
+    await page.locator('[data-back-overview]').click();
+    await cards.first().click();
     await ready(page);
     assert.equal(await page.evaluate(id => NetworkTopology.getGraph().getNodeData(id).style.badges[0].text, router), '✓');
     const routerLayoutY = await nodeY(router);
@@ -263,10 +311,9 @@ async function openAssetAlarm(page, id) {
     await page.waitForFunction(() => document.querySelector('#prototype-canvas').style.transform === 'scale(0.68)');
     await openAssetAlarm(page, firstAsset);
     await page.evaluate(() => {
-      const select = document.querySelector('[data-topology-site-select]');
-      for (const view of ['backbone', 'province', 'backbone', 'province']) {
-        select.value = view;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+      for (const selector of ['.backbone-router', '[data-open-site-id]', '.backbone-router', '[data-open-site-id]']) {
+        document.querySelector('[data-back-overview]').click();
+        document.querySelector(selector).click();
       }
     });
     await ready(page);

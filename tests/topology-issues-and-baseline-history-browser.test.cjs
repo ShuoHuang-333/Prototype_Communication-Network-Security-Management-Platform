@@ -18,33 +18,50 @@ function ok(value, label) { assert.ok(value, label); checks += 1; }
       const originalUrl = page.url();
       const province = await page.evaluate(() => PlatformSiteInventory.sites.flatMap(site => site.issues.map(issue => issue.title)));
       const drawer = page.locator('[data-overview-issues-drawer]');
-      await page.locator('[data-open-site-id="ningde"]').first().click();
-      for (const siteId of ['ningde', 'sanming', 'nanping']) {
-        await page.locator('[data-topology-site-select]').selectOption(siteId);
-        const expected = await page.evaluate(id => {
-          const site = PlatformSiteInventory.sites.find(item => item.id === id);
-          return { label: PlatformSiteInventory.getSiteLabel(site), issues: site.issues.map(issue => ({ title: issue.title, description: issue.description })) };
-        }, siteId);
-        await page.locator('[data-detail-status]').click();
-        eq(await drawer.locator('[data-issues-scope]').innerText(), expected.label, 'drawer labels current location');
-        eq(await drawer.locator('[data-overview-issue-count]').innerText(), String(expected.issues.length), 'drawer count uses current site');
-        eq(await drawer.locator('.issue-card__title').allTextContents(), expected.issues.map(issue => issue.title), 'only current site issue titles');
-        eq(await drawer.locator('.issue-card__description').allTextContents(), expected.issues.map(issue => issue.description), 'descriptions match overview source');
-        eq(await drawer.locator('[data-issue-site-id], .issue-card__action').count(), 0, 'lowest topology has no further drilldown');
-        if (!expected.issues.length) ok(await drawer.locator('.compliance-empty').isVisible(), 'zero findings retain empty state');
+      const topology = page.locator('[data-topology-detail-view]');
+      const dismissDrawer = async trigger => {
         await page.keyboard.press('Escape');
         ok(await drawer.isHidden(), 'Escape closes drawer');
-        ok(await page.locator('[data-detail-status]').evaluate(node => node === document.activeElement), 'drawer close restores current-site trigger');
-        eq(await page.locator('[data-topology-site-select]').inputValue(), siteId, 'opening findings retains selected topology');
-      }
-      await page.locator('[data-back-overview]').click();
-      await page.locator('[data-overview-issues-open]').click();
+        ok(await trigger.evaluate(node => node === document.activeElement), 'drawer close restores trigger focus');
+      };
+      const overviewTrigger = page.locator('[data-overview-issues-open]');
+      await overviewTrigger.click();
       eq(await drawer.locator('.issue-card__title').allTextContents(), province, 'overview retains province-wide scope');
-      eq(await drawer.locator('button.issue-card').count(), province.length, 'overview findings still offer topology drilldown');
-      await drawer.locator('button[data-overview-issues-close]').click();
+      eq(await drawer.locator('article.issue-card').count(), province.length, 'overview issues are read-only');
+      await dismissDrawer(overviewTrigger);
+
+      await page.locator('[data-open-site-id="ningde"]').first().click();
+      const topologyTrigger = page.locator('[data-detail-status]');
+      await topologyTrigger.click();
+      eq(await drawer.locator('.issue-card__title').allTextContents(), province, 'province topology retains province-wide scope');
+      eq(await drawer.locator('article.issue-card').count(), province.length, 'topology issues are read-only');
+      await dismissDrawer(topologyTrigger);
+      ok(await topology.isVisible(), 'opening findings retains the topology');
+      eq(await page.locator('[data-detail-context-title]').innerText(), '福建省通信网拓扑', 'opening findings retains the province topology');
       eq(page.url(), originalUrl, 'topology findings stay on page');
 
+      const manualAssetId = 'fuzhou-asset-terminal-01';
+      await page.waitForFunction(() => document.querySelector('[data-network-graph]').dataset.state === 'ready');
+      await page.locator('[data-device-id="' + manualAssetId + '"]').press('Shift+F10');
+      await page.locator('[data-asset-menu-action="security-evaluation"]').click();
+      await page.locator('[data-portrait-baseline-check]').click();
+      await page.locator('[data-asset-baseline-submit]').click();
+      await page.waitForFunction(assetId => SecurityScanTasks.latest({ type: 'baseline', scope: 'asset', assetId }), manualAssetId);
+      const manualTask = await page.evaluate(assetId => SecurityScanTasks.latest({ type: 'baseline', scope: 'asset', assetId }), manualAssetId);
+      ok(manualTask?.id, 'manual asset check records a task number');
+
       await page.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html');
+      await page.locator('[data-baseline-tasks-open]').click();
+      const manualRow = page.locator('[data-baseline-task-id="' + manualTask.id + '"]');
+      const taskCells = await manualRow.locator('td').allTextContents();
+      eq(taskCells.slice(1, 5), [manualTask.id, new Date(manualTask.dispatchedAt).toLocaleString('zh-CN', {
+        timeZone: 'Asia/Shanghai', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      }).replaceAll('/', '-'), manualTask.assetName, '1 台'], 'manual task preserves its number, dispatch time, asset name and single target');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(id => PlatformBaselineTaskUI.readTasks().find(task => task.id === id)?.deviceResults[0]?.status === 'success', manualTask.id);
+      await page.locator('[data-baseline-tasks-open]').click();
+      eq(await manualRow.locator('.baseline-task-status').innerText(), '核查成功', 'manual task retains its explicit result');
+      await page.keyboard.press('Escape');
       const assetId = 'fuzhou-asset-ai-server';
       const snapshot = await page.evaluate(id => {
         const site = PlatformSiteInventory.sites.find(item => item.id === 'fuzhou');
@@ -62,9 +79,17 @@ function ok(value, label) { assert.ok(value, label); checks += 1; }
         tasks.push({ id: 'LEGACY', siteLabel: asset.site, receipts: [{ targetAssetIds: [id], dispatchedAt: '2026-09-01T08:00:00+08:00' }] });
         tasks.push({ id: 'OTHER-ASSET', targetAssetIds: [assets[0].id], deviceResults: [{ assetId: assets[0].id, status: 'success', result: PlatformBaselineChecks.checkAsset(assets[0], 0) }] });
         localStorage.setItem(PlatformBaselineTaskUI.storageKey, JSON.stringify(tasks));
-        return tasks.find(task => task.id === 'H-21').deviceResults[0].result.items.map(item => PlatformBaselineChecks.detailCellValues(item));
+        const { items, passed, failed, rate } = tasks.find(task => task.id === 'H-21').deviceResults[0].result;
+        return {
+          metrics: [String(items.length), String(passed), String(failed), rate.toFixed(1) + '%'],
+          items: items.map(item => PlatformBaselineChecks.detailCellValues(item))
+        };
       }, assetId);
       await page.reload();
+      const assetName = await page.evaluate(id => PlatformSiteInventory.getSiteAssets(PlatformSiteInventory.sites[0]).find(asset => asset.id === id).name, assetId);
+      await page.locator('[data-baseline-header-filter="search"]').click();
+      await page.locator('[data-baseline-filter-keyword]').fill(assetName);
+      await page.locator('[data-baseline-filter-panel] button[type="submit"]').click();
       await page.locator('[data-baseline-open="' + assetId + '"]').click();
       const detail = page.locator('[data-baseline-detail]');
       eq(await detail.locator('[data-baseline-identity] dt').allTextContents(), ['资产IP', '型号', '所属节点', '所属安全域'], 'requested identity field order');
@@ -74,6 +99,28 @@ function ok(value, label) { assert.ok(value, label); checks += 1; }
       const history = detail.locator('#baseline-detail-history-panel');
       const table = history.locator('table');
       const shown = table.locator('tbody tr:not([data-content-empty]):visible');
+      const headings = ['序号', '任务编号', '下发时间', '执行状态', '核查项数', '合格项数', '不合格项数', '合规率'];
+      eq(await table.locator('thead th').allTextContents(), headings, 'history contains only the eight data columns');
+      eq(await table.locator('tbody button, tbody a').count(), 0, 'history rows are read-only');
+      const alignment = await table.evaluate(table => {
+        const row = table.querySelector('tbody tr:not([hidden])');
+        function textBox(element) {
+          const range = new Range();
+          range.selectNodeContents(element);
+          return range.getBoundingClientRect();
+        }
+        return Array.from(table.tHead.rows[0].cells).flatMap((heading, index) => {
+          const cell = row.cells[index];
+          const title = heading.querySelector('.table-header-cell > span') || heading;
+          const headerBox = textBox(title);
+          const valueBox = cell.firstElementChild?.getBoundingClientRect() || textBox(cell);
+          const offset = index === 0
+            ? (headerBox.left + headerBox.right - valueBox.left - valueBox.right) / 2
+            : headerBox.left - valueBox.left;
+          return Math.abs(offset) > 1 ? [title.textContent] : [];
+        });
+      });
+      eq(alignment, [], 'data and column labels share a horizontal anchor');
       eq(await history.locator('[data-content-total]').innerText(), '总共 24 条数据', 'history includes only explicit asset targets');
       eq(await shown.count(), 20, 'history defaults to twenty rows');
       eq(await history.locator('[data-content-size]').inputValue(), '20', 'default history page size');
@@ -82,39 +129,27 @@ function ok(value, label) { assert.ok(value, label); checks += 1; }
       eq(await shown.count(), 4, 'history pagination reaches remaining records');
       const legacy = shown.filter({ hasText: 'LEGACY' });
       ok((await legacy.innerText()).includes('核查中'), 'legacy acknowledgements do not invent success');
-      await legacy.locator('[data-baseline-history-result]').click();
-      await detail.locator('.baseline-history-result [data-content-inline-back]').click();
-      eq(await history.locator('[data-content-page]').innerText(), '2', 'history detail return retains pagination');
       await history.locator('[data-content-prev]').click();
       const success = shown.filter({ hasText: 'H-21' });
-      const resultButton = success.locator('[data-baseline-history-result]');
-      await resultButton.click();
-      const inline = detail.locator('.baseline-history-result');
-      eq(await page.locator('[role="dialog"]:visible').count(), 1, 'history result uses the same dialog');
-      eq(await inline.locator('tbody tr:not([data-content-empty])').evaluateAll(rows => rows.map(row => Array.from(row.cells).slice(1).map(cell => cell.textContent))), snapshot, 'history displays the stored task snapshot');
-      await inline.locator('[data-tcc-filter="3"]').click();
-      await detail.locator('.table-header-filter-panel').getByLabel('合格', { exact: true }).check();
-      await detail.getByRole('button', { name: '应用', exact: true }).click();
-      ok((await inline.locator('tbody tr:visible td:nth-child(4)').allTextContents()).every(value => value === '合格'), 'history details reuse result filtering');
-      await page.keyboard.press('Escape');
-      ok(await history.isVisible(), 'Escape restores historical list');
-      ok(await resultButton.evaluate(node => node === document.activeElement), 'return restores historical row focus');
+      eq(await success.locator('td:nth-child(n+5)').allTextContents(), snapshot.metrics, 'history displays numbers from the stored task snapshot');
       const failed = shown.filter({ hasText: 'H-22' });
-      await failed.locator('[data-baseline-history-result]').click();
-      eq(await inline.locator('th').count(), 8, 'failed history retains all result columns');
-      ok((await inline.locator('tbody').innerText()).includes('本次设备核查失败'), 'failed snapshot has its own empty state');
-      eq(await inline.locator('.baseline-history-metrics dd').allTextContents(), ['核查失败', '—', '—', '—', '—'], 'failed result never borrows supplied stale counts');
-      await inline.locator('[data-content-inline-back]').click();
+      eq(await failed.locator('td:nth-child(n+4)').allTextContents(), ['核查失败', '—', '—', '—', '—'], 'failed history keeps its execution state and missing metrics');
       await history.locator('[data-tcc-filter="1"]').click();
       await detail.locator('[name="keyword"]').fill('no such task');
       await detail.getByRole('button', { name: '应用', exact: true }).click();
-      eq(await table.locator('th').count(), 9, 'empty history keeps headers');
+      eq(await table.locator('th').allTextContents(), headings, 'empty history keeps all eight headers');
+      eq(await table.locator('td.monitor-empty').getAttribute('colspan'), '8', 'empty row spans the history table');
       eq(await history.locator('[data-content-total]').innerText(), '总共 0 条数据', 'empty history keeps pagination');
       await history.locator('[data-baseline-history-reset]').click();
       eq(await history.locator('[data-content-total]').innerText(), '总共 24 条数据', 'history reset clears search');
       await detail.locator('[data-baseline-detail-tab="results"]').click();
       ok(await detail.locator('#baseline-detail-results-panel').isVisible(), 'current result remains accessible');
-      await detail.locator('button[data-baseline-back]').click();
+      await detail.locator('[data-baseline-detail-close]').click();
+      await page.locator('[data-baseline-tasks-open]').click();
+      await page.locator('[data-baseline-task-id="H-21"] [data-task-detail]').click();
+      await page.locator('.baseline-task-detail [data-task-result]').click();
+      eq(await detail.locator('[data-baseline-items] tr:not([data-content-empty])').evaluateAll(rows => rows.map(row => Array.from(row.cells).slice(1).map(cell => cell.textContent))), snapshot.items, 'per-task device details still show the original snapshot');
+      await detail.locator('[data-baseline-detail-close]').click();
       await page.locator('[data-baseline-header-filter="search"]').click();
       await page.locator('[data-baseline-filter-keyword]').fill('宁德');
       await page.locator('[data-baseline-filter-panel] button[type="submit"]').click();

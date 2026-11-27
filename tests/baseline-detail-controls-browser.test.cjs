@@ -14,32 +14,33 @@ let checks=0;const errors=[];const eq=(a,b,s)=>{assert.deepEqual(a,b,s);checks++
   if(width===1920)await page.screenshot({path:path.join(__dirname,'../outputs/基线高频项影响占比.png')});
   await page.locator('[data-baseline-open]').first().click();
   const modal=page.locator('[data-baseline-detail]'),table=modal.locator('.monitor-table--baseline-items');
-  const rows=()=>table.locator('tbody tr:not([hidden])').evaluateAll(nodes=>nodes.filter(row=>row.cells.length===6).map(row=>[...row.cells].map(cell=>cell.textContent)));
+  const results=modal.locator('#baseline-detail-results-panel');
+  const rows=()=>table.locator('tbody tr:not([hidden])').evaluateAll(nodes=>nodes.filter(row=>row.cells.length===8).map(row=>[...row.cells].map(cell=>cell.textContent)));
   const corpus=await rows();eq(corpus.length,8,'eight applicable items');
-  eq(await table.locator('[data-tcc-sort]').count(),0,'qualitative baseline fields are not sorted');
+  eq(await table.locator('[data-tcc-sort]').count(),2,'item name and status support sorting');
   eq(await table.locator('[data-tcc-kind="enum"]').count(),3,'dimension, rule catalogue and result use enums');
-  eq(await table.locator('[data-tcc-kind="text"]').count(),2,'requirements and current configuration use text search');
+  eq(await table.locator('[data-tcc-kind="text"]').count(),4,'four narrative fields use text search');
   eq(await modal.locator('[data-baseline-item-filter]').count(),0,'duplicate dropdown removed');
   async function open(index){await table.locator('[data-tcc-filter="'+index+'"]').click();return modal.locator('.table-header-filter-panel');}
   async function applyEnum(index,values){const form=await open(index);for(const value of values)await form.getByLabel(value,{exact:true}).check();await form.getByRole('button',{name:'应用',exact:true}).click();}
-  await applyEnum(5,['不合格']);
-  eq((await rows()).map(r=>r[2]),corpus.filter(r=>r[5]==='不合格').map(r=>r[2]),'enum result matches exact outcome');
+  await applyEnum(3,['不合格']);
+  eq((await rows()).map(r=>r[1]),corpus.filter(r=>r[3]==='不合格').map(r=>r[1]),'enum result matches exact outcome');
   eq(await modal.locator('[data-baseline-detail-filter="fail"]').getAttribute('aria-pressed'),'true','summary metric shares result condition');
-  const keyword=corpus.find(r=>r[5]==='不合格')[4].slice(0,3);let form=await open(4);await form.locator('[name="keyword"]').fill('  '+keyword+'  ');await form.getByRole('button',{name:'应用',exact:true}).click();
-  eq((await rows()).map(r=>r[2]),corpus.filter(r=>r[5]==='不合格' && r[4].includes(keyword)).map(r=>r[2]),'text search intersects result enum');
-  form=await open(2);eq((await form.locator('[name="choices"]').evaluateAll(nodes=>nodes.map(n=>n.value))).sort(),corpus.map(r=>r[2]).sort(),'rule choices use full asset scope after other filters');
+  const keyword=corpus.find(r=>r[3]==='不合格')[5];let form=await open(5);await form.locator('[name="keyword"]').fill('  '+keyword+'  ');await form.getByRole('button',{name:'应用',exact:true}).click();
+  eq((await rows()).map(r=>r[1]),corpus.filter(r=>r[3]==='不合格' && r[5].includes(keyword)).map(r=>r[1]),'text search intersects result enum');
+  form=await open(1);eq((await form.locator('[name="choices"]').evaluateAll(nodes=>nodes.map(n=>n.value))).sort(),corpus.map(r=>r[1]).sort(),'rule choices use full asset scope after other filters');
   const bounds=await form.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1;});ok(bounds,'popover remains within viewport');
-  await page.keyboard.press('Escape');eq(await modal.isVisible(),true,'Escape closes dropdown only');ok(await table.locator('[data-tcc-filter="2"]').evaluate(n=>n===document.activeElement),'Escape restores trigger focus');
+  await page.keyboard.press('Escape');eq(await modal.isVisible(),true,'Escape closes dropdown only');ok(await table.locator('[data-tcc-filter="1"]').evaluate(n=>n===document.activeElement),'Escape restores trigger focus');
   await modal.locator('[data-baseline-detail-filter="pass"]').click();eq(await rows(),[],'summary changes same result condition while preserving text search');
-  eq(await table.locator('th').count(),6,'empty table preserves all fields');eq(await modal.locator('[data-content-total]').innerText(),'总共 0 条数据','empty table retains pagination');
+  eq(await table.locator('th').count(),8,'empty table preserves all fields');eq(await results.locator('[data-content-total]').innerText(),'总共 0 条数据','empty table retains pagination');
   eq(await modal.locator('[data-baseline-detail-remove]').count(),2,'both active conditions remain visible');
-  await modal.locator('[data-baseline-detail-remove="4"]').click();eq((await rows()).map(r=>r[2]),corpus.filter(r=>r[5]==='合格').map(r=>r[2]),'clear one column retains result');
-  form=await open(5);eq(await form.locator('[name="choices"]:checked').evaluateAll(nodes=>nodes.map(n=>n.value)),['合格'],'header restores metric-selected enum');await form.getByRole('button',{name:'关闭',exact:true}).click();
-  await modal.locator('[data-content-size]').selectOption('50');await modal.locator('[data-baseline-items-reset]').click();eq(await rows(),corpus,'reset restores complete asset scope');eq(await modal.locator('[data-content-size]').inputValue(),'50','reset retains chosen page size');
-  await applyEnum(1,[corpus[0][1]]);eq((await rows()).map(r=>r[2]),corpus.filter(r=>r[1]===corpus[0][1]).map(r=>r[2]),'dimension enum uses exact match');
+  await modal.locator('[data-baseline-detail-remove="5"]').click();eq((await rows()).map(r=>r[1]),corpus.filter(r=>r[3]==='合格').map(r=>r[1]),'clear one column retains result');
+  form=await open(3);eq(await form.locator('[name="choices"]:checked').evaluateAll(nodes=>nodes.map(n=>n.value)),['合格'],'header restores metric-selected enum');await page.keyboard.press('Escape');
+  await results.locator('[data-content-size]').selectOption('50');await modal.locator('[data-baseline-items-reset]').click();eq(await rows(),corpus,'reset restores complete asset scope');eq(await results.locator('[data-content-size]').inputValue(),'50','reset retains chosen page size');
+  await applyEnum(2,[corpus[0][2]]);eq((await rows()).map(r=>r[1]),corpus.filter(r=>r[2]===corpus[0][2]).map(r=>r[1]),'dimension enum uses exact match');
   await modal.locator('[data-baseline-items-reset]').click();
   if(width===1920)await page.screenshot({path:path.join(__dirname,'../outputs/基线核查明细表头操作.png')});
-  await modal.locator('[data-baseline-back]').last().click();await page.locator('[data-baseline-open]').nth(1).click();eq(await modal.locator('[data-baseline-detail-remove]').count(),0,'another asset does not inherit prior conditions');
+  await modal.locator('[data-baseline-detail-close]').click();await page.locator('[data-baseline-open]').nth(1).click();eq(await modal.locator('[data-baseline-detail-remove]').count(),0,'another asset does not inherit prior conditions');
   eq(await page.locator('[role="dialog"]:visible').count(),1,'single detail modal');await context.close();
  }eq(errors,[],'no runtime errors');console.log(JSON.stringify({checks,widths:[1920,807],errors},null,2));}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -240,7 +240,8 @@
 .operation-monitor-page .operation-assets-table tbody tr:hover { background: #e4f6f0; }
 .operation-monitor-page .operation-list-footer { background: #f8fcfb; }
 
-.operation-tabs { display:flex; gap:6px; height:44px; margin-bottom:10px; }
+.operation-view-toolbar { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.operation-tabs { display:flex; gap:6px; height:44px; }
 .operation-tabs button { min-width:160px; padding:0 22px; border:1px solid #cce7e1; border-radius:8px 8px 0 0; color:#315b58; background:linear-gradient(#faffff,#e6f5f2); font:inherit; font-weight:600; }
 .operation-tabs button[aria-selected="true"] { color:#fff; border-color:#007963; background:linear-gradient(120deg,#00a581,#006952); }
 

@@ -49,9 +49,15 @@
     } catch (_) { return memoryState || base; }
   }
 
-  function write(state) {
-    memoryState = state;
-    try { window.localStorage.setItem(storageKey, JSON.stringify(state)); return true; } catch (_) { return false; }
+  function write(state, { requireStorage = false } = {}) {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(state));
+      memoryState = state;
+      return true;
+    } catch (_) {
+      if (!requireStorage) memoryState = state;
+      return false;
+    }
   }
 
   function nextVersion(version) {

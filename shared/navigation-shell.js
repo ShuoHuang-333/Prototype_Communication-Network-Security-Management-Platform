@@ -28,6 +28,9 @@
   const getPageContext = platformNavigation.getPageContext;
   const currentPageId = document.body.dataset.pageId || "home";
   const currentContext = getPageContext(currentPageId);
+  const specMode = new URLSearchParams(window.location.search).get('spec');
+  const hasSpecMode = specMode === '0' || specMode === '1';
+  const specEnabled = specMode === '1' && currentContext?.item?.spec;
 
   /*
    * 当前脚本永远位于项目根目录下的 shared/ 文件夹中。
@@ -56,8 +59,31 @@
    * 将配置中的页面路径转换成完整链接。
    * 这样无论当前 HTML 位于 pages 的哪一层，都不需要手写 ../../../。
    */
-  function resolvePageUrl(relativePath) {
+  function resolveProjectUrl(relativePath) {
     return new URL(relativePath, projectRootUrl).href;
+  }
+
+  function withSpecMode(url) {
+    if (hasSpecMode && !url.searchParams.has('spec')) url.searchParams.set('spec', specMode);
+    return url.href;
+  }
+
+  function resolvePageUrl(relativePath) {
+    return withSpecMode(new URL(relativePath, projectRootUrl));
+  }
+
+  function inheritSpecModeOnPageLinks() {
+    if (!hasSpecMode) return;
+    const rootPath = projectRootUrl.pathname;
+    document.querySelectorAll('a[href]:not([download])').forEach(link => {
+      if (link.origin !== projectRootUrl.origin) return;
+      const path = link.pathname;
+      const isHome = path === rootPath || path === rootPath + 'index.html';
+      const isPage = path.startsWith(rootPath + 'pages/') && path.endsWith('.html');
+      if (!isHome && !isPage) return;
+      const href = withSpecMode(new URL(link.href));
+      if (href !== link.href) link.href = href;
+    });
   }
   
   const secondaryPages = navigation.flatMap(group => group.children).filter(item => item.ready);
@@ -83,6 +109,7 @@
       'resource-management': '<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/><path d="M12 13v8"/>',
       'system-management': '<path d="m9 3-1 3-3 1-2 4 2 3 1 3 4 3 3-1 3-1 3-4-1-3-1-3-4-2z"/><circle cx="12" cy="11.5" r="3.5"/>',
       bell: '<path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4M12 2v2"/>',
+      document: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
       user: '<circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/>',
       chevron: '<path d="m9 5 7 7-7 7"/>',
       close: '<path d="m6 6 12 12M18 6 6 18"/>'
@@ -231,7 +258,7 @@
       if (window[globalName]) continue;
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = resolvePageUrl(path); script.onload = resolve; script.onerror = reject;
+        script.src = resolveProjectUrl(path); script.onload = resolve; script.onerror = reject;
         document.head.appendChild(script);
       });
     }
@@ -351,6 +378,60 @@
       }
     });
   }
+
+  function bindPageSpec() {
+    if (!specEnabled) return;
+    const anchors = [...document.querySelectorAll('[data-page-spec-anchor]')];
+    if (!anchors.length) return;
+
+    const trigger = document.createElement('button');
+    trigger.id = 'page-spec-entry';
+    trigger.type = 'button';
+    trigger.className = 'page-spec-trigger';
+    trigger.dataset.pageSpecTrigger = '';
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = icon('document') + '<span>需求说明</span>';
+
+    function placeTrigger() {
+      const anchor = anchors.find(node => !node.closest('[hidden]'));
+      if (!anchor) return;
+      if (anchor.dataset.pageSpecAnchor === 'after') {
+        if (anchor.nextElementSibling !== trigger) anchor.after(trigger);
+      } else if (anchor.previousElementSibling !== trigger) {
+        anchor.before(trigger);
+      }
+    }
+
+    placeTrigger();
+    new MutationObserver(placeTrigger).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['data-spec-view']
+    });
+
+    let drawer;
+    trigger.addEventListener('click', async () => {
+      if (drawer) {
+        drawer.toggle();
+        return;
+      }
+      if (window.location.protocol === 'file:') {
+        showToast('请通过本地 HTTP 启动方式查看需求说明。');
+        return;
+      }
+
+      trigger.disabled = true;
+      try {
+        const reader = await import(resolveProjectUrl('shared/page-spec.js?v=3'));
+        drawer = await reader.mountDrawer(trigger, currentPageId);
+        if (!trigger.closest('[inert]')) drawer.toggle();
+      } catch (error) {
+        console.error('需求说明无法打开。', error);
+        showToast('需求说明暂不可用，请刷新后重试。');
+      } finally {
+        trigger.disabled = false;
+      }
+    });
+  }
   
   /*
    * 一级菜单的交互规则：
@@ -441,8 +522,10 @@
   
   renderHeader();
   renderTabs();
+  inheritSpecModeOnPageLinks();
   updateHeaderClock();
   bindNavigationEvents();
+  bindPageSpec();
   document.querySelector('[data-function-tabs]')?.addEventListener('scroll', updateTabsOverflow);
   window.addEventListener('resize', updateTabsOverflow);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeHeaderAlarms, { once: true });

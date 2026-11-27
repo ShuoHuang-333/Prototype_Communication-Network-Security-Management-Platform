@@ -7,22 +7,24 @@
   <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261029-3">
+  <link rel="stylesheet" href="../../security-overview/monitoring-pages.css?v=20261030-schedule-confirm">
   <link rel="stylesheet" href="../system-management.css?v=20261029-1">
-  <link rel="stylesheet" href="parameter-management.css?v=20261029-1">
+  <link rel="stylesheet" href="parameter-management.css?v=20261123-catalogs">
 </head>
 <body data-page-id="system-management.parameter-management">
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
     <header id="app-header"></header>
     <main class="sm-page parameter-page" aria-label="参数管理">
       <nav class="parameter-sidebar" aria-label="参数管理功能目录">
-        <button class="parameter-menu-item is-active" type="button" aria-current="page" data-parameter-current><span>参数管理</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item is-active" type="button" aria-current="page" data-parameter-current data-parameter-view="gateway"><span>参数管理</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>USB接入白名单</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>告警缺陷设置</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>同步规则设置</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>告警流向规则设置</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>运维配置</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>告警配置</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
-        <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>全部核查项</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+        <button class="parameter-menu-item" type="button" data-parameter-view="rules">全部核查项</button>
+        <button class="parameter-menu-item" type="button" data-parameter-view="vulnerability-library">漏洞库</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable><span>平台提醒设置</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>左侧树设置</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>设备策略管理</button>
@@ -32,7 +34,7 @@
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>自定义页面</button>
         <button class="parameter-menu-item" type="button" data-parameter-unavailable>业务申请单</button>
       </nav>
-      <section class="sm-workspace parameter-workspace" aria-label="网关机组参数列表">
+      <section class="sm-workspace parameter-workspace" data-parameter-panel="gateway" aria-label="网关机组参数列表">
         <div class="sm-toolbar">
           <div class="sm-toolbar-group"><button type="button" class="button-primary" data-parameter-add>新增</button></div>
           <div class="sm-toolbar-group">
@@ -46,14 +48,29 @@
         </div>
         <nav class="sm-pagination content-pagination" data-parameter-pagination aria-label="参数列表分页"></nav>
       </section>
+        <section class="parameter-catalog parameter-rule-catalog" data-parameter-panel="rules" hidden aria-label="全部核查项">
+          <div class="monitor-filters"><label>规则名称 <input type="search" data-rule-search placeholder="输入规则名称或编号"></label><label>设备分类 <select data-rule-family><option value="">全部分类</option></select></label><label>适用状态 <select data-rule-state><option value="">全部状态</option><option value="enabled">已启用</option><option value="disabled">已停用</option></select></label><button type="button" class="button-secondary" data-rule-reset>重置</button></div>
+          <div class="monitor-table-scroll"><table class="monitor-table baseline-results-table baseline-rule-table"><thead><tr><th scope="col">规则编号</th><th scope="col">核查维度</th><th scope="col">规则名称</th><th scope="col">适用类型</th><th scope="col">版本</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead><tbody data-rule-rows></tbody></table></div>
+          <nav class="baseline-pagination" aria-label="基线规则库分页"><span data-rule-total></span><button type="button" data-rule-prev aria-label="上一页" title="上一页">‹</button><span class="baseline-pagination__current" data-rule-page aria-current="page">1</span><button type="button" data-rule-next aria-label="下一页" title="下一页">›</button><select data-rule-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select><label>跳至 <input type="number" data-rule-jump aria-label="跳至页码" min="1" step="1" value="1"> 页</label></nav>
+        </section>
+
+        <section class="parameter-catalog parameter-vulnerability-catalog" data-parameter-panel="vulnerability-library" hidden aria-labelledby="vulnerability-library-title">
+          <header class="monitor-card-head"><h3 id="vulnerability-library-title">漏洞库</h3><div><span data-vuln-update-status aria-live="polite"></span><button type="button" class="button-secondary" data-vuln-library-reset>重置</button><button type="button" class="button-primary" data-vuln-library-update>一键更新</button></div></header>
+          <div class="monitor-table-scroll"><table class="monitor-table baseline-results-table vulnerability-library-table" data-vuln-library-table><thead><tr><th scope="col">CVE编号</th><th scope="col">漏洞名称</th><th scope="col">级别</th><th scope="col">CVSS得分</th><th scope="col">软件名称</th><th scope="col">漏洞描述</th><th scope="col">解决办法</th><th scope="col">漏洞公开时间</th><th scope="col">漏洞更新时间</th></tr></thead><tbody data-vuln-library-rows></tbody></table></div>
+        </section>
     </main>
   </div></div></div>
-  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
-  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/navigation.config.js?v=20261119-monitor-specs"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261119-monitor-specs"></script>
   <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
   <script defer src="../../../shared/table-column-controls.js?v=20261029-3"></script>
+  <script defer src="../../../shared/site-inventory-demo.js"></script>
+  <script defer src="../../security-overview/monitoring-demo.js?v=20261104-baseline-url-1"></script>
+  <script defer src="../../../shared/baseline-checks.js?v=20261104-reference-fidelity-3"></script>
+  <script defer src="../../../shared/baseline-governance.js"></script>
   <script defer src="../system-management-ui.js?v=20261029-1"></script>
-  <script defer src="parameter-management.js?v=20261029-1"></script>
+  <script defer src="parameter-management.js?v=20261123-catalogs"></script>
+  <script defer src="parameter-catalogs.js?v=20261123-catalogs"></script>
 </body>
 </html>

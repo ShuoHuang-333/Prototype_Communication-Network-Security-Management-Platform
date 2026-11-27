@@ -30,6 +30,12 @@
           label: "网络架构安全监测",
           icon: "▦",
           href: "pages/security-overview/network-architecture/network-architecture-security-monitoring.html",
+          spec: {
+            document: "docs/安全全景监测/网络架构安全监测/网络架构安全监视总览页需求规范.md",
+            views: {
+              topology: "docs/安全全景监测/网络架构安全监测/网络架构安全监视地市拓扑页需求规范.md"
+            }
+          },
           ready: true
         },
         {
@@ -38,6 +44,7 @@
           label: "基线安全监测",
           icon: "▤",
           href: "pages/security-overview/baseline-security/baseline-security-monitoring.html",
+          spec: { document: "docs/安全全景监测/基线安全监测/基线安全监测页需求规范.md" },
           ready: true
         },
         {
@@ -46,6 +53,7 @@
           label: "运行安全监测",
           icon: "◔",
           href: "pages/security-overview/operation-security/operation-security-monitoring.html",
+          spec: { document: "docs/安全全景监测/运行安全监测/运行安全监测页需求规范.md" },
           ready: true
         },
         {
@@ -54,6 +62,7 @@
           label: "运维管理安全监测",
           icon: "▧",
           href: "pages/security-overview/operation-management-security/operation-management-security-monitoring.html",
+          spec: { document: "docs/安全全景监测/运维管理安全监测/运维管理安全监测页需求规范.md" },
           ready: true
         },
         {
@@ -62,6 +71,7 @@
           label: "网络攻击监测",
           icon: "◇",
           href: "pages/security-overview/network-attack/network-attack-monitoring.html",
+          spec: { document: "docs/安全全景监测/网络攻击监测/网络攻击监测页需求规范.md" },
           ready: true
         },
         {
@@ -70,6 +80,7 @@
           label: "告警监视",
           icon: "♧",
           href: "pages/security-overview/alarm-monitoring/alarm-monitoring.html",
+          spec: { document: "docs/安全全景监测/告警监视/告警监视页需求规范.md" },
           ready: true
         }
       ]

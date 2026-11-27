@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>运行安全监测 - 电力通信网网络安全监测平台</title>
-  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261119-spec-color">
   <link rel="stylesheet" href="../monitoring-pages.css">
-  <link rel="stylesheet" href="operation-security-monitoring.css?v=20261113-runtime-3">
+  <link rel="stylesheet" href="operation-security-monitoring.css?v=20261119-monitor-specs">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261023-5">
@@ -15,7 +15,10 @@
   <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
     <header id="app-header" data-operation-background></header>
     <main class="page-content monitor-page operation-monitor-page" aria-label="运行安全监测" data-operation-background>
-      <nav class="operation-tabs" aria-label="运行安全监测视图"><button type="button" data-operation-tab="runtime" aria-selected="true">运行指标监测</button><button type="button" data-operation-tab="configuration" aria-selected="false">策略配置监测</button><button type="button" data-operation-tab="redundancy" aria-selected="false">冗余监测</button></nav>
+      <div class="operation-view-toolbar">
+        <nav class="operation-tabs" aria-label="运行安全监测视图"><button type="button" data-operation-tab="runtime" aria-selected="true">运行指标监测</button><button type="button" data-operation-tab="configuration" aria-selected="false">纵密策略配置监测</button></nav>
+        <template data-page-spec-anchor></template>
+      </div>
       <div data-operation-runtime-panel>
       <div class="monitor-kpis" data-operation-kpis></div>
       <div class="operation-layout">
@@ -34,7 +37,7 @@
 
       </div>
       </div>
-      <section class="operation-config" data-operation-config hidden aria-label="策略配置监测"></section>
+      <section class="operation-config" data-operation-config hidden aria-label="纵密策略配置监测"></section>
       <section class="operation-config" data-operation-redundancy hidden aria-label="冗余监测"></section>
       <div class="config-drawer" data-config-drawer hidden></div>
     </main>
@@ -61,8 +64,8 @@
       </section>
     </div>
   </div></div></div>
-  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
-  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/navigation.config.js?v=20261119-monitor-specs"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261119-spec-color"></script>
   <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
   <script defer src="../../../shared/site-inventory-demo.js"></script>
   <script defer src="../../../shared/security-scan-tasks.js"></script>

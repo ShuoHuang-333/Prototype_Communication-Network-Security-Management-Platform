@@ -556,7 +556,8 @@ a:focus-visible {
 }
 
 .button-primary,
-.button-secondary {
+.button-secondary,
+.page-spec-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -592,6 +593,24 @@ a:focus-visible {
   color: var(--color-primary);
   border-color: var(--color-primary);
 }
+
+.page-spec-trigger {
+  flex: 0 0 auto;
+  gap: 6px;
+  padding-inline: 12px;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-warning) 52%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-warning) 66%, var(--color-surface));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.page-spec-trigger svg { width: 16px; height: 16px; }
+.page-spec-trigger:is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--color-warning) 76%, var(--color-surface));
+}
+.page-spec-trigger:target { outline: 3px solid var(--color-error); outline-offset: 1px; }
+.page-spec-trigger:disabled { cursor: wait; }
 
 /* ------------------------------------------------------------
  * 6. 通用提示消息

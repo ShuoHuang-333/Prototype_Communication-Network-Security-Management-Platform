@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
-  <link rel="stylesheet" href="../../../styles/common.css?v=20261023-nav-1">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261118-province-topology">
-  <link rel="stylesheet" href="site-topology.css?v=20261022-2">
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261119-spec-color">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261126-topology-compact-stats">
+  <link rel="stylesheet" href="site-topology.css?v=20261125-issues">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261030-transmission-2">
-  <link rel="stylesheet" href="network-topology.css?v=20261112-topology-feedback">
+  <link rel="stylesheet" href="network-topology.css?v=20261126-topology-asset-stats">
   <link rel="stylesheet" href="portrait-behaviors.css?v=20261024-2">
   <link rel="stylesheet" href="portrait-layout.css?v=20261024-2">
   <link rel="stylesheet" href="portrait-space-overview.css?v=20261030-space-devices">
@@ -41,11 +41,12 @@
                     <h3 class="panel-card__title" id="architecture-title">福建省传输网管网安全防护架构图</h3>
                   </div>
                   <div class="architecture-panel__header-actions">
-                    <button class="overview-issues-trigger" type="button" data-overview-issues-open aria-controls="overview-issues-drawer" aria-expanded="false"><span class="overview-issues-trigger__icon" aria-hidden="true">!</span><span>不合规项</span><strong data-overview-issue-trigger-count>0</strong></button>
+                    <button class="button-primary" type="button" data-architecture-check-open aria-haspopup="dialog" aria-controls="architecture-check-dialog">架构合规检查</button>
+                    <button class="overview-issues-trigger" type="button" data-overview-issues-open data-page-spec-anchor="after" aria-controls="overview-issues-drawer" aria-expanded="false"><span data-overview-issue-trigger-count>0</span><span>项不合规</span></button>
                   </div>
                 </header>
 
-                <div class="architecture-viewport" data-architecture-viewport tabindex="0" aria-label="可上下左右滚动和拖拽的传输网管网安全防护架构图">
+                <div class="architecture-viewport" data-architecture-viewport data-spec-workspace tabindex="0" aria-label="可上下左右滚动和拖拽的传输网管网安全防护架构图">
                   <div class="architecture-canvas-stage" data-architecture-canvas-stage>
                     <div class="architecture-canvas" data-architecture-canvas>
                       <div class="control-center-row" data-control-center-row aria-label="省信通公司与宁德市公司"></div>
@@ -76,18 +77,37 @@
                   <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title tabindex="-1">福建省通信网拓扑</strong>
                 </div>
               </div>
-              <div class="detail-context-bar__status"><label class="detail-context-bar__site">视图 <select data-topology-site-select aria-label="切换拓扑视图">
-                <option value="province">全省通信网</option>
-                <option value="backbone">传输网管网</option>
-              </select></label>
-                <button type="button" class="status-tag status-tag--success" data-detail-status aria-controls="overview-issues-drawer" aria-expanded="false">未发现不合规</button>
+              <div class="detail-context-bar__status">
+                <button type="button" class="status-tag status-tag--success" data-detail-status data-page-spec-anchor="after" aria-controls="overview-issues-drawer" aria-expanded="false">0项不合规</button>
               </div>
             </div>
 
-                <div class="topology-viewport" data-topology-viewport tabindex="0" aria-label="网络拓扑，拖动设备调整位置，拖动空白处平移，滚轮缩放">
+                <div class="topology-viewport" data-topology-viewport data-spec-workspace data-spec-right-inset="44" data-spec-bottom-inset="56" tabindex="0" aria-label="网络拓扑，拖动设备调整位置，拖动空白处平移，滚轮缩放">
                   <div class="network-graph" data-network-graph aria-label="网络拓扑" aria-busy="false"></div>
+                  <dl class="topology-asset-stats" aria-label="资产统计">
+                    <div class="topology-asset-stat">
+                      <dt><span class="topology-asset-stat__icon topology-asset-stat__icon--unknown" aria-hidden="true"><img src="assets/topology-icons/server.svg" alt=""></span>未知资产</dt>
+                      <dd><strong data-topology-asset-count="unknown">0</strong> 台</dd>
+                    </div>
+                    <div class="topology-asset-stat">
+                      <dt><span class="topology-asset-stat__icon" aria-hidden="true"><img src="assets/topology-icons/terminal.svg" alt=""></span>主机设备</dt>
+                      <dd><strong data-topology-asset-count="host">0</strong> 台</dd>
+                    </div>
+                    <div class="topology-asset-stat">
+                      <dt><span class="topology-asset-stat__icon" aria-hidden="true"><img src="assets/topology-icons/encryption.svg" alt=""></span>安防设备</dt>
+                      <dd><strong data-topology-asset-count="security">0</strong> 台</dd>
+                    </div>
+                    <div class="topology-asset-stat">
+                      <dt><span class="topology-asset-stat__icon" aria-hidden="true"><img src="assets/topology-icons/switch.svg" alt=""></span>网络设备</dt>
+                      <dd><strong data-topology-asset-count="network">0</strong> 台</dd>
+                    </div>
+                    <div class="topology-asset-stat">
+                      <dt><span class="topology-asset-stat__icon" aria-hidden="true"><img src="assets/topology-icons/gateway-otn.svg" alt=""></span>传输设备</dt>
+                      <dd><strong data-topology-asset-count="transmission">0</strong> 台</dd>
+                    </div>
+                  </dl>
                   <div class="network-status" data-network-status role="status" aria-live="polite" hidden></div>
-                  <div class="network-empty" data-network-empty hidden>当前筛选下暂无设备，请调整数据过滤条件。</div>
+                  <div class="network-empty" data-network-empty hidden>当前范围暂无拓扑资产。</div>
                   <div class="network-view-tools" aria-label="拓扑缩放工具"><span data-topology-scale hidden>100%</span><button type="button" data-network-action="zoom-out" aria-label="缩小拓扑" title="缩小拓扑">−</button><button type="button" data-network-action="zoom-in" aria-label="放大拓扑" title="放大拓扑">＋</button></div>
                   <div class="topology-transform" data-topology-transform>
                       <div class="topology-canvas" data-topology-canvas>
@@ -95,10 +115,10 @@
                         <div class="topology-asset-layer" data-topology-asset-layer aria-label="拓扑资产图标"></div>
                     </div>
                   </div>
-                  <button class="topology-filter-tab" type="button" data-topology-filter-open aria-controls="topology-filter-drawer" aria-expanded="false">
-                    <span aria-hidden="true">筛</span>
-                    <strong>数据过滤</strong>
-                  </button>
+                  <div class="topology-filter-tabs" role="group" aria-label="拓扑工具" data-topology-filter-tabs hidden>
+                    <button class="topology-filter-tab" type="button" data-topology-filter-open="nodes" aria-controls="topology-filter-drawer" aria-expanded="false" disabled>资产</button>
+                    <button class="topology-filter-tab" type="button" data-topology-filter-open="connections" aria-controls="topology-filter-drawer" aria-expanded="false" disabled>连线</button>
+                  </div>
                   <div class="topology-context-menu" data-topology-context-menu role="menu" aria-label="拓扑操作菜单" hidden>
                     <button type="button" role="menuitem" data-topology-menu-action="global-view">全局显示</button>
                     <button type="button" role="menuitem" data-topology-menu-action="remap">重新测绘</button>
@@ -113,13 +133,6 @@
                   <div class="asset-context-menu" data-asset-context-menu role="menu" aria-label="资产操作菜单" hidden></div>
                 </div>
 
-                <footer class="actual-topology-card__footer">
-                  <span data-detail-metric="total"><span data-detail-metric-label="total">资产总数</span> <strong data-detail-device-total>0</strong><span data-detail-metric-unit="total"> 台</span></span>
-                  <span data-detail-metric="secondary"><span data-detail-metric-label="secondary">主机资产</span> <strong data-detail-domain-total>0</strong><span data-detail-metric-unit="secondary"> 台</span></span>
-                  <span data-detail-metric="tertiary"><span data-detail-metric-label="tertiary">交换机资产</span> <strong data-detail-encryption-total>0</strong><span data-detail-metric-unit="tertiary"> 台</span></span>
-                  <span data-detail-metric="routers"><span data-detail-metric-label="routers">路由器资产</span> <strong data-detail-router-total>0</strong><span data-detail-metric-unit="routers"> 台</span></span>
-                  <span data-detail-metric="issues"><span data-detail-metric-label="issues">安防资产</span> <strong data-detail-issue-total>0</strong><span data-detail-metric-unit="issues"> 台</span></span>
-                </footer>
               </article>
 
             </div>
@@ -128,14 +141,27 @@
             </div>
           </section>
 
+          <div class="content-layer architecture-check-layer" id="architecture-check-dialog" data-architecture-check-dialog hidden>
+            <div class="content-layer__backdrop" data-architecture-check-close></div>
+            <section class="content-dialog" role="dialog" aria-modal="true" aria-labelledby="architecture-check-title" aria-describedby="architecture-check-message">
+              <header class="content-dialog__header"><h3 id="architecture-check-title">架构合规检查</h3></header>
+              <div class="content-dialog__body">
+                <p id="architecture-check-message">是否进行全省架构合规检查？</p>
+                <div class="architecture-check-actions">
+                  <button class="button-secondary" type="button" data-architecture-check-close>取消</button>
+                  <button class="button-primary" type="button" data-architecture-check-close>确定</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
           <div class="overview-issues-drawer" id="overview-issues-drawer" data-overview-issues-drawer hidden>
             <div class="overview-issues-drawer__backdrop" data-overview-issues-close></div>
             <section class="compliance-panel" role="dialog" aria-modal="true" aria-labelledby="compliance-title">
               <header class="panel-card__header compliance-panel__header">
-                <div><h3 class="panel-card__title" id="compliance-title">不合规项</h3><span class="panel-header-note" data-issues-scope>全省传输网管网</span></div>
+                <div><h3 class="panel-card__title" id="compliance-title">不合规项</h3></div>
                 <div class="compliance-panel__actions"><span class="issue-total-badge"><strong data-overview-issue-count>0</strong> 项</span><button class="context-drawer__close" type="button" data-overview-issues-close aria-label="关闭不合规项">×</button></div>
               </header>
-              <div class="compliance-summary" data-overview-compliance-summary><span class="compliance-summary__icon" data-overview-compliance-icon aria-hidden="true">!</span><div><strong data-overview-compliance-message></strong></div></div>
               <div class="issue-list" data-overview-issue-list></div>
             </section>
           </div>
@@ -318,13 +344,13 @@
     </div>
   </div>
 
-  <script defer src="../../../shared/navigation.config.js?v=20261029-system-management-4"></script>
-  <script defer src="../../../shared/navigation-shell.js?v=20261023-nav-1"></script>
+  <script defer src="../../../shared/navigation.config.js?v=20261119-monitor-specs"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261126-spec-position"></script>
   <script defer src="../../../shared/content-layers.js?v=20261028-space-assets-1"></script>
   <script defer src="../../../shared/site-inventory-demo.js?v=20261023-2"></script>
-  <script defer src="../../../shared/security-scan-tasks.js"></script>
+  <script defer src="../../../shared/security-scan-tasks.js?v=20261126-baseline-tasks"></script>
   <script defer src="../monitoring-demo.js?v=20261104-baseline-url-1"></script>
-  <script defer src="../../../shared/baseline-checks.js?v=20261104-baseline-refresh-2"></script>
+  <script defer src="../../../shared/baseline-checks.js?v=20261126-baseline-tasks"></script>
   <script defer src="../../../shared/attack-events.js?v=20261027-alarm-detail-3"></script>
   <script defer src="../../../shared/province-alerts-demo.js?v=20261027-alarm-detail-3"></script>
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
@@ -335,7 +361,7 @@
   <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
   <script defer src="site-topology-layout.js?v=20261019-1"></script>
   <script defer src="network-topology-layout.js?v=20261118-province-topology"></script>
-  <script defer src="network-topology.js?v=20261118-province-topology"></script>
+  <script defer src="network-topology.js?v=20261126-topology-floating-stats"></script>
   <script defer src="backbone-topology-operations.js?v=20261118-province-topology"></script>
   <script defer src="portrait-topology-preview.js?v=20261023-1"></script>
   <script defer src="portrait-behavior-data.js?v=20261118-province-topology"></script>
@@ -349,6 +375,6 @@
   <script defer src="portrait-transmission-alarms.js?v=20261030-transmission-2"></script>
   <script defer src="portrait-gateway-overview.js?v=20261030-baseline-overview"></script>
   <script defer src="portrait-gateway-detail.js?v=20261104-baseline-refresh-2"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261118-province-topology"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261126-topology-asset-stats"></script>
 </body>
 </html>

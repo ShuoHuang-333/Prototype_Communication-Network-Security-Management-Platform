@@ -1,6 +1,5 @@
 /* White G6 workspace; platform typography, colors and fixed desktop scaling stay shared. */
 .page-network-architecture .overview-main-layout.is-detail { grid-template-columns: minmax(0, 1fr); }
-.page-network-architecture .actual-topology-card { grid-template-rows: 58px minmax(0, 1fr) 44px; }
 .network-view-tools button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .page-network-architecture .topology-viewport { background: var(--color-surface); }
 .network-graph { position: absolute; z-index: 1; inset: 0; width: 100% !important; height: 100% !important; overflow: hidden; background: var(--color-surface); touch-action: none; }
@@ -40,7 +39,6 @@
 .network-view-tools { position: absolute; z-index: 5; bottom: 16px; right: 16px; display: flex; gap: 8px; }
 .network-view-tools button { width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-primary); font-size: 20px; cursor: pointer; }
 .network-status[hidden], .network-empty[hidden] { display: none; }
-.page-network-architecture .topology-filter-tab { z-index: 7; }
 
 .network-asset-tooltip { position: fixed; z-index: 160; min-width: 200px; max-width: min(360px, calc(100vw - 16px)); padding: 12px 16px; box-sizing: border-box; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); box-shadow: 0 4px 16px rgba(16, 42, 39, .14); font-size: 14px; line-height: 22px; pointer-events: none; }
 .network-asset-tooltip[hidden] { display: none; }
