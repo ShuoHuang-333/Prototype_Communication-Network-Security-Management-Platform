@@ -421,9 +421,9 @@
 
       trigger.disabled = true;
       try {
-        const reader = await import(resolveProjectUrl('shared/page-spec.js?v=3'));
+        const reader = await import(resolveProjectUrl('shared/page-spec.js?v=9'));
         drawer = await reader.mountDrawer(trigger, currentPageId);
-        if (!trigger.closest('[inert]')) drawer.toggle();
+        if (!trigger.closest('[hidden], [inert]')) drawer.toggle();
       } catch (error) {
         console.error('需求说明无法打开。', error);
         showToast('需求说明暂不可用，请刷新后重试。');

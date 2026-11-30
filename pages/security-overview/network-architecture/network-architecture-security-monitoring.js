@@ -3203,17 +3203,6 @@
         document.querySelector('[data-space-asset-filter="' + field + '"]').focus({ preventScroll: true });
         return;
       }
-      const architectureCheckTrigger = event.target.closest("[data-architecture-check-open]");
-      if (architectureCheckTrigger) {
-        const dialog = document.querySelector("[data-architecture-check-dialog]");
-        window.PlatformContentLayers.open(dialog, { trigger: architectureCheckTrigger });
-        return;
-      }
-      const architectureCheckClose = event.target.closest("[data-architecture-check-close]");
-      if (architectureCheckClose) {
-        window.PlatformContentLayers.close(architectureCheckClose.closest("[data-architecture-check-dialog]"));
-        return;
-      }
       const overviewIssuesOpen = event.target.closest("[data-overview-issues-open]");
       if (overviewIssuesOpen) { openOverviewIssues(overviewIssuesOpen); return; }
       const detailIssuesOpen = event.target.closest("[data-detail-status]");

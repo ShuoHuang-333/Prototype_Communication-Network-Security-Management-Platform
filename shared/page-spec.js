@@ -1,6 +1,3 @@
-import { marked } from './vendor/marked-18.2.1/marked.esm.js';
-import DOMPurify from './vendor/dompurify-3.4.18/purify.es.mjs';
-
 const projectRoot = new URL('../', import.meta.url);
 const minDrawerWidth = 430;
 const maxDrawerWidth = 1040;
@@ -9,7 +6,9 @@ function getSpecUrl(pageId, view) {
   const spec = window.PlatformNavigation.getPageContext(pageId)?.item?.spec;
   if (!spec) return null;
   const path = spec.views && Object.hasOwn(spec.views, view) ? spec.views[view] : spec.document;
-  return new URL(path, projectRoot);
+  if (!path) return null;
+  const url = new URL(path, projectRoot);
+  return url.origin === projectRoot.origin && url.pathname.toLowerCase().endsWith('.docx') ? url : null;
 }
 
 function resolveResource(value, documentUrl) {
@@ -21,55 +20,68 @@ function resolveResource(value, documentUrl) {
   }
 }
 
-function parseDocument(markdown, documentUrl) {
-  // Keep document HTML separate from interactive prototype markup.
-  const fragment = DOMPurify.sanitize(marked.parse(markdown, { gfm: true }), {
-    RETURN_DOM_FRAGMENT: true,
-    ALLOWED_TAGS: [
-      'a', 'blockquote', 'br', 'code', 'del', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'hr', 'img', 'li', 'ol', 'p', 'pre', 'strong', 'table', 'tbody', 'td', 'th', 'thead', 'tr', 'ul'
-    ],
-    ALLOWED_ATTR: ['align', 'alt', 'colspan', 'href', 'rowspan', 'src', 'start', 'title'],
-    ADD_ATTR: (attribute, tag) => tag === 'img' && attribute === 'width',
-    ALLOW_DATA_ATTR: false,
-    ALLOW_ARIA_ATTR: false
-  });
+function initializeWordHeadingCounters(body, word) {
+  const numberingLevels = word?.numberingPart?.domNumberings;
+  if (!numberingLevels?.length) return;
 
-  const revision = Date.now();
-  fragment.querySelectorAll('img[src]').forEach(image => {
-    const url = resolveResource(image.getAttribute('src'), documentUrl);
-    if (!url) {
-      image.removeAttribute('src');
-      return;
+  const headingStyles = new Set((word.stylesPart?.styles ?? [])
+    .filter(style => Number.isInteger(style.paragraphProps?.outlineLevel) && style.paragraphProps.outlineLevel < 9)
+    .map(style => style.id));
+  const nestedHeadingLists = new Set(word.documentPart.body.children
+    .filter(paragraph => paragraph.numbering?.level > 0 && headingStyles.has(paragraph.styleName))
+    .map(paragraph => paragraph.numbering.id));
+  const wrapper = body.querySelector('.docx-wrapper');
+  const counters = [];
+
+  // Apollo starts at Word's start minus one until it renders a level-zero item.
+  // A heading list that starts below level zero still uses Word's declared parent start.
+  for (const { id, level, start } of numberingLevels) {
+    if (level !== 0 || !nestedHeadingLists.has(id) || !Number.isInteger(start)) continue;
+    const name = `docx-num-${id}-0`;
+    if (!wrapper.getElementsByClassName(name).length) counters.push(`${CSS.escape(name)} ${start}`);
+  }
+  if (counters.length) wrapper.style.counterSet = counters.join(' ');
+}
+
+async function renderWord(data, isDrawer) {
+  await import('./vendor/jszip-3.10.2/jszip.min.js');
+  await import('./vendor/apollo-docx-preview-0.9.0/docx-preview.min.js');
+
+  // Isolate document styles and finish rendering off-screen before updating the reader.
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const body = document.createElement('div');
+  body.className = isDrawer ? 'word-preview word-preview--drawer' : 'word-preview';
+  const style = document.createElement('style');
+  style.textContent = `
+    .word-preview { overflow-x: auto; }
+    .word-preview > .docx-wrapper {
+      display: block;
+      padding: 0;
+      background: transparent;
     }
-    // The refresh button also picks up edits to local images at the same path.
-    if (url.origin === documentUrl.origin) url.searchParams.set('spec-revision', revision);
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.src = url.href;
-  });
-
-  fragment.querySelectorAll('a[href]').forEach(link => {
-    const url = resolveResource(link.getAttribute('href'), documentUrl);
-    if (!url) {
-      link.removeAttribute('href');
-      return;
+    .word-preview > .docx-wrapper > section.docx {
+      margin: 0 auto;
+      box-shadow: none;
+      overflow: visible;
     }
-    link.href = url.href;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    .word-preview--drawer > .docx-wrapper > section.docx {
+      padding: 0 !important;
+    }
+  `;
+  shadow.append(style, body);
+  const word = await window.docx.renderAsync(data, body, undefined, {
+    ignoreWidth: isDrawer,
+    ignoreHeight: true,
+    breakPages: false,
+    renderAltChunks: false,
+    useBase64URL: true
   });
-
-  fragment.querySelectorAll('table').forEach(table => {
-    const frame = document.createElement('div');
-    frame.className = 'page-spec__table-scroll';
-    frame.tabIndex = 0;
-    frame.setAttribute('role', 'region');
-    frame.setAttribute('aria-label', '需求表格');
-    table.replaceWith(frame);
-    frame.append(table);
+  initializeWordHeadingCounters(body, word);
+  body.querySelectorAll('a[href]').forEach(link => {
+    if (!resolveResource(link.getAttribute('href'), projectRoot)) link.removeAttribute('href');
   });
-  return fragment;
+  return host;
 }
 
 function createReader(isDrawer) {
@@ -103,6 +115,7 @@ function createReader(isDrawer) {
   const chapters = outline.querySelector('nav');
   const article = panel.querySelector('article');
   const refresh = panel.querySelector('[data-spec-refresh]');
+  const popout = panel.querySelector('[data-spec-popout]');
   let activeUrl;
   let request;
 
@@ -111,8 +124,8 @@ function createReader(isDrawer) {
     status.hidden = !message;
   }
 
-  function renderOutline() {
-    const headings = [...article.querySelectorAll('h2, h3, h4')];
+  function renderOutline(content) {
+    const headings = [...content.querySelectorAll('h2, h3, h4')];
     const links = headings.map(heading => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -138,6 +151,7 @@ function createReader(isDrawer) {
     activeUrl = url;
     request?.abort();
     refresh.disabled = true;
+    if (popout) popout.disabled = !url;
     article.replaceChildren();
     chapters.replaceChildren();
     outline.hidden = true;
@@ -155,11 +169,13 @@ function createReader(isDrawer) {
     try {
       const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw new Error(String(response.status));
-      const markdown = await response.text();
+      const data = await response.arrayBuffer();
       if (controller.signal.aborted) return;
-      article.replaceChildren(parseDocument(markdown, url));
-      renderOutline();
-      showStatus(markdown.trim() ? '' : '需求说明暂无内容。');
+      const content = await renderWord(data, isDrawer);
+      if (controller.signal.aborted) return;
+      article.replaceChildren(content);
+      renderOutline(content.shadowRoot);
+      showStatus('');
       scroll.scrollTop = scrollTop;
     } catch {
       if (!controller.signal.aborted) showStatus('未能读取需求说明。请确认文件可访问后刷新内容。');
@@ -180,7 +196,7 @@ function loadDrawerStyles() {
   return new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = new URL('styles/page-spec.css?v=1', projectRoot).href;
+    link.href = new URL('styles/page-spec.css?v=2', projectRoot).href;
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener('error', () => {
       link.remove();
@@ -198,6 +214,7 @@ export async function mountDrawer(trigger, pageId) {
   const { panel, load, showStatus } = createReader(true);
   const resize = panel.querySelector('.page-spec__resize');
   const close = panel.querySelector('[data-spec-close]');
+  const popout = panel.querySelector('[data-spec-popout]');
   const currentDocument = () => getSpecUrl(pageId, document.body.dataset.specView);
   let preferredWidth = 610;
   let width = preferredWidth;
@@ -205,7 +222,7 @@ export async function mountDrawer(trigger, pageId) {
   let minimumWidth = minDrawerWidth;
   let scale = 1;
   let drag;
-  let popup;
+  const popups = new Map();
 
   panel.hidden = true;
   main.append(panel);
@@ -245,17 +262,22 @@ export async function mountDrawer(trigger, pageId) {
     setWidth();
   }
 
+  function closeDrawer() {
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.focus({ preventScroll: true });
+  }
+
   function toggle() {
-    const open = panel.hidden;
-    panel.hidden = !open;
-    trigger.setAttribute('aria-expanded', String(open));
-    if (open) {
-      positionDrawer();
-      load(currentDocument(), true);
-      close.focus({ preventScroll: true });
-    } else {
-      trigger.focus({ preventScroll: true });
+    if (!panel.hidden) {
+      closeDrawer();
+      return;
     }
+    trigger.setAttribute('aria-expanded', 'true');
+    panel.hidden = false;
+    positionDrawer();
+    load(currentDocument(), true);
+    close.focus({ preventScroll: true });
   }
 
   resize.addEventListener('pointerdown', event => {
@@ -279,23 +301,27 @@ export async function mountDrawer(trigger, pageId) {
     preferredWidth = width;
   });
 
-  close.addEventListener('click', toggle);
+  close.addEventListener('click', closeDrawer);
   panel.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     event.preventDefault();
     event.stopPropagation();
-    toggle();
+    closeDrawer();
   });
-  panel.querySelector('[data-spec-popout]').addEventListener('click', () => {
-    if (popup && !popup.closed) {
-      popup.focus();
+  popout.addEventListener('click', () => {
+    const documentUrl = currentDocument();
+    if (!documentUrl) return;
+    const existing = popups.get(documentUrl.href);
+    if (existing && !existing.closed) {
+      existing.focus();
       return;
     }
     const url = new URL('shared/page-spec-viewer.html', projectRoot);
     url.searchParams.set('page', pageId);
     if (document.body.dataset.specView) url.searchParams.set('view', document.body.dataset.specView);
-    popup = window.open(url.href, '_blank', 'popup,width=800,height=900');
-    if (!popup) showStatus('浏览器拦截了新窗口。请允许弹出窗口后重试。');
+    const popup = window.open(url.href, '_blank', 'popup,width=900,height=900');
+    if (popup) popups.set(documentUrl.href, popup);
+    else showStatus('浏览器拦截了新窗口。请允许弹出窗口后重试。');
   });
 
   const bounds = new ResizeObserver(positionDrawer);
@@ -313,36 +339,10 @@ export async function mountDrawer(trigger, pageId) {
 }
 
 function mountViewer() {
+  const query = new URLSearchParams(window.location.search);
   const { panel, load } = createReader(false);
   document.body.append(panel);
-  const query = new URLSearchParams(window.location.search);
-  let pageId = query.get('page');
-  let view = query.get('view');
-
-  function followOpener() {
-    try {
-      const context = window.opener?.document.body?.dataset;
-      if (context?.pageId) {
-        pageId = context.pageId;
-        view = context.specView;
-      }
-    } catch {
-      // Keep the last document if the prototype window moves to a different origin.
-    }
-    load(getSpecUrl(pageId, view));
-  }
-
-  followOpener();
-  // Read the active document again after the opener replaces its HTML on navigation.
-  if (window.opener) {
-    const timer = window.setInterval(() => {
-      if (!window.opener || window.opener.closed) {
-        window.clearInterval(timer);
-        return;
-      }
-      followOpener();
-    }, 400);
-  }
+  load(getSpecUrl(query.get('page'), query.get('view')));
 }
 
 if (document.body.hasAttribute('data-page-spec-window')) mountViewer();

@@ -5370,17 +5370,4 @@
 .page-network-architecture .asset-assessment-progress progress { flex:1; min-width:0; height:8px; accent-color:var(--color-primary); }
 .page-network-architecture .asset-assessment-progress b { color:var(--color-primary); font-size:12px; font-variant-numeric:tabular-nums; }
 
-.page-network-architecture .architecture-check-layer .content-dialog {
-  width: 440px;
-}
 
-.page-network-architecture .architecture-check-layer p {
-  margin: 0;
-}
-
-.page-network-architecture .architecture-check-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 24px;
-}
