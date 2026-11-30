@@ -1,6 +1,7 @@
 (function () {
   'use strict';
-  const { escapeHtml } = window.SecurityMonitoringDemo;
+  const { inventory, escapeHtml } = window.SecurityMonitoringDemo;
+  const coverage = inventory.region === "shanghai" ? "全市" : "全省";
   const model = window.PlatformProvinceAlarms;
   const ui = window.PlatformAlarmUI;
   const columnLabels=['','序号','开始时间','最新时间','告警名称','告警类型','描述','告警等级','发起资产','受影响资产','上报设备','采集设备','区域','安全区','处置状态','操作'];
@@ -31,9 +32,12 @@
   const percentage = count => (alarms.length ? count / alarms.length * 100 : 0).toFixed(1) + '%';
   function filterButton(key, value, count, content, className, style) {
     const label = key === 'category' ? model.categoryLabel(value) : key === 'region' ? alarms.find(alert => alert.siteId === value)?.siteLabel || value : value;
-    const description = label + '，' + count + ' 条，占全省 ' + percentage(count);
-    return '<button type="button" class="alarm-chart-button ' + className + '" data-alarm-chart-filter="' + key + '" data-alarm-chart-value="' + escapeHtml(value) + '" data-count="' + count + '" aria-label="' + escapeHtml('按' + label + '筛选告警列表，' + count + ' 条，占全省 ' + percentage(count)) + '" title="' + escapeHtml(description + '；点击筛选列表，再次点击取消') + '" aria-controls="alarm-results" aria-pressed="false"' + (style ? ' style="' + style + '"' : '') + '>' + content + '</button>';
+    const description = label + '，' + count + ' 条，占' + coverage + ' ' + percentage(count);
+    return '<button type="button" class="alarm-chart-button ' + className + '" data-alarm-chart-filter="' + key + '" data-alarm-chart-value="' + escapeHtml(value) + '" data-count="' + count + '" aria-label="' + escapeHtml('按' + label + '筛选告警列表，' + count + ' 条，占' + coverage + ' ' + percentage(count)) + '" title="' + escapeHtml(description + '；点击筛选列表，再次点击取消') + '" aria-controls="alarm-results" aria-pressed="false"' + (style ? ' style="' + style + '"' : '') + '>' + content + '</button>';
   }
+  document.querySelector("main").setAttribute("aria-label", coverage + "告警监视");
+  document.querySelector("[data-alarm-overview]").setAttribute("aria-label", coverage + "告警分布，点击图表筛选列表");
+  document.querySelector("[data-alarm-detail-coverage]").textContent = coverage + "告警 / ";
   const overviewIcons = {
     '告警统计': '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6M12 12H3"/>',
     '级别分布': '<path d="M4 20V13h4v7M10 20V4h4v16M16 20V9h4v11M2 20h20"/>',

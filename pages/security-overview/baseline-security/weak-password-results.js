@@ -1,12 +1,18 @@
 /* Independent test-device records for the weak-password interface; no device scanning. */
 (function () {
   'use strict';
-  const escapeHtml = window.SecurityMonitoringDemo.escapeHtml;
+  const { inventory, escapeHtml } = window.SecurityMonitoringDemo;
   const layers = window.PlatformContentLayers;
-  const records = [
+  const referenceRecords = [
     { id: 'weak-test-01', site: '测试节点', type: '服务器', name: '测试服务器 01', ip: '192.0.2.11', checkedAt: '2019-07-11 18:29:18', findings: [{ username: 'abc', password: '123456', description: '口令过于简单' }] },
     { id: 'weak-test-02', site: '测试节点', type: '网管终端', name: '测试网管终端 01', ip: '192.0.2.12', checkedAt: '2019-07-11 18:30:18', findings: [] }
-  ].filter(asset => window.PlatformBaselineChecks.supportFor(asset).category === 'host');
+  ];
+  const assetIds = ["shanghai-ict-asset-server-01", "shanghai-dispatch-asset-terminal-01"];
+  const assets = new Map(inventory.sites.flatMap(site => inventory.getSiteAssets(site)).map(asset => [asset.id, asset]));
+  const records = (inventory.region === "shanghai" ? assetIds.flatMap((id, index) => {
+    const asset = assets.get(id);
+    return asset ? [{ ...referenceRecords[index], ...asset, checkedAt: "2026-11-30 09:25:00" }] : [];
+  }) : referenceRecords).filter(asset => window.PlatformBaselineChecks.supportFor(asset).category === "host");
   const result = row => row.findings.length ? '存在弱口令' : '无弱口令';
   const columns = window.TableColumnControls.create([
     { label: '序号', controls: false },

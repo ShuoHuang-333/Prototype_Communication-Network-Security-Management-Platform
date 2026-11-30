@@ -1,8 +1,42 @@
 (function () {
   "use strict";
   const inventory = window.PlatformSiteInventory;
+  // Fixed records for the Shanghai view. Only the affected asset contributes to its alarm count.
+  const shanghaiRecords = {
+    "shanghai-ict": [
+      { serial: "01", targetId: "terminal-01", boundaryId: "operations-firewall", title: "管理访问校验异常",
+        severity: "紧急", status: "未确认", time: "2026-10-22 08:11:20",
+        evidence: "多次管理访问未通过身份校验。", advice: "核对当班运维记录与相关访问日志。" },
+      { serial: "02", targetId: "server-03", boundaryId: "service-firewall", title: "网管服务访问行为异常",
+        severity: "一般", status: "处置中", time: "2026-10-21 16:08:10",
+        evidence: "网管服务记录到与日常时段不一致的访问行为。", advice: "核对网管服务访问记录与获授权的工单。" }
+    ],
+    "shanghai-dispatch": [
+      { serial: "01", targetId: "server-02", boundaryId: "service-firewall", title: "异常访问请求告警",
+        severity: "重要", status: "未确认", time: "2026-10-22 07:35:08",
+        evidence: "监测到需要复核的网管服务访问请求。", advice: "确认任务窗口与来源授权范围。" }
+    ],
+    "pudong-base": [
+      { serial: "01", targetId: "terminal-02", boundaryId: "encryption-01", title: "非计划时段管理访问",
+        severity: "一般", status: "处置中", time: "2026-10-21 19:20:08",
+        evidence: "运维终端在非计划时段记录到管理访问。", advice: "核对访问记录与现场运维安排。" }
+    ]
+  };
+
+  function createShanghaiEvents(site, assets) {
+    return (shanghaiRecords[site.id] || []).flatMap(({ serial, targetId, boundaryId, ...record }) => {
+      const target = assets.find(asset => asset.templateId === targetId);
+      const boundary = assets.find(asset => asset.templateId === boundaryId);
+      if (!target || !boundary) return [];
+      return [{ ...record, id: site.id + "-attack-" + serial, categoryCode: "network_attack", ruleId: "NET-ACCESS-REVIEW",
+        source: "未取得", target, boundary, assetIds: [target.id],
+        analysisNote: "该记录需结合授权工单及设备日志复核。" }];
+    });
+  }
+
   function createForSite(currentSite) {
     const assets = inventory.getSiteAssets(currentSite);
+    if (inventory.region === "shanghai") return createShanghaiEvents(currentSite, assets);
     function asset(id) { return assets.find(function (item) { return item.templateId === id; }); }
     const boundary = asset("operations-firewall");
     const target1 = asset("terminal-01");

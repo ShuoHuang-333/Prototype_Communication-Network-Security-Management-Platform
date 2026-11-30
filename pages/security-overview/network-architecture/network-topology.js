@@ -21,7 +21,7 @@
   function nodeView(node, colors) {
     const key = node.symbol.replace("city-icon-", ""), icon = window.SiteTopologyIconGeometry.icons[key];
     const ratio = icon.viewBox[2] / icon.viewBox[3], width = Math.min(62, 34 * ratio), height = width / ratio;
-    const confirmation = node.domain === "backbone" && (scene?.backbone || scene?.province)
+    const confirmation = node.routerRole && (scene?.backbone || scene?.province)
       ? !!assetButton(node.id)?.classList.contains("is-node-confirmed") : null;
     const badges = confirmation !== null ? [{ text: confirmation ? "✓" : "待", placement: node.alarmCount ? "top-left" : "top-right", fill: confirmation ? colors.surface : colors.secondary, backgroundFill: confirmation ? colors.primary : colors.subtle }] : [];
     return {
@@ -50,7 +50,7 @@
       routePoints: edge.points, controlPoints: edge.points.slice(1, -1), sourcePort: edge.sourceSide, targetPort: edge.targetSide,
       stroke: confirmed ? colors.primary : edge.kind === "monitor" ? colors.monitor : merged && edge.bus ? colors.primary : colors.link,
       lineWidth: highlightManual ? 2.7 : merged && edge.bus ? 1.9 : 1.35,
-      lineDash: edge.kind === "monitor" ? [6, 5] : [], radius: 0, opacity: 1, zIndex: 1
+      lineDash: edge.kind === "monitor" ? [6, 5] : edge.kind === "carrier" ? [5, 4] : [], radius: 0, opacity: 1, zIndex: 1
     } };
   }
   function comboView(group, colors) {
@@ -225,10 +225,11 @@
       const stats = container.parentElement.querySelector(".topology-asset-stats");
       // Keep the fitted graph clear of the floating cards while leaving the full canvas available for panning.
       const leftPadding = stats ? stats.offsetLeft + stats.offsetWidth + 16 : 40;
+      const visibleGroups = scene.shanghai ? [] : scene.groups;
       graph = new window.G6.Graph({
         container, width: container.clientWidth, height: container.clientHeight, padding: [28, 40, 38, leftPadding], autoResize: false,
         animation: false, zoomRange: [.2, 3], background: colors.surface,
-        data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: scene.groups.filter(group => ["domain", "backbone", "site"].includes(group.kind)).map(group => comboView(group, colors)) },
+        data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: visibleGroups.filter(group => ["domain", "backbone", "site"].includes(group.kind)).map(group => comboView(group, colors)) },
         node: { type: "rect", state: { selected: { stroke: colors.primary, strokeOpacity: 1, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 } } },
         combo: { type: "network-group", state: { active: { stroke: colors.primary, lineWidth: 1.8, halo: false } } },
         edge: { type: "network-orthogonal", state: { selected: { stroke: colors.primary, lineWidth: 3, halo: false } } },

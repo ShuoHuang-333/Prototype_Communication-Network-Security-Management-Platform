@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "security-monitoring-demo-scan-tasks-v1";
+  const STORAGE_KEY = "security-monitoring-demo-scan-tasks-v1" + (window.PlatformSiteInventory?.region === "shanghai" ? "-shanghai" : "");
   const BASELINE_ITEM_COUNT = 8;
   const DEFAULT_DURATION_MS = 2000;
   let fallbackTasks = [];

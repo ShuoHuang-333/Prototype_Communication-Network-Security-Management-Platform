@@ -28,7 +28,7 @@
     ]
   };
   function devices() { return inventory.sites.flatMap(region => inventory.getSiteAssets(region)).filter(x => x.type === '纵向加密装置'); }
-  function referenceConfiguration() {
+  function referenceConfiguration(device) {
     const common = { remoteMask:'255.255.255.0', standbyMask:'', enabled:'1', smooth:'2', remotePolicy:'0', timeout:'30', retry:'5', mtu:'1500', replay:'128', lifetime:'5000000', padding:'00', time:'1', packets:'10000000' };
     const tunnels = [
       { ...common, id:'T01', description:'业务通信隧道', localIp:'192.0.2.10', remoteIp:'198.51.100.10', standbyIp:'198.51.100.11', mode:'0' },
@@ -40,6 +40,14 @@
       { ...base, tunnel:'T01', id:'2', portId:'02', description:'状态查询', sourceStart:'192.0.2.64', sourceEnd:'192.0.2.79', destStart:'198.51.100.64', destEnd:'198.51.100.79', destPort:'161', destMax:'161', business:'0', protocol:'3', appProtocol:'' },
       { ...base, tunnel:'T02', id:'1', portId:'01', description:'管理访问', sourceStart:'192.0.2.80', sourceEnd:'192.0.2.95', destStart:'203.0.113.32', destEnd:'203.0.113.47', destPort:'443', destMax:'443', business:'1', protocol:'2', appProtocol:'' }
     ];
+    if (inventory.region === 'shanghai') {
+      const peers = devices().filter(asset => asset.id !== device.id);
+      tunnels.forEach((tunnel, index) => {
+        tunnel.localIp = device.ip;
+        tunnel.remoteIp = peers[index]?.ip || '';
+        tunnel.standbyIp = index === 0 ? peers[2]?.ip || '' : '';
+      });
+    }
     return { tunnels, policies };
   }
   function deviceData() {
@@ -47,7 +55,7 @@
     const device = devices().find(item => item.id === state.device);
     const key = device.siteId + ':' + state.device;
     if (!data[key] || (!data[key].tunnels.length && !data[key].policies.length)) {
-      data[key] = referenceConfiguration();
+      data[key] = referenceConfiguration(device);
       try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch (_) { /* 后续保存时提示存储错误 */ }
     }
     return data[key];
@@ -70,7 +78,7 @@
     const tunnels=store.tunnels; const policies=store.policies.map((x,i)=>({...x,_index:i})).filter(x=>x.tunnel===state.tunnel);
     const slice=(rows,kind)=>rows.slice((state.page[kind]-1)*state.size[kind],state.page[kind]*state.size[kind]);
     const scrollTop=panel.scrollTop;
-    panel.innerHTML='<div class="config-toolbar"><label>纵向加密装置 <select data-config-device aria-label="纵向加密装置">'+(available.length?options(available.map(x=>[x.id,x.name]),state.device):'<option>全省暂无纵向加密装置</option>')+'</select></label><button class="config-primary" type="button" data-config-add="tunnel"'+(!state.device?' disabled':'')+'>新增隧道</button></div><section class="config-section"><h3>隧道配置</h3><div class="config-table-wrap"><table><thead><tr><th>隧道ID</th><th>本端装置IP</th><th>对端装置IP</th><th>启用状态</th><th>隧道模式</th><th>平滑换钥及 HMAC 校验</th><th>操作</th></tr></thead><tbody>'+ (tunnels.length?slice(tunnels,'tunnel').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.localIp||'—')+'</td><td>'+esc(row.remoteIp||'—')+'</td><td>'+label('tunnel','enabled',row.enabled)+'</td><td>'+label('tunnel','mode',row.mode)+'</td><td>'+label('tunnel','smooth',row.smooth)+'</td><td><button type="button" data-config-select="'+esc(row.id)+'">'+(state.tunnel===row.id?'已选择':'查看策略')+'</button> <button type="button" data-config-edit="tunnel" data-index="'+tunnels.indexOf(row)+'">编辑</button></td></tr>').join(''):'<tr><td colspan="7" class="config-empty">暂无隧道配置</td></tr>')+'</tbody></table></div>'+pagination('tunnel',tunnels.length)+'</section><section class="config-section"><div class="config-toolbar"><h3>策略配置'+(state.tunnel?' · 隧道 '+esc(state.tunnel):'')+'</h3><button class="config-primary" type="button" data-config-add="policy"'+(!state.tunnel?' disabled':'')+'>新增策略</button></div><div class="config-table-wrap"><table><thead><tr><th>策略编号</th><th>源IP范围</th><th>目的IP范围</th><th>方向</th><th>业务类型</th><th>协议</th><th>处理方式</th><th>启用状态</th><th>操作</th></tr></thead><tbody>'+(policies.length?slice(policies,'policy').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.sourceStart||'—')+' 至 '+esc(row.sourceEnd||'—')+'</td><td>'+esc(row.destStart||'—')+' 至 '+esc(row.destEnd||'—')+'</td><td>'+label('policy','direction',row.direction)+'</td><td>'+label('policy','business',row.business)+'</td><td>'+label('policy','protocol',row.protocol)+'</td><td>'+label('policy','handle',row.handle)+'</td><td>'+label('policy','enabled',row.enabled)+'</td><td><button type="button" data-config-edit="policy" data-index="'+row._index+'">编辑</button></td></tr>').join(''):'<tr><td colspan="9" class="config-empty">'+(state.tunnel?'暂无策略配置':'请选择隧道查看策略')+'</td></tr>')+'</tbody></table></div>'+pagination('policy',policies.length)+'</section>';
+    panel.innerHTML='<div class="config-toolbar"><label>纵向加密装置 <select data-config-device aria-label="纵向加密装置">'+(available.length?options(available.map(x=>[x.id,x.name]),state.device):'<option>当前范围暂无纵向加密装置</option>')+'</select></label><button class="config-primary" type="button" data-config-add="tunnel"'+(!state.device?' disabled':'')+'>新增隧道</button></div><section class="config-section"><h3>隧道配置</h3><div class="config-table-wrap"><table><thead><tr><th>隧道ID</th><th>本端装置IP</th><th>对端装置IP</th><th>启用状态</th><th>隧道模式</th><th>平滑换钥及 HMAC 校验</th><th>操作</th></tr></thead><tbody>'+ (tunnels.length?slice(tunnels,'tunnel').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.localIp||'—')+'</td><td>'+esc(row.remoteIp||'—')+'</td><td>'+label('tunnel','enabled',row.enabled)+'</td><td>'+label('tunnel','mode',row.mode)+'</td><td>'+label('tunnel','smooth',row.smooth)+'</td><td><button type="button" data-config-select="'+esc(row.id)+'">'+(state.tunnel===row.id?'已选择':'查看策略')+'</button> <button type="button" data-config-edit="tunnel" data-index="'+tunnels.indexOf(row)+'">编辑</button></td></tr>').join(''):'<tr><td colspan="7" class="config-empty">暂无隧道配置</td></tr>')+'</tbody></table></div>'+pagination('tunnel',tunnels.length)+'</section><section class="config-section"><div class="config-toolbar"><h3>策略配置'+(state.tunnel?' · 隧道 '+esc(state.tunnel):'')+'</h3><button class="config-primary" type="button" data-config-add="policy"'+(!state.tunnel?' disabled':'')+'>新增策略</button></div><div class="config-table-wrap"><table><thead><tr><th>策略编号</th><th>源IP范围</th><th>目的IP范围</th><th>方向</th><th>业务类型</th><th>协议</th><th>处理方式</th><th>启用状态</th><th>操作</th></tr></thead><tbody>'+(policies.length?slice(policies,'policy').map(row=>'<tr><td>'+esc(row.id)+'</td><td>'+esc(row.sourceStart||'—')+' 至 '+esc(row.sourceEnd||'—')+'</td><td>'+esc(row.destStart||'—')+' 至 '+esc(row.destEnd||'—')+'</td><td>'+label('policy','direction',row.direction)+'</td><td>'+label('policy','business',row.business)+'</td><td>'+label('policy','protocol',row.protocol)+'</td><td>'+label('policy','handle',row.handle)+'</td><td>'+label('policy','enabled',row.enabled)+'</td><td><button type="button" data-config-edit="policy" data-index="'+row._index+'">编辑</button></td></tr>').join(''):'<tr><td colspan="9" class="config-empty">'+(state.tunnel?'暂无策略配置':'请选择隧道查看策略')+'</td></tr>')+'</tbody></table></div>'+pagination('policy',policies.length)+'</section>';
     panel.scrollTop=scrollTop;
     drawer.hidden=!state.editing;
     drawer.innerHTML=state.editing ? form() : '';

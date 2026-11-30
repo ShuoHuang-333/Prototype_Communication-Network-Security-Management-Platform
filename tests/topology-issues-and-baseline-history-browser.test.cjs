@@ -14,7 +14,7 @@ function ok(value, label) { assert.ok(value, label); checks += 1; }
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base + '/pages/security-overview/network-architecture/network-architecture-security-monitoring.html');
+      await page.goto(base + '/pages/security-overview/network-architecture/network-architecture-security-monitoring.html?region=fujian');
       const originalUrl = page.url();
       const province = await page.evaluate(() => PlatformSiteInventory.sites.flatMap(site => site.issues.map(issue => issue.title)));
       const drawer = page.locator('[data-overview-issues-drawer]');
@@ -50,7 +50,7 @@ function ok(value, label) { assert.ok(value, label); checks += 1; }
       const manualTask = await page.evaluate(assetId => SecurityScanTasks.latest({ type: 'baseline', scope: 'asset', assetId }), manualAssetId);
       ok(manualTask?.id, 'manual asset check records a task number');
 
-      await page.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html');
+      await page.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html?region=fujian');
       await page.locator('[data-baseline-tasks-open]').click();
       const manualRow = page.locator('[data-baseline-task-id="' + manualTask.id + '"]');
       const taskCells = await manualRow.locator('td').allTextContents();

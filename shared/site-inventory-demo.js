@@ -1,6 +1,6 @@
-/* Shared sample site and asset inventory for the architecture, baseline, operation, and attack prototypes.
- * These templates are the assets rendered in each primary/backup dispatch and city topology.
- * Monitoring values on the new pages are generated separately from these asset records.
+/* Shared inventory selection for architecture and monitoring pages.
+ * The existing Fujian records below remain available through ?region=fujian.
+ * Pages load the Shanghai inventory before this script for the default view.
  */
 (function () {
   "use strict";
@@ -271,7 +271,8 @@
     };
   });
 
-  window.PlatformSiteInventory = Object.freeze({
+  const fujianInventory = Object.freeze({
+    region: "fujian",
     sites: sites,
     domains: domains,
     topology: Object.freeze({ width: 1672, height: 941, domains: domains, templates: ASSET_TEMPLATES, links: links }),
@@ -284,4 +285,16 @@
     getSiteLabel: getSiteLabel,
     getSiteAssets: getSiteAssets
   });
+
+  const shanghaiInventory = window.ShanghaiArchitectureInventory;
+  if (shanghaiInventory) {
+    window.ShanghaiArchitectureInventory = Object.freeze({
+      ...shanghaiInventory,
+      domains,
+      getDomainLabel,
+      topology: Object.freeze({ ...shanghaiInventory.topology, domains })
+    });
+  }
+  const region = shanghaiInventory ? new URLSearchParams(window.location?.search || "").get("region") : "fujian";
+  window.PlatformSiteInventory = region === "fujian" ? fujianInventory : window.ShanghaiArchitectureInventory || fujianInventory;
 }());

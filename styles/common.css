@@ -231,7 +231,6 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) { .header-alarm__link.is-entering [data-header-alarm-text] { animation: none; } }
 .header-alarm__link:hover [data-header-alarm-text] { text-decoration: underline; text-underline-offset: 3px; }
 .header-alarm__link.is-empty { color: var(--color-text-secondary); }
-.header-alarm__position { flex: 0 0 auto; margin-left: auto; color: var(--color-text-secondary); font-size: var(--font-caption-size); font-variant-numeric: tabular-nums; }
 .function-tabs { grid-area: tabs; display: flex; align-items: center; gap: 4px; min-width: 0; height: 30px; }
 .function-tabs__list { position: relative; display: flex; align-items: center; flex: 1; gap: 6px; min-width: 0; height: 30px; overflow-x: auto; scrollbar-width: none; }
 .function-tabs__list::-webkit-scrollbar { display: none; }

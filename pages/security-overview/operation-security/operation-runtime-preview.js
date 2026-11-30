@@ -7,8 +7,10 @@
   "use strict";
   if (window.OperationRuntimeSnapshot !== undefined) return;
   const inventory = window.SecurityMonitoringDemo.inventory;
-  const at = "2026-10-01T01:40:00+08:00";
-  const earlier = "2026-10-01T01:25:00+08:00";
+  const isShanghai = inventory.region === "shanghai";
+  const at = isShanghai ? "2026-11-30T09:45:00+08:00" : "2026-10-01T01:40:00+08:00";
+  const earlier = isShanghai ? "2026-11-30T09:30:00+08:00" : "2026-10-01T01:25:00+08:00";
+  const expiry = isShanghai ? "2026-11-30T09:31:00+08:00" : "2026-10-01T01:26:00+08:00";
   const cpu = [18.62, 24.37, 21.08, 32.54, 28.16, 16.43, 35.72, 42.18];
   const memory = [42.35, 48.12, 39.46, 56.83, 51.24, 36.78, 58.41, 63.27];
   const disk = [38.46, 45.21, 33.18, 52.64, 41.73, 29.58, 48.32, 57.46];
@@ -153,7 +155,7 @@
       const model = runtimeSchema.models[n];
       runtime[n] = objects(n).map((obj,i) => {
         const entry = { ...obj, collectedAt:offline && n!==104 ? earlier : at, values:{} };
-        if (offline && n!==104) entry.expiresAt = "2026-10-01T01:26:00+08:00";
+        if (offline && n!==104) entry.expiresAt = expiry;
         model.fields.forEach(f => { entry.values[f.field] = value(n,f,obj,i); });
         return entry;
       });
@@ -173,13 +175,13 @@
   }
   inventory.sites.forEach((site, siteIndex) => {
     inventory.getSiteAssets(site).forEach((asset, index) => {
-      const offline = site.id === "ningde" && asset.templateId === "terminal-06";
-      const issue = site.id === "ningde" && asset.templateId === "service-inspection";
+      const offline = isShanghai ? asset.status === "离线" : site.id === "ningde" && asset.templateId === "terminal-06";
+      const issue = isShanghai ? asset.id === "shanghai-dispatch-asset-server-02" : site.id === "ningde" && asset.templateId === "service-inspection";
       const metrics = {};
       const put = (id, value, objectId, objectName, history = false) => {
         const reading = { value, collectedAt: history ? earlier : at };
         if (objectId) Object.assign(reading, { objectId, objectName });
-        if (history) reading.expiresAt = "2026-10-01T01:26:00+08:00";
+        if (history) reading.expiresAt = expiry;
         metrics[id] = reading;
       };
       const component = (id, value) => put(id, value, "00", "主板 00", offline);

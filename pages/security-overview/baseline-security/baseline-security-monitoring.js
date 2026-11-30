@@ -14,7 +14,14 @@
   const governanceStore = window.PlatformBaselineGovernance;
   const scanTasks = window.SecurityScanTasks;
   // Local fixtures for the results view. They do not create scan tasks.
-  const initialVulnerabilityBatch = {
+  const isShanghai = inventory.region === "shanghai";
+  const coverage = isShanghai ? "全市" : "全省";
+  const initialVulnerabilityBatch = isShanghai ? {
+    "shanghai-ict": ["server-03", "server-04", "terminal-01"],
+    "shanghai-dispatch": ["server-02", "platform-server", "terminal-02"],
+    "xintong-backup": ["terminal-01", "terminal-02"],
+    "urban-base": ["terminal-01"]
+  } : {
     fuzhou: ["ai-server", "server-01", "tms-server", "terminal-01"],
     ningde: ["server-02", "database-audit-server", "terminal-02"],
     sanming: ["terminal-01", "terminal-02", "terminal-03"]
@@ -126,7 +133,7 @@
     const rate = percent(total.passed, checked);
     const rateLabel = rate === null ? "—" : rate.toFixed(1) + "%";
     document.querySelector("[data-compliance-rate-value]").textContent = rateLabel;
-    document.querySelector("[data-compliance-rate]").setAttribute("aria-label", "全省基线按项合规率 " + rateLabel);
+    document.querySelector("[data-compliance-rate]").setAttribute("aria-label", coverage + "基线按项合规率 " + rateLabel);
     document.querySelector("[data-compliance-legend]").innerHTML = [
       ["is-pass", "合规", total.passed], ["is-fail", "不合规", total.failed]
     ].map(function (item) {
@@ -209,7 +216,7 @@
     }).slice(0, 3);
     document.querySelector("[data-common-issues]").innerHTML = highest.length ? highest.map(function (issue, index) {
       const share = percent(issue.assets.size, records.length) || 0;
-      const explanation = '影响资产占比：' + issue.assets.size + ' ÷ 全省 ' + records.length + ' 台资产 = ' + share.toFixed(1) + '%';
+      const explanation = '影响资产占比：' + issue.assets.size + ' ÷ ' + coverage + ' ' + records.length + ' 台资产 = ' + share.toFixed(1) + '%';
       return '<li class="baseline-common-issues__item" data-common-issue-id="' + escapeHtml(issue.id) + '" style="--affected-share:' + share + '%" title="' + escapeHtml(explanation) + '" aria-label="' + escapeHtml(issue.name + '，' + explanation) + '"><span class="baseline-common-issues__rank">' + String(index + 1).padStart(2, "0") + '</span><div class="baseline-common-issues__label"><span>' + escapeHtml(issue.name) + '</span></div><strong>' + issue.assets.size + '<small> 台</small></strong><span class="baseline-common-issues__share">' + share.toFixed(1) + '%</span></li>';
     }).join("") : '<li class="baseline-common-issues__empty">' + (records.some(record => record.items.length) ? '未发现不合规基线项' : '暂无适用基线项') + '</li>';
   }
@@ -487,7 +494,7 @@
         const targets = assets.filter(kind === "baseline" ? supportsConfigurationCheck : isHostAsset);
         const id = (kind === "baseline" ? "BL" : "VS") + "-AUTO-" + plan.nextRunAt;
         const task = scanTasks.start({
-          id, type: kind, scope: "province", siteLabel: "全省资产", requireStorage: true,
+          id, type: kind, scope: "province", siteLabel: coverage + "资产", requireStorage: true,
           targetAssetIds: targets.map(asset => asset.id), totalUnits: targets.length, unitLabel: "台",
           createDeviceResults: kind === "baseline" ? round => targets.map(asset => core.taskDeviceResult(asset, round, state.rules)) : undefined
         });

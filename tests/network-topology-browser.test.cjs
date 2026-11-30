@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.TOPOLOGY_BASE_URL || 'http://127.0.0.1:8874';
-const url = base + '/pages/security-overview/network-architecture/network-architecture-security-monitoring.html';
+const url = base + '/pages/security-overview/network-architecture/network-architecture-security-monitoring.html?region=fujian';
 const storageKey = 'communication-network-layout-g6-v5';
 const firstAsset = 'fuzhou-asset-terminal-01';
 const router = 'backbone-router-core-a';

@@ -25,21 +25,22 @@
         <div class="monitor-table-scroll" data-alarm-scroll><table class="monitor-table alarm-table unified-alarm-table unified-alarm-table--detailed" data-alarm-table><thead><tr><th scope="col"><input type="checkbox" data-alarm-select-page aria-label="选择当前页告警"></th><th scope="col">序号</th><th scope="col">开始时间</th><th scope="col">最新时间</th><th scope="col">告警名称</th><th scope="col">告警类型</th><th scope="col">描述</th><th scope="col">告警等级</th><th scope="col">发起资产</th><th scope="col">受影响资产</th><th scope="col">上报设备</th><th scope="col">采集设备</th><th scope="col">区域</th><th scope="col">安全区</th><th scope="col">处置状态</th><th scope="col">操作</th></tr></thead><tbody id="alarm-results" data-alarm-rows></tbody></table></div>
         <nav class="content-pagination" aria-label="告警分页" data-alarm-pagination></nav>
       </section>
-      <div class="content-layer alarm-drawer" data-alarm-drawer hidden><div class="alarm-drawer__backdrop" data-alarm-close="backdrop"></div><section class="content-dialog alarm-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="alarm-detail-title"><header><div><span>全省告警 / <span data-alarm-detail-site></span></span><h3 id="alarm-detail-title" data-alarm-detail-title>告警详情</h3></div><button type="button" data-alarm-close="button" aria-label="关闭告警详情">×</button></header><div class="alarm-drawer__body" data-alarm-detail></div></section></div>
+      <div class="content-layer alarm-drawer" data-alarm-drawer hidden><div class="alarm-drawer__backdrop" data-alarm-close="backdrop"></div><section class="content-dialog alarm-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="alarm-detail-title"><header><div><span><span data-alarm-detail-coverage>全市告警 / </span><span data-alarm-detail-site></span></span><h3 id="alarm-detail-title" data-alarm-detail-title>告警详情</h3></div><button type="button" data-alarm-close="button" aria-label="关闭告警详情">×</button></header><div class="alarm-drawer__body" data-alarm-detail></div></section></div>
     </main>
   </div></div></div>
   <script defer src="../../../shared/navigation.config.js?v=20261127-monitor-word-specs"></script>
-  <script defer src="../../../shared/navigation-shell.js?v=20261127-word-numbering"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261130-alarm-header"></script>
   <script defer src="../../../shared/content-layers.js?v=20261023-6"></script>
-  <script defer src="../../../shared/site-inventory-demo.js?v=20261023-2"></script>
-  <script defer src="../../../shared/security-scan-tasks.js"></script>
+  <script defer src="../../../shared/shanghai-site-inventory.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/site-inventory-demo.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/security-scan-tasks.js?v=20261130-shanghai-regional"></script>
   <script defer src="../monitoring-demo.js"></script>
   <script defer src="../../../shared/baseline-checks.js?v=20261025-baseline-1"></script>
-  <script defer src="../../../shared/attack-events.js?v=20261027-alarm-detail-3"></script>
-  <script defer src="../../../shared/province-alerts-demo.js?v=20261027-alarm-detail-3"></script>
+  <script defer src="../../../shared/attack-events.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/province-alerts-demo.js?v=20261130-shanghai"></script>
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
   <script defer src="../../../shared/table-column-controls.js?v=20261029-toolbar-2"></script>
   <script defer src="../../../shared/alarm-ui.js?v=20261029-toolbar-2"></script>
-  <script defer src="alarm-monitoring.js?v=20261110-overview-layout"></script>
+  <script defer src="alarm-monitoring.js?v=20261130-shanghai-regional"></script>
 </body>
 </html>

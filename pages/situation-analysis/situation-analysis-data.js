@@ -42,6 +42,7 @@
   sites.forEach(site => {
     const local = inventory.getSiteAssets(site);
     const anchor = local.find(a => a.templateId === "encryption-01");
+    if (!anchor) return;
     [
       ["encryption", "纵密部署", "按适用规则部署纵密并置于保护路径", "经核验存在应部署位置缺失", "核验实物、业务路径和适用要求，补齐防护部署"],
       ["firewall", "边界防护部署", "在要求的安全边界部署防护设备", "边界防护设备部署不符合要求", "核对边界要求和实物部署，补齐防护"],

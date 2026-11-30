@@ -1,5 +1,5 @@
 /*
- * 福建省传输网管网安全防护架构图
+ * 传输网管网安全防护架构图
  * 固定 1920 × 1080 画布；基础颜色、字体、按钮和导航沿用 common.css。
  */
 
@@ -287,6 +287,8 @@
   border-color: var(--color-primary);
 }
 
+.page-network-architecture .site-card:has(.site-domain-summary--service.is-hovered) { z-index: 5; }
+
 .page-network-architecture .site-card__open-overlay:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -3px;
@@ -360,6 +362,32 @@
 .page-network-architecture .site-domain-button__copy b { color: var(--color-text); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .page-network-architecture .site-domain-button__copy strong { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; line-height: 17px; overflow-wrap: anywhere; }
 
+.page-network-architecture .site-domain-tooltip {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 256px;
+  padding: 12px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--overview-line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16);
+  font-size: 12px;
+  line-height: 20px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.page-network-architecture .site-domain-summary--service.is-hovered .site-domain-tooltip { visibility: visible; }
+.page-network-architecture .site-domain-tooltip__title { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.page-network-architecture .site-domain-tooltip__row { display: flex; justify-content: space-between; gap: 12px; }
+.page-network-architecture .site-domain-tooltip__row > span,
+.page-network-architecture .site-domain-tooltip__names > span { flex: 0 0 auto; color: var(--color-text-secondary); }
+.page-network-architecture .site-domain-tooltip__row > b { font-weight: 500; text-align: right; }
+.page-network-architecture .site-domain-tooltip__names { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--color-divider); }
+.page-network-architecture .site-domain-tooltip__names ul { margin: 2px 0 0; padding: 0; list-style: none; }
+
 .page-network-architecture .encryption-boundary {
   display: flex;
   align-items: center;
@@ -413,6 +441,17 @@
 .page-network-architecture .management-backbone__title [data-backbone-overview-count] { padding-left: 12px; border-left: 1px solid color-mix(in srgb, var(--color-on-primary) 40%, transparent); font-size: 12px; }
 .page-network-architecture .management-backbone__title:hover { background: var(--color-primary-hover); }
 .page-network-architecture .management-backbone__track { display: grid; grid-auto-columns: 176px; grid-auto-flow: column; gap: 8px; align-items: center; min-width: 0; height: 140px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.page-network-architecture[data-region="shanghai"] .management-backbone { cursor: pointer; }
+.page-network-architecture[data-region="shanghai"] .management-backbone:hover {
+  background: color-mix(in srgb, var(--color-primary) 13%, var(--color-surface));
+  border-color: var(--color-primary);
+}
+.page-network-architecture[data-region="shanghai"] .management-backbone__track { justify-content: safe center; }
+.page-network-architecture .management-backbone__status:not([hidden]) {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+}
 .page-network-architecture .management-backbone__track::-webkit-scrollbar { display: none; }
 .page-network-architecture .management-backbone__track:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .page-network-architecture .management-backbone__scroll { display: grid; width: 28px; height: 88px; padding: 0; place-items: center; cursor: pointer; color: var(--color-primary); background: var(--overview-tint); border: 1px solid transparent; border-radius: 3px; font-size: 24px; }
@@ -423,6 +462,7 @@
 
 .page-network-architecture .backbone-router { display: grid; justify-items: center; align-content: center; gap: 4px; height: 132px; min-width: 0; padding: 4px; cursor: pointer; color: var(--color-text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); }
 .page-network-architecture .backbone-router:hover { background: var(--overview-tint); border-color: var(--overview-line); }
+.page-network-architecture[data-region="shanghai"] .backbone-router:hover { background: transparent; border-color: transparent; }
 .page-network-architecture .backbone-router:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .page-network-architecture .backbone-router__visual { position: relative; display: grid; width: 112px; height: 88px; place-items: center; }
 .page-network-architecture .backbone-router__visual::before { position: absolute; inset: 0 14px 6px; content: ""; background: linear-gradient(90deg, color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)) 50%, color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)) 50%); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -442,6 +482,15 @@
 }
 
 .page-network-architecture .city-card-grid .site-card { min-width: 0; height: 184px; }
+
+.page-network-architecture[data-region="shanghai"] .city-card-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 184px;
+}
+
+.page-network-architecture[data-region="shanghai"] .site-card__domains:has(.site-domain-summary:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
 
 .page-network-architecture .architecture-legend {
   display: flex;
@@ -5351,6 +5400,7 @@
 
 /* Overview findings stay off the canvas until opened. */
 .page-network-architecture .overview-issues-trigger { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 12px; color: var(--color-error); background: #FFF0EF; border: 0; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-variant-numeric: tabular-nums; }
+.page-network-architecture .overview-issues-trigger:not(.has-issues) { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 9%, var(--color-surface)); }
 .page-network-architecture .overview-issues-trigger:hover { filter: brightness(0.97); }
 .page-network-architecture .overview-issues-trigger:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .page-network-architecture .overview-issues-drawer { position: absolute; z-index: 215; inset: 0; }

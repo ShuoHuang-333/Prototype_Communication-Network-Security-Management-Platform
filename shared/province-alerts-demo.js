@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const inventory = window.PlatformSiteInventory;
+  const isShanghai = inventory.region === 'shanghai';
   const categories = Object.freeze([
     { code: 'architecture', label: '网络架构安全', functionLabel: '网络架构安全监测' },
     { code: 'baseline', label: '基线安全', functionLabel: '基线安全监测' },
@@ -127,8 +128,8 @@
       severityCode: severityCodes[record.severity || '重要'],
       severityKey: { urgent: 'critical', important: 'major', general: 'minor', notice: 'notice' }[severityCodes[record.severity || '重要']],
       status: canonicalStatus(record.status || '未确认'),
-      reportingDevice: record.reportingDevice || inventory.reportingDevice.name,
-      reportingDeviceId: record.reportingDeviceId || inventory.reportingDevice.id,
+      reportingDevice: record.reportingDevice ?? (isShanghai ? '' : inventory.reportingDevice?.name),
+      reportingDeviceId: record.reportingDeviceId ?? (isShanghai ? '' : inventory.reportingDevice?.id),
       occurredAt: observation.first, lastOccurredAt: observation.latest, occurrenceCount: observation.count
     });
     const existing = cache.get(record.id);
@@ -140,6 +141,49 @@
     if (!task) return '未取得';
     return new Date(task.startedAt + task.durationMs).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' });
   }
+  // Fixed observations scoped to the identified Shanghai assets.
+  const shanghaiSiteAlerts = {
+    'shanghai-ict': [
+      { id: 'ALM-SH-ICT-001', assetTemplateId: 'terminal-01', categoryCode: 'operation',
+        title: 'CPU 利用率持续偏高', ruleId: 'RUN-CPU-HIGH', severity: '重要',
+        occurredAt: '2026-10-22 07:49:10', lastOccurredAt: '2026-10-22 08:02:42',
+        description: '网管终端 CPU 利用率持续超过告警阈值。', metric: 'CPU 利用率',
+        threshold: '> 80%（持续 5 分钟）', observed: '88%', suggestion: '核对当前高占用进程及终端运行记录。' },
+      { id: 'ALM-SH-ICT-002', assetTemplateId: 'operations-switch', categoryCode: 'operation',
+        title: '上联端口链路抖动', ruleId: 'RUN-LINK-FLAP', severity: '紧急',
+        occurredAt: '2026-10-21 16:36:08', description: '上联链路状态在短时间内多次变化。',
+        suggestion: '核对端口日志及相邻设备的链路状态。' }
+    ],
+    'shanghai-dispatch': [
+      { id: 'ALM-SH-DISPATCH-001', assetTemplateId: 'platform-server', categoryCode: 'operation',
+        title: '磁盘使用率超阈值', ruleId: 'RUN-DISK-HIGH', severity: '紧急',
+        occurredAt: '2026-10-22 07:42:18', lastOccurredAt: '2026-10-22 08:05:16',
+        description: '监视与告警服务器的日志分区使用率超过告警阈值。', metric: '日志分区使用率',
+        threshold: '> 85%', observed: '91%', suggestion: '检查日志归档及剩余空间。' },
+      { id: 'ALM-SH-DISPATCH-002', assetTemplateId: 'security-audit', categoryCode: 'operation', severity: '一般',
+        title: '日志上送中断', ruleId: 'RUN-AUDIT-HEARTBEAT', occurredAt: '2026-10-20 15:06:30',
+        description: '审计日志上送连接未保持正常。', suggestion: '核对审计系统状态与日志转发配置。' }
+    ],
+    'xintong-backup': [
+      { id: 'ALM-SH-BACKUP-001', assetTemplateId: 'monitor-collector-low', categoryCode: 'operation', severity: '一般',
+        title: '运行指标上送中断', ruleId: 'RUN-COLLECTION-CHANNEL', occurredAt: '2026-10-21 10:04:05',
+        description: '未按预期收到数据采集模块的运行指标。', suggestion: '核对采集模块状态与上送链路。' }
+    ],
+    'urban-base': [
+      { id: 'ALM-SH-URBAN-001', assetTemplateId: 'operations-upstream-switch', categoryCode: 'maintenance', severity: '告知',
+        title: '设备配置变更待核对', ruleId: 'OPS-CHANGE-REVIEW', occurredAt: '2026-10-21 09:12:05',
+        description: '网管交换机存在待核对的配置变更记录。', suggestion: '将设备变更记录与审批工单核对。' }
+    ]
+  };
+
+  function createShanghaiSiteAlerts(site) {
+    const assets = new Map(inventory.getSiteAssets(site).map(asset => [asset.templateId, asset]));
+    return (shanghaiSiteAlerts[site.id] || []).flatMap(record => {
+      const asset = assets.get(record.assetTemplateId);
+      return asset ? [{ ...record, asset, domain: asset.domain }] : [];
+    });
+  }
+
   function createOperationalAlerts(site, siteIndex) {
     const siteLabel = inventory.getSiteLabel(site);
     const minute = String(12 + siteIndex * 3).padStart(2, "0");
@@ -275,21 +319,26 @@
   }
 
   function architectureAlerts(site) {
-    return site.issues.map(issue => ({
-      id: 'ARCH-' + issue.id, categoryCode: 'architecture', ruleId: 'ARCH-' + issue.id,
-      domain: issue.domain, relatedDomains: issue.focus?.domains || [issue.domain],
-      targetKind: issue.focus?.kind === 'path' ? 'path' : issue.title.includes('边界') ? 'boundary' : 'domain',
-      targetName: issue.focus?.kind === 'path' ? '网管终端域 → 网关网元域访问路径' : issue.title.includes('边界') ? '网关网元域—传输网管网边界' : domains[issue.domain],
-      title: issue.title, description: issue.description, metric: '架构规则判定',
-      threshold: issue.focus?.kind === 'path' ? '运维访问经过规定的受控路径' : '所属域及边界具备要求的安全防护对象',
-      observed: issue.description, suggestion: '核对部署台账及连接证据，确认问题后完成整改与复核。', issueId: issue.id
-    }));
+    return site.issues.map(issue => {
+      const path = issue.focus?.kind === 'path';
+      const siteBoundary = isShanghai && issue.focus?.templateId === 'encryption-01';
+      const boundary = siteBoundary || issue.title.includes('边界');
+      const targetName = siteBoundary ? '站点纵向防护边界' : path ? '网管终端域 → 网关网元域访问路径' : boundary ? '网关网元域—传输网管网边界' : domains[issue.domain];
+      return {
+        id: 'ARCH-' + issue.id, categoryCode: 'architecture', ruleId: 'ARCH-' + issue.id,
+        domain: issue.domain, relatedDomains: issue.focus?.domains || [issue.domain],
+        targetKind: path ? 'path' : boundary ? 'boundary' : 'domain', targetName,
+        title: issue.title, description: issue.description, metric: '架构规则判定',
+        threshold: path ? '运维访问经过规定的受控路径' : '所属域及边界具备要求的安全防护对象',
+        observed: issue.description, suggestion: '核对部署台账及连接证据，确认问题后完成整改与复核。', issueId: issue.id
+      };
+    });
   }
   function baselineAlerts(site) {
     const checks = window.PlatformBaselineChecks;
     if (!checks) return [];
     const task = taskFor(site, 'baseline');
-    const records = inventory.getSiteAssets(site).map(asset => checks.checkAsset(asset, task?.id || 0));
+    const records = isShanghai && !task ? [] : inventory.getSiteAssets(site).map(asset => checks.checkAsset(asset, task?.id || 0));
     const alerts = records.flatMap(record => record.items.filter(item => item.status === 'fail').map(item => ({
       id: 'BL-' + record.asset.id + '-' + item.id, categoryCode: 'baseline', subtype: '配置基线', ruleId: item.id,
       asset: record.asset, domain: record.asset.domain, title: item.name + '不合格', description: item.observation,
@@ -309,7 +358,7 @@
     return (window.PlatformAttackEvents?.createForSite(site) || []).map(event => ({
       id: event.id, categoryCode: event.categoryCode, ruleId: event.ruleId, title: event.title, description: event.analysisNote,
       severity: event.severity, status: event.status, occurredAt: event.time, asset: event.target,
-      assetIds: [event.target.id, event.boundary.id], domain: event.target.domain,
+      assetIds: event.assetIds || [event.target.id, event.boundary.id], domain: event.target.domain,
       metric: '异常行为记录', threshold: event.analysisNote, observed: event.evidence, suggestion: event.advice,
       source: event.categoryCode === 'network_attack' ? '攻击检测记录' : '运维行为审计记录', attackEvent: event
     }));
@@ -319,7 +368,8 @@
     const stamp = [taskFor(site, 'baseline')?.id || 0, taskFor(site, 'vulnerability')?.id || 0].join(':');
     const previous = siteCache.get(site.id);
     if (previous?.stamp === stamp) return previous.records.map(syncAction);
-    const raw = createOperationalAlerts(site, index).concat(architectureAlerts(site), baselineAlerts(site), attackAlerts(site));
+    const operational = isShanghai ? createShanghaiSiteAlerts(site) : createOperationalAlerts(site, index);
+    const raw = operational.concat(architectureAlerts(site), baselineAlerts(site), attackAlerts(site));
     const present = new Set(inventory.getSiteAssets(site).map(asset => asset.templateId));
     const applicable = raw.filter(item => site.siteType !== "city" || !item.assetTemplateId || present.has(item.assetTemplateId));
     const records = Array.from(new Map(applicable.map(item => [item.id, normalize(item, site)])).values());
@@ -327,10 +377,11 @@
     return records;
   }
   function backboneAlerts() {
+    if (isShanghai) return [];
     let state;
     try { state = JSON.parse(window.localStorage.getItem('network-backbone-topology-business-v1') || '{}'); } catch (_) { return []; }
     const latest = new Map();
-    (Array.isArray(state.baselines) ? state.baselines : []).filter(record => record && typeof record.assetId === 'string' && /^H94-(?:0[1-9]|1[0-2])$/.test(record.CIID)).forEach(record => latest.set(record.assetId + ':' + record.CIID, record));
+    (Array.isArray(state?.baselines) ? state.baselines : []).filter(record => record && typeof record.assetId === 'string' && /^H94-(?:0[1-9]|1[0-2])$/.test(record.CIID)).forEach(record => latest.set(record.assetId + ':' + record.CIID, record));
     const site = { id: 'backbone', name: '传输网管网', siteType: 'backbone' };
     return Array.from(latest.values()).filter(record => record.applicable === true && Number(record.ISCHECK) === 2).map(record => normalize({
       id: 'BL-' + record.assetId + '-' + record.CIID, categoryCode: 'baseline', subtype: '配置基线', ruleId: record.CIID,

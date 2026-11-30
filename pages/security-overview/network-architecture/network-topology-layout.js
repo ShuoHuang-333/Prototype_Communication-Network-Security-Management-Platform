@@ -8,6 +8,7 @@
   const CELL_X = 148, CELL_Y = 104, NODE_W = 76, NODE_H = 44;
   const SITE = { left: 36, top: 30, gap: 56, row0: 130, interGap: 56, interH: 124, encGap: 36, encH: 132, routerGap: 36, routerH: 124 };
   const BACKBONE = { side: 24, cityW: 200, cityGap: 16, cityTop: 330, rowA: 390, rowB: 490, coreW: 360, coreH: 160, coreY: 120, laneY: 260, top: 30 };
+  const SHANGHAI = { width: 1900, height: 1068, cellX: 104, cellY: 64, coreA: 504, coreB: 610, gateway: 700 };
   const labels = { platform: "网络安全监测平台域", operations: "网管终端域", service: "网管服务器域", gateway: "网关网元域", interconnect: "域间安全防护与广域网连接", encryption: "纵向加密装置" };
   const DOMAIN_ORDER = ["platform", "operations", "service", "gateway"];
   const ROW_SPEC = {
@@ -90,7 +91,7 @@
       kind: "site", direction: index % 2 ? 1 : -1, control: site.siteType === "control",
       nodeIds: nodes.filter(node => node.group === site.id).map(node => node.id)
     }));
-    return { siteId: province.id, province: true, backbone: false, groups, nodes, edges: makeEdges(links, nodes) };
+    return { siteId: province.id, province: true, backbone: false, shanghai: province.id === "shanghai", groups, nodes, edges: makeEdges(links, nodes) };
   }
 
   function makeModel(site, assets, links) {
@@ -320,14 +321,112 @@
     graph.height = bottom + margin;
   }
 
+  function shanghaiRows(nodes, columns, center, y, position, spacing = SHANGHAI.cellX) {
+    nodes.forEach((node, index) => {
+      const row = Math.floor(index / columns);
+      const count = Math.min(columns, nodes.length - row * columns);
+      const offset = index % columns - (count - 1) / 2;
+      position(node, center + offset * spacing, y + row * SHANGHAI.cellY);
+    });
+  }
+
+  function placeShanghaiControl(nodes, graph, center, direction) {
+    const byTemplate = new Map(nodes.map(node => [node.templateId, node]));
+    const placed = new Set();
+    const position = (node, x, y) => {
+      if (!node) return;
+      place(node, center + direction * x, y);
+      placed.add(node.id);
+    };
+    const at = (id, x, y) => position(byTemplate.get(id), x, y);
+    const coreIds = ["backbone-switch-01", "backbone-switch-02"].map(id => byTemplate.get(id)?.id);
+    const coreNeighbors = new Set(graph.edges.flatMap(edge => {
+      if (coreIds.includes(edge.source)) return [edge.target];
+      if (coreIds.includes(edge.target)) return [edge.source];
+      return [];
+    }));
+
+    const servers = nodes.filter(node => node.type === "网管服务器");
+    shanghaiRows(servers, 5, -108, 58, position);
+    const serviceAccess = byTemplate.get("service-access-01");
+    const server = servers.find(node => graph.edges.some(edge => edge.source === node.id && edge.target === serviceAccess?.id));
+    at("service-access-01", server ? (server.x - center) * direction : 92, 122);
+    at("service-switch", 180, 274);
+    at("encryption-01", 180, 341);
+    at("service-firewall", 180, 408);
+    at("operations-switch", -132, 415);
+    at("operations-firewall", 24, 425);
+    at("operations-kvm-switch", -132, 344);
+    at("dispatch-kvm", -250, 344);
+    at("network-flow-monitor", 296, 274);
+    at("platform-switch", -42, 315);
+    at("backbone-switch-01", 278, SHANGHAI.coreA);
+    at("backbone-switch-02", 278, SHANGHAI.coreB);
+
+    const platform = nodes.filter(node => node.domain === "platform" && !placed.has(node.id));
+    const terminals = nodes.filter(node => node.type === "网管终端" && !coreNeighbors.has(node.id));
+    const gateways = nodes.filter(node => node.domain === "gateway" || node.routerRole === "路由器");
+    shanghaiRows(platform, 5, -108, 181, position);
+    shanghaiRows(terminals, 2, -305, 430, position);
+    shanghaiRows(gateways, 6, 22, SHANGHAI.gateway, position);
+    shanghaiRows(nodes.filter(node => !placed.has(node.id)), 3, 63, 508, position);
+  }
+
+  function placeShanghaiAccess(nodes, center) {
+    const byTemplate = new Map(nodes.map(node => [node.templateId, node]));
+    const placed = new Set();
+    const position = (node, x, y) => {
+      if (!node) return;
+      place(node, x, y);
+      placed.add(node.id);
+    };
+    const at = (id, offset, y) => position(byTemplate.get(id), center + offset, y);
+    const hasUpstreamSwitch = byTemplate.has("operations-upstream-switch");
+    at("operations-management-switch", 52, 760);
+    at("operations-data-switch", -52, 760);
+    at("encryption-01", 0, 826);
+    at("operations-upstream-switch", 0, 892);
+    at("monitor-collector-low", 104, 892);
+    at("operations-switch", 0, hasUpstreamSwitch ? 958 : 892);
+    shanghaiRows(nodes.filter(node => !placed.has(node.id)), 4, center, hasUpstreamSwitch ? 1024 : 958, position);
+  }
+
+  function placeShanghai(graph) {
+    graph.width = SHANGHAI.width;
+    graph.height = SHANGHAI.height;
+    const byId = new Map(graph.nodes.map(node => [node.id, node]));
+    let controlIndex = 0, accessIndex = 0;
+    for (const group of graph.groups) {
+      const members = group.nodeIds.map(id => byId.get(id));
+      if (!members.length) {
+        group.rect = [0, 0, 0, 0];
+        continue;
+      }
+      if (group.control) {
+        const left = controlIndex++ === 0;
+        placeShanghaiControl(members, graph, left ? 468 : 1432, left ? 1 : -1);
+      } else {
+        placeShanghaiAccess(members, 230 + accessIndex++ * 465);
+      }
+      const left = Math.min(...members.map(node => node.x)) - 76;
+      const top = Math.min(...members.map(node => node.y)) - 52;
+      const right = Math.max(...members.map(node => node.x)) + 76;
+      const bottom = Math.max(...members.map(node => node.y)) + 52;
+      group.rect = [left, top, right - left, bottom - top];
+    }
+  }
+
   async function layout(model, positions = {}, merged = true) {
     const graph = copy(model);
-    graph.layoutEngine = graph.province
+    graph.layoutEngine = graph.shanghai
+      ? { name: "核心与接入布局", edgeRouting: "orthogonal-trunk", alignment: "canonical" }
+      : graph.province
       ? { name: "省级双平面布局", groupInterior: "grid", edgeRouting: "orthogonal-trunk", alignment: "canonical" }
       : { name: "ELK Layered", version: "0.12.0", groupInterior: "grid", edgeRouting: "orthogonal-trunk", alignment: "canonical" };
     const order = graph.province ? null : await groupOrder(graph);
     const placeDefault = () => {
-      if (graph.province) placeProvince(graph);
+      if (graph.shanghai) placeShanghai(graph);
+      else if (graph.province) placeProvince(graph);
       else if (graph.backbone) placeBackbone(graph, order);
       else placeSite(graph, order);
     };
@@ -620,7 +719,13 @@
       if (!routed) completeRoute(edge);
     }
 
-    for (const edge of graph.edges) {
+    const isCore = id => /^backbone-switch-0[12]$/.test(byId.get(id).templateId);
+    const edgePriority = edge => {
+      if (isCore(edge.source) && isCore(edge.target)) return 0;
+      return edge.kind === "carrier" ? 1 : 2;
+    };
+    const links = graph.shanghai ? graph.edges.slice().sort((left, right) => edgePriority(left) - edgePriority(right)) : graph.edges;
+    for (const edge of links) {
       if (edge.points) continue;
       const source = byId.get(edge.source), target = byId.get(edge.target);
       if (source.y === target.y && horizontalLink(edge, source, target)) continue;

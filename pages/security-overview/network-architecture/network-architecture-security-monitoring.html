@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>福建省传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
+  <title>上海市传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css?v=20261119-spec-color">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261126-topology-compact-stats">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261130-overview-hover">
   <link rel="stylesheet" href="site-topology.css?v=20261125-issues">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
@@ -31,14 +31,14 @@
       <div class="prototype-canvas" id="prototype-canvas">
         <header id="app-header"></header>
 
-        <main class="page-content page-network-architecture" aria-label="福建省传输网管网安全防护架构图">
+        <main class="page-content page-network-architecture" aria-label="上海市传输网管网安全防护架构图">
 
-          <section class="overview-view" data-overview-view aria-label="福建省传输网管网架构工作区">
+          <section class="overview-view" data-overview-view aria-label="上海市传输网管网架构工作区">
             <div class="overview-main-layout">
               <section class="architecture-panel panel-card" data-overview-scene aria-labelledby="architecture-title">
                 <header class="panel-card__header architecture-panel__header">
                   <div>
-                    <h3 class="panel-card__title" id="architecture-title">福建省传输网管网安全防护架构图</h3>
+                    <h3 class="panel-card__title" id="architecture-title">上海市传输网管网安全防护架构图</h3>
                   </div>
                   <div class="architecture-panel__header-actions">
                     <button class="overview-issues-trigger" type="button" data-overview-issues-open data-page-spec-anchor="after" aria-controls="overview-issues-drawer" aria-expanded="false"><span data-overview-issue-trigger-count>0</span><span>项不合规</span></button>
@@ -48,16 +48,17 @@
                 <div class="architecture-viewport" data-architecture-viewport data-spec-workspace tabindex="0" aria-label="可上下左右滚动和拖拽的传输网管网安全防护架构图">
                   <div class="architecture-canvas-stage" data-architecture-canvas-stage>
                     <div class="architecture-canvas" data-architecture-canvas>
-                      <div class="control-center-row" data-control-center-row aria-label="省信通公司与宁德市公司"></div>
+                      <div class="control-center-row" data-control-center-row aria-label="中心站点"></div>
 
                       <section class="management-backbone" aria-label="传输网管网路由器">
-                        <button class="management-backbone__title" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑">传输网管网路由器 <span data-backbone-overview-count></span><span aria-hidden="true">›</span></button>
+                        <button class="management-backbone__title" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑"><span data-backbone-overview-title>传输网管网路由器</span> <span data-backbone-overview-count></span><span aria-hidden="true">›</span></button>
+                        <span class="management-backbone__status site-status" data-backbone-overview-status hidden>0 项不合规</span>
                         <button class="management-backbone__scroll management-backbone__scroll--previous" type="button" data-backbone-scroll="-1" aria-label="查看上一组路由器" title="上一组路由器" disabled>‹</button>
                         <div class="management-backbone__track" data-backbone-overview-track tabindex="0" aria-label="路由器列表，可左右滚动"></div>
                         <button class="management-backbone__scroll management-backbone__scroll--next" type="button" data-backbone-scroll="1" aria-label="查看下一组路由器" title="下一组路由器">›</button>
                       </section>
 
-                      <div class="city-card-grid" data-city-card-grid aria-label="福建省其余地市公司区域"></div>
+                      <div class="city-card-grid" data-city-card-grid aria-label="接入站点"></div>
 
                     </div>
                   </div>
@@ -73,7 +74,7 @@
               <div class="detail-context-bar__main">
                 <button class="button-secondary" type="button" data-back-overview>← 返回架构总览</button>
                 <div>
-                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title tabindex="-1">福建省通信网拓扑</strong>
+                  <strong class="detail-context-bar__title" id="detail-context-title" data-detail-context-title tabindex="-1">上海市通信网拓扑</strong>
                 </div>
               </div>
               <div class="detail-context-bar__status">
@@ -330,14 +331,15 @@
   </div>
 
   <script defer src="../../../shared/navigation.config.js?v=20261127-monitor-word-specs"></script>
-  <script defer src="../../../shared/navigation-shell.js?v=20261127-word-numbering"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261130-alarm-header"></script>
   <script defer src="../../../shared/content-layers.js?v=20261028-space-assets-1"></script>
-  <script defer src="../../../shared/site-inventory-demo.js?v=20261023-2"></script>
-  <script defer src="../../../shared/security-scan-tasks.js?v=20261126-baseline-tasks"></script>
+  <script defer src="../../../shared/shanghai-site-inventory.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/site-inventory-demo.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/security-scan-tasks.js?v=20261130-shanghai-regional"></script>
   <script defer src="../monitoring-demo.js?v=20261104-baseline-url-1"></script>
   <script defer src="../../../shared/baseline-checks.js?v=20261126-baseline-tasks"></script>
-  <script defer src="../../../shared/attack-events.js?v=20261027-alarm-detail-3"></script>
-  <script defer src="../../../shared/province-alerts-demo.js?v=20261027-alarm-detail-3"></script>
+  <script defer src="../../../shared/attack-events.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/province-alerts-demo.js?v=20261130-shanghai"></script>
   <script defer src="../../../shared/table-filter-popover.js?v=20261023-5"></script>
   <script defer src="../../../shared/table-column-controls.js?v=20261030-transmission-2"></script>
   <script defer src="../../../shared/alarm-ui.js?v=20261029-portrait-models-5"></script>
@@ -345,8 +347,8 @@
   <script defer src="../../../shared/vendor/antv-g6-5.0.49/g6.min.js?v=5.0.49"></script>
   <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
   <script defer src="site-topology-layout.js?v=20261019-1"></script>
-  <script defer src="network-topology-layout.js?v=20261118-province-topology"></script>
-  <script defer src="network-topology.js?v=20261126-topology-floating-stats"></script>
+  <script defer src="network-topology-layout.js?v=20261130-shanghai-regional"></script>
+  <script defer src="network-topology.js?v=20261130-shanghai-regional"></script>
   <script defer src="backbone-topology-operations.js?v=20261118-province-topology"></script>
   <script defer src="portrait-topology-preview.js?v=20261023-1"></script>
   <script defer src="portrait-behavior-data.js?v=20261118-province-topology"></script>
@@ -360,6 +362,6 @@
   <script defer src="portrait-transmission-alarms.js?v=20261030-transmission-2"></script>
   <script defer src="portrait-gateway-overview.js?v=20261030-baseline-overview"></script>
   <script defer src="portrait-gateway-detail.js?v=20261104-baseline-refresh-2"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261126-topology-asset-stats"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261130-overview-hover"></script>
 </body>
 </html>

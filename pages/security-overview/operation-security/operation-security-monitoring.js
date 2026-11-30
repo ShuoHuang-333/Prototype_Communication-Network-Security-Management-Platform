@@ -394,7 +394,7 @@
       .filter(view => view.section === section)
       .reduce((total, view) => total + (counts.get(view.id) || 0), 0);
     const summaries = [
-      ["全省资产", records.length],
+      [inventory.region === "shanghai" ? "全市资产" : "全省资产", records.length],
       ["主机", sectionCount("主机")],
       ["网络设备", sectionCount("网络设备")],
       ["安防设备", sectionCount("安防设备")],

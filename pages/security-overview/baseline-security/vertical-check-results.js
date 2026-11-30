@@ -35,10 +35,30 @@
     },
     "sanming-asset-encryption-02": { checkedAt: "2026-11-26 09:10:00", ip: "203.0.113.22", state: "failed" }
   };
-  const records = inventory.sites.flatMap(site => inventory.getSiteAssets(site))
-    .filter(asset => familyFor(asset) === "encryption")
-    .map(asset => {
-      const report = reportsByAsset[asset.id];
+  const encryptionAssets = inventory.sites.flatMap(site => inventory.getSiteAssets(site))
+    .filter(asset => familyFor(asset) === "encryption");
+  const shanghaiReports = new Map();
+  if (inventory.region === "shanghai") {
+    const known = new Map(encryptionAssets.map(asset => [asset.siteId, asset]));
+    const peer = siteId => ({ peer: known.get(siteId).name, peerIp: known.get(siteId).ip });
+    const results = {
+      "shanghai-ict": {
+        passed: 13,
+        tunnels: [{ ...peer("xintong-backup"), violation: "存在明通隧道" }],
+        policies: [{ ...unrestrictedPolicy, ...peer("pudong-base"), violation: "端口范围过大" }],
+        related: [{ ...unrestrictedPolicy, ...peer("urban-base"), tunnelViolation: "存在明通隧道", violation: "端口范围过大" }]
+      },
+      "shanghai-dispatch": { passed: 12, tunnels: [], policies: [], related: [] },
+      "xintong-backup": { passed: 12, tunnels: [], policies: [], related: [] },
+      "pudong-base": { passed: 11, tunnels: [], policies: [], related: [] },
+      "urban-base": { state: "failed" }
+    };
+    encryptionAssets.forEach(asset => {
+      shanghaiReports.set(asset.id, { checkedAt: "2026-11-30 09:20:00", ip: asset.ip, ...results[asset.siteId] });
+    });
+  }
+  const records = encryptionAssets.map(asset => {
+      const report = shanghaiReports.get(asset.id) || reportsByAsset[asset.id];
       const failed = report?.tunnels ? report.tunnels.length + report.policies.length + report.related.length * 2 : null;
       const rate = failed === null ? null : 100 * report.passed / (report.passed + failed);
       const state = report?.state ?? (failed === null ? "na" : failed ? "fail" : "pass");

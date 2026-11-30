@@ -1,7 +1,9 @@
 /* Local task records and per-device execution results. No backend dispatch is performed. */
 (function () {
   'use strict';
-  const key = 'communication-security-baseline-dispatch-v1';
+  const isShanghai = window.PlatformSiteInventory?.region === 'shanghai';
+  const provinceLabel = isShanghai ? '全市资产' : '全省资产';
+  const key = 'communication-security-baseline-dispatch-v1' + (isShanghai ? '-shanghai' : '');
   const esc = value => window.SecurityMonitoringDemo.escapeHtml(String(value ?? '未取得'));
   const layers = window.PlatformContentLayers;
   const labels = { success: '核查成功', failed: '核查失败', running: '核查中' };
@@ -90,7 +92,7 @@
       };
     });
     let scopeLabel = task.siteLabel || '未取得';
-    if (task.scope === 'province') scopeLabel = '全省资产';
+    if (task.scope === 'province') scopeLabel = provinceLabel;
     if (task.scope === 'asset' || (!task.scope && targetIds.length === 1)) {
       scopeLabel = task.assetName || deviceResults[0]?.asset.name || '未取得';
     }
@@ -109,7 +111,7 @@
     try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { /* Read-only fallback. */ }
     const inventory = window.PlatformSiteInventory;
     const assets = new Map(inventory.sites.flatMap(site => inventory.getSiteAssets(site)).map(asset => [asset.id, asset]));
-    const source = Array.isArray(saved) ? saved : [...referenceTasks(assets), archivedAssetTask];
+    const source = Array.isArray(saved) ? saved : referenceTasks(assets).concat(isShanghai ? [] : [archivedAssetTask]);
     const list = new Map(source.filter(task => task?.id).map(task => [task.id, task]));
     (window.SecurityScanTasks?.list({ type: 'baseline' }, false) || []).forEach(task => {
       if (!task.id) return;

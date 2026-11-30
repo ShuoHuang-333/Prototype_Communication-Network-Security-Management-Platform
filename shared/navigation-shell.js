@@ -28,7 +28,9 @@
   const getPageContext = platformNavigation.getPageContext;
   const currentPageId = document.body.dataset.pageId || "home";
   const currentContext = getPageContext(currentPageId);
-  const specMode = new URLSearchParams(window.location.search).get('spec');
+  const pageParams = new URLSearchParams(window.location.search);
+  const specMode = pageParams.get('spec');
+  const legacyRegion = pageParams.get('region') === 'fujian';
   const hasSpecMode = specMode === '0' || specMode === '1';
   const specEnabled = specMode === '1' && currentContext?.item?.spec;
 
@@ -65,6 +67,7 @@
 
   function withSpecMode(url) {
     if (hasSpecMode && !url.searchParams.has('spec')) url.searchParams.set('spec', specMode);
+    if (legacyRegion && !url.searchParams.has('region')) url.searchParams.set('region', 'fujian');
     return url.href;
   }
 
@@ -73,7 +76,7 @@
   }
 
   function inheritSpecModeOnPageLinks() {
-    if (!hasSpecMode) return;
+    if (!hasSpecMode && !legacyRegion) return;
     const rootPath = projectRootUrl.pathname;
     document.querySelectorAll('a[href]:not([download])').forEach(link => {
       if (link.origin !== projectRootUrl.origin) return;
@@ -217,7 +220,7 @@
       '" aria-label="返回平台首页">电力通信网网络安全监测平台</a></h1>' +
       '<div class="header-workspace-bar">' +
       '<nav class="function-tabs" aria-label="已打开的二级功能"><button class="function-tabs__scroll function-tabs__scroll--prev" data-tabs-scroll="-1" type="button" aria-label="向左滚动功能标签">' + icon('chevron') + '</button><div class="function-tabs__list" data-function-tabs></div><button class="function-tabs__scroll" data-tabs-scroll="1" type="button" aria-label="向右滚动功能标签">' + icon('chevron') + '</button></nav>' +
-      '<div class="header-alarm" data-header-alarm-region><a class="header-alarm__link" data-header-alarm href="' + resolvePageUrl('pages/security-overview/alarm-monitoring/alarm-monitoring.html') + '">' + icon('bell') + '<span class="header-alarm__viewport"><span data-header-alarm-text>正在读取告警…</span></span></a><span class="header-alarm__position" data-header-alarm-position></span></div>' +
+      '<div class="header-alarm" data-header-alarm-region><a class="header-alarm__link" data-header-alarm href="' + resolvePageUrl('pages/security-overview/alarm-monitoring/alarm-monitoring.html') + '">' + icon('bell') + '<span class="header-alarm__viewport"><span data-header-alarm-text>正在读取告警…</span></span></a></div>' +
       '<time class="header-clock" data-header-clock datetime="2026-10-22T08:16:46">2026-10-22 08:16:46</time></div>';
   }
 
@@ -247,13 +250,16 @@
   // Load only missing model dependencies after each page's own defer scripts finish.
   async function ensureAlarmModel() {
     const dependencies = [
-      ['PlatformSiteInventory', 'shared/site-inventory-demo.js'],
+      ['PlatformSiteInventory', 'shared/site-inventory-demo.js?v=20261130-shanghai'],
       ['SecurityScanTasks', 'shared/security-scan-tasks.js'],
       ['SecurityMonitoringDemo', 'pages/security-overview/monitoring-demo.js'],
       ['PlatformBaselineChecks', 'shared/baseline-checks.js?v=20261025-baseline-1'],
-      ['PlatformAttackEvents', 'shared/attack-events.js'],
-      ['PlatformProvinceAlarms', 'shared/province-alerts-demo.js']
+      ['PlatformAttackEvents', 'shared/attack-events.js?v=20261130-shanghai'],
+      ['PlatformProvinceAlarms', 'shared/province-alerts-demo.js?v=20261130-shanghai']
     ];
+    if (!window.PlatformSiteInventory) {
+      dependencies.unshift(['ShanghaiArchitectureInventory', 'shared/shanghai-site-inventory.js?v=20261130-shanghai']);
+    }
     for (const [globalName, path] of dependencies) {
       if (window[globalName]) continue;
       await new Promise((resolve, reject) => {
@@ -290,7 +296,6 @@
       link.dataset.headerAlarmId = alert?.id || '';
       const text = alert ? '【紧急告警】' + alert.siteLabel + ' · ' + alert.title : '暂无未完成的紧急告警';
       document.querySelector('[data-header-alarm-text]').textContent = text;
-      document.querySelector('[data-header-alarm-position]').textContent = alert ? (alarmIndex + 1) + '/' + alarmRecords.length : '';
       link.title = alert ? text + ' · ' + alert.targetName + '（点击查看详情）' : '打开告警监视';
       if (alert && (advance || currentId !== alert.id)) {
         link.classList.remove('is-entering');
@@ -303,7 +308,6 @@
       }
     } catch (_) {
       document.querySelector('[data-header-alarm-text]').textContent = '告警信息暂不可用';
-      document.querySelector('[data-header-alarm-position]').textContent = '';
       link.classList.add('is-empty');
       link.dataset.headerAlarmId = '';
       link.href = resolvePageUrl('pages/security-overview/alarm-monitoring/alarm-monitoring.html');

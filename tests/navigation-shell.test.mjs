@@ -61,7 +61,7 @@ async function setup({ saved = [], denyStorage = false } = {}) {
     eq($('[data-function-tabs] [aria-current="page"]').dataset.functionPage, pageId, 'Current secondary function is selected');
     eq($('[data-header-clock]').textContent, '2026-10-22 08:16:46', 'Header timestamp stays fixed');
     eq($('[data-header-alarm]').dataset.headerAlarmId, 'urgent-a', 'Most recent unfinished urgent alarm comes first');
-    eq($('[data-header-alarm-position]').textContent, '1/2', 'Completed and nonurgent alarms are excluded');
+    eq($('[data-header-alarm-position]'), null, 'Header does not display the alarm rotation position');
     ok($('[data-header-alarm-text]').textContent.includes('<端口异常>'), 'Alarm text is rendered as text');
     eq($('[data-header-alarm-text]').children.length, 0, 'Alarm text cannot inject markup');
     const [firstTimer, hold] = [...timeouts.entries()].find(([, timer]) => timer.delay === 30650);
