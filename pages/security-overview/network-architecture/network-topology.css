@@ -11,6 +11,21 @@
 .page-network-architecture .network-keyboard-node, .page-network-architecture .network-keyboard-node.is-alarm { pointer-events: none; padding: 0; border: 0; background: transparent; box-shadow: none; color: transparent; }
 .page-network-architecture .network-keyboard-node > * { display: none !important; }
 .page-network-architecture .network-keyboard-node:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.page-network-architecture .network-keyboard-node.is-located::after {
+  --asset-location-color: #19a99a;
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--asset-outline-width) * var(--network-view-scale));
+  height: calc(var(--asset-outline-height) * var(--network-view-scale));
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid var(--asset-location-color);
+  border-radius: calc(var(--asset-outline-radius) * var(--network-view-scale));
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--asset-location-color) 54%, transparent);
+  pointer-events: none;
+}
 .network-alarm-button {
   position: absolute;
   z-index: 3;

@@ -4,13 +4,10 @@
   const coverage = inventory.region === "shanghai" ? "全市" : "全省";
   const model = window.PlatformProvinceAlarms;
   const ui = window.PlatformAlarmUI;
-  const columnLabels=['','序号','开始时间','最新时间','告警名称','告警类型','描述','告警等级','发起资产','受影响资产','上报设备','采集设备','区域','安全区','处置状态','操作'];
-  const columnKeys=['','','occurredAt','lastOccurredAt','title','categoryLabel','description','severity','initiatingAsset','affectedAsset','reportingDevice','collectingDevice','siteLabel','securityZone','status',''];
-  const columns=window.TableColumnControls.create(columnLabels.map((label,index)=>({label,controls:index>1&&index<15,filterKind:[2,3].includes(index)?'date':[4,5,7,10,11,12,13,14].includes(index)?'enum':'text',searchValue:row=>{const v=row[columnKeys[index]]||(index===8?row.sourceAsset:index===9?row.asset:null);return v&&typeof v==='object'?[v.name,v.id,v.ip,v.managementIp,v.networkInfo?.managementIp].filter(Boolean).join(' '):v;},sortable:[2,3,7].includes(index),sortValue:row=>index===7?({紧急:4,重要:3,一般:2,告知:1}[row.severity]??null):row[columnKeys[index]],value:row=>{
-    const v=row[columnKeys[index]] || (index===8?row.sourceAsset:index===9?row.asset:null);
-    return typeof v==='object'&&v ? v.networkInfo?.managementIp||v.managementIp||v.ip||v.name||'未取得' : v??'未取得';
-  }})), { defaultSort:{index:3,direction:'desc'} });
-  function columnHeader(){return columns.header().replace('<th scope="col"></th>','<th scope="col"><input type="checkbox" data-alarm-select-page aria-label="选择当前页告警"></th>');}
+  const columns = ui.createTableColumns();
+  function columnHeader() {
+    return ui.controlledHeaderMarkup(columns, '<input type="checkbox" data-alarm-select-page aria-label="选择当前页告警">');
+  }
   const chartColumns = { region:12, severity:7, status:14, category:5 };
   const statusSeries = [
     { label: '未确认', color: 'var(--color-chart-orange)' },

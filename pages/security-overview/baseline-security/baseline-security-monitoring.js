@@ -198,7 +198,7 @@
       const title = label + '，共 ' + count + ' 台';
       const content = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icons[category] + '</svg><span>' + label + '</span><strong>' + count + '</strong><span>台</span>';
       const attrs = ' class="baseline-object-count" data-baseline-object-category="' + category + '" title="' + escapeHtml(title) + '"';
-      return category === "firewall" ? '<span' + attrs + '>' + content + '</span>' : '<button type="button"' + attrs + '>' + content + '</button>';
+      return '<span' + attrs + '>' + content + '</span>';
     }).join('') + '<span class="baseline-object-count__note">数据库服务器、路由器不支持核查</span>';
   }
 
@@ -744,17 +744,6 @@
       historyColumns.close(false);
       historyColumns.reset();
       renderAssetHistory();
-    });
-    document.querySelector('[data-baseline-object-counts]')?.addEventListener('click', event => {
-      const button = event.target.closest('button[data-baseline-object-category]');
-      if (!button) return;
-      const category = button.dataset.baselineObjectCategory;
-      if (category === 'encryption') {
-        document.querySelector('[data-baseline-view="vertical"]').click();
-        return;
-      }
-      baselineFilters.type = [...new Set(records.filter(record => core.supportFor(record.asset).category === category).map(record => record.asset.type))];
-      showView('baseline'); renderOverview(); resetBaselinePage();
     });
     renderBaselineHeaders();
     renderSites();

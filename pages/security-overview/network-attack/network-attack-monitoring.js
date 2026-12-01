@@ -3,15 +3,21 @@
   const demo = window.SecurityMonitoringDemo;
   const { inventory, escapeHtml } = demo;
   const layers = window.PlatformContentLayers;
+  const alarmUI = window.PlatformAlarmUI;
+  const columns = alarmUI.createTableColumns();
+  const table = document.querySelector("[data-attack-table]");
+  const selected = new Set();
+  let rows;
+  let pager;
   let site = demo.getInitialSite();
-  let events = [];
+  let alarms = [];
   let activeId = "";
   let activeTab = "topology";
   let activeSidebarTab = "timeline";
   let detailReturnFocus = null;
 
-  function makeEvents(currentSite) {
-    return window.PlatformProvinceAlarms.list({ siteId: currentSite.id, categoryCode: "network_attack" }).map(alert => Object.assign({}, alert, alert.attackEvent, { status: alert.status }));
+  function listAlarms() {
+    return window.PlatformProvinceAlarms.list({ siteId: site.id, categoryCode: "network_attack" });
   }
 
   function tag(value) {
@@ -19,38 +25,71 @@
     return '<span class="status-tag ' + css + '">' + escapeHtml(value) + '</span>';
   }
 
-  function activeEvent() { return events.find(function (item) { return item.id === activeId; }) || null; }
+  function activeEvent() {
+    const alarm = alarms.find(item => item.id === activeId);
+    return alarm?.attackEvent ? { ...alarm, ...alarm.attackEvent, status: alarm.status } : null;
+  }
 
   function renderKpis() {
-    const pending = events.filter(function (item) { return item.status === "未确认"; }).length;
-    const handling = events.filter(function (item) { return item.status === "处置中"; }).length;
-    const done = events.filter(function (item) { return item.status === "处置完成"; }).length;
+    const pending = alarms.filter(function (item) { return item.status === "未确认"; }).length;
+    const handling = alarms.filter(function (item) { return item.status === "处置中"; }).length;
+    const done = alarms.filter(function (item) { return item.status === "处置完成"; }).length;
     document.querySelector("[data-attack-kpis]").innerHTML = [
-      ["攻击事件", events.length + " 条", "当前区域", ""],
+      ["攻击事件", alarms.length + " 条", "当前区域", ""],
       ["未确认", pending + " 条", "待人工核对", "is-warning"],
       ["处置中", handling + " 条", "处置状态", "is-primary"],
       ["处置完成", done + " 条", "处置状态", ""]
     ].map(function (item) { return '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + item[0] + '</span><strong class="monitor-kpi__value ' + item[3] + '">' + item[1] + '</strong></div><span class="monitor-kpi__hint">' + item[2] + '</span></article>'; }).join("");
   }
 
-  const columns=window.TableColumnControls.create(['序号','事件名称','关联资产','级别','最近发生时间','处置状态','操作'].map((label,index)=>({label,controls:index>0&&index<6,filterKind:index===4?'date':[1,3,5].includes(index)?'enum':'text',sortable:[3,4].includes(index),sortValue:row=>index===3?({紧急:4,重要:3,一般:2,告知:1}[row.severity]??null):row.time,value:row=>[null,row.title,row.target.name,row.severity,row.time,row.status][index]})));
-  function renderRows() {
-    const search = document.querySelector("[data-attack-search]").value.trim().toLowerCase();
-    const severity = document.querySelector("[data-attack-severity]").value;
-    const status = document.querySelector("[data-attack-status]").value;
-    const visible = columns.apply(events.filter(function (item) { return (!search || item.title.toLowerCase().includes(search)) && (!severity || item.severity === severity) && (!status || item.status === status); }));
-    document.querySelector("[data-attack-count]").textContent = "显示 " + visible.length + " / " + events.length + " 条";
-    document.querySelector("[data-attack-rows]").innerHTML = visible.length ? visible.map(function (item, index) {
-      return '<tr><td>' + (index + 1) + '</td><td class="monitor-asset-name">' + escapeHtml(item.title) + '</td><td>' + escapeHtml(item.target.name) + '</td><td>' + tag(item.severity) + '</td><td>' + escapeHtml(item.time) + '</td><td>' + tag(item.status) + '</td><td><button type="button" class="monitor-link" data-attack-open="' + escapeHtml(item.id) + '">查看详情</button></td></tr>';
-    }).join("") : '<tr><td class="monitor-empty" colspan="7">当前筛选条件下没有事件。可重置筛选查看全部事件。</td></tr>';
-    const table=document.querySelector('.attack-list-card table');table.querySelector('thead').outerHTML=columns.header();columns.bind(table,renderRows);layers.paginate(table).update(true);
+  function currentPageChecks() {
+    return Array.from(rows.querySelectorAll("tr:not([hidden]) [data-attack-select]"));
+  }
+
+  function syncSelection() {
+    const checks = currentPageChecks();
+    const checked = checks.filter(input => input.checked).length;
+    const selectPage = table.querySelector("[data-attack-select-page]");
+    selectPage.checked = checks.length > 0 && checked === checks.length;
+    selectPage.indeterminate = checked > 0 && checked < checks.length;
+    selectPage.disabled = !checks.length;
+    const picked = alarms.filter(alarm => selected.has(alarm.id));
+    document.querySelector("[data-attack-selection-count]").textContent = picked.length ? "已选择 " + picked.length + " 条告警" : "";
+    document.querySelector("[data-attack-batch-confirm]").disabled = !picked.some(alarm => alarm.status === "未确认");
+    document.querySelector("[data-attack-batch-dispose]").disabled = !picked.length || picked.some(alarm => alarm.status !== "处置中");
+  }
+
+  function columnHeader() {
+    return alarmUI.controlledHeaderMarkup(columns, '<input type="checkbox" data-attack-select-page aria-label="选择当前页告警">');
+  }
+
+  function renderRows(resetPage = false) {
+    const visible = columns.apply(alarms);
+    const ids = new Set(visible.map(alarm => alarm.id));
+    for (const id of selected) if (!ids.has(id)) selected.delete(id);
+    rows.innerHTML = visible.map((alarm, index) => {
+      const id = escapeHtml(alarm.id);
+      const checked = selected.has(alarm.id);
+      return '<tr' + (checked ? ' class="is-selected-alert"' : '') + '><td><input type="checkbox" data-attack-select="' + id + '" aria-label="选择告警 ' + id + '"' + (checked ? ' checked' : '') + '></td><td>' + (index + 1) + '</td>' + alarmUI.alarmCells(alarm) + '</tr>';
+    }).join("") || '<tr data-content-empty><td class="monitor-empty" colspan="' + alarmUI.columnCount + '">当前条件下没有网络攻击告警。</td></tr>';
+    pager.update(resetPage);
+    syncSelection();
+  }
+
+  function resetList() {
+    selected.clear();
+    const header = document.createElement("template");
+    header.innerHTML = columnHeader();
+    table.querySelector("thead").replaceWith(header.content.firstElementChild);
+    renderRows(true);
+    table.parentElement.scrollTop = 0;
   }
 
   function renderSummary(item) {
     document.querySelector("[data-attack-position]").textContent = item.target.site + " / " + item.title;
     document.querySelector("[data-attack-summary-status]").innerHTML = tag(item.severity);
     document.querySelector("[data-attack-summary]").innerHTML = '<dl class="monitor-dl"><dt>事件名称</dt><dd>' + escapeHtml(item.title) + '</dd><dt>最近发生</dt><dd>' + escapeHtml(item.time) + '</dd><dt>关联资产</dt><dd>' + escapeHtml(item.target.name) + '</dd><dt>处置状态</dt><dd>' + tag(item.status) + '</dd></dl>';
-    document.querySelector("[data-attack-cause]").innerHTML = window.PlatformAlarmUI.reasonMarkup(item);
+    document.querySelector("[data-attack-cause]").innerHTML = alarmUI.reasonMarkup(item);
     document.querySelector("[data-attack-related]").innerHTML = '<div class="attack-related-asset"><strong>' + escapeHtml(item.boundary.name) + '</strong><span>边界节点</span></div><div class="attack-related-asset"><strong>' + escapeHtml(item.target.name) + '</strong><span>目标资产</span></div><div class="attack-related-asset"><strong>' + escapeHtml(item.source) + '</strong><span>行为来源</span></div>';
   }
 
@@ -100,8 +139,8 @@
   function closeDetail() {
     layers.close(document.querySelector('[data-attack-detail]'));
     if (detailReturnFocus && !detailReturnFocus.isConnected) {
-      const replacement = Array.from(document.querySelectorAll('[data-attack-open]')).find(button => button.dataset.attackOpen === activeId);
-      (replacement || document.querySelector('[data-attack-search]')).focus({ preventScroll: true });
+      const replacement = Array.from(rows.querySelectorAll('tr:not([hidden]) [data-alarm-open]')).find(button => button.dataset.alarmOpen === activeId);
+      (replacement || document.querySelector('[data-site-select]')).focus({ preventScroll: true });
     }
     activeId = "";
     detailReturnFocus = null;
@@ -109,35 +148,71 @@
 
   function loadSite() {
     demo.syncNavigationSite(site.id);
-    events = makeEvents(site);
     closeDetail();
-    activeId = "";
-    renderKpis(); renderRows();
-    document.querySelector("[data-attack-list]").hidden = false;
-    document.querySelector("[data-attack-detail]").hidden = true;
+    columns.close(false);
+    columns.reset();
+    alarms = listAlarms();
+    renderKpis();
+    resetList();
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    window.PlatformAlarmUI.bindReasonEditor(document.querySelector('[data-attack-cause]'), activeEvent);
+    table.innerHTML = alarmUI.colgroupMarkup() + columnHeader() + '<tbody data-attack-rows></tbody>';
+    rows = table.querySelector("[data-attack-rows]");
+    pager = layers.paginate(table, { label: "网络攻击告警分页" });
+    columns.bind(table, resetList);
+    alarmUI.bindReasonEditor(document.querySelector('[data-attack-cause]'), activeEvent);
     const siteSelect = document.querySelector("[data-site-select]");
     window.addEventListener('platform-alarms-changed', () => {
-      events = makeEvents(site); renderKpis(); renderRows();
-      if (activeId) { const item = activeEvent(); if (item) { renderSummary(item); renderProcess(item); renderSidebar(item); } }
+      alarms = listAlarms();
+      renderKpis();
+      renderRows();
+      if (!activeId) return;
+      const item = activeEvent();
+      if (!item) { closeDetail(); return; }
+      renderSummary(item); renderProcess(item); renderSidebar(item);
     });
     demo.renderSiteOptions(siteSelect, site.id); loadSite();
     siteSelect.addEventListener("change", function () { site = inventory.sites.find(function (item) { return item.id === siteSelect.value; }) || inventory.sites[0]; loadSite(); });
-    document.querySelector("[data-attack-search]").addEventListener("input", renderRows);
-    document.querySelector("[data-attack-severity]").addEventListener("change", renderRows);
-    document.querySelector("[data-attack-status]").addEventListener("change", renderRows);
-    document.querySelector("[data-attack-reset]").addEventListener("click", function () { columns.reset(); document.querySelector("[data-attack-search]").value = ""; document.querySelector("[data-attack-severity]").value = ""; document.querySelector("[data-attack-status]").value = ""; renderRows(); });
-    document.querySelector("[data-attack-rows]").addEventListener("click", function (event) { const button = event.target.closest("[data-attack-open]"); if (!button) return; detailReturnFocus = button; activeId = button.dataset.attackOpen; activeTab = "topology"; activeSidebarTab = "timeline"; renderDetail(); });
+    const pagination = document.querySelector('.attack-list-card .content-pagination');
+    pagination.addEventListener("click", event => {
+      if (event.target.closest("[data-content-prev], [data-content-next]")) syncSelection();
+    });
+    pagination.addEventListener("change", syncSelection);
+    pagination.addEventListener("keydown", event => {
+      if (event.key === "Enter" && event.target.matches("[data-content-jump]")) syncSelection();
+    });
+    table.addEventListener("change", event => {
+      const input = event.target;
+      if (!input.matches("[data-attack-select-page], [data-attack-select]")) return;
+      const checks = input.matches("[data-attack-select-page]") ? currentPageChecks() : [input];
+      checks.forEach(checkbox => {
+        checkbox.checked = input.checked;
+        if (checkbox.checked) selected.add(checkbox.dataset.attackSelect);
+        else selected.delete(checkbox.dataset.attackSelect);
+        checkbox.closest("tr").classList.toggle("is-selected-alert", checkbox.checked);
+      });
+      syncSelection();
+    });
+    document.querySelector("[data-attack-batch-confirm]").addEventListener("click", event => alarmUI.openConfirm([...selected], event.currentTarget));
+    document.querySelector("[data-attack-batch-dispose]").addEventListener("click", event => alarmUI.openDisposition([...selected], event.currentTarget));
+    rows.addEventListener("click", event => {
+      const button = event.target.closest("[data-alarm-open]");
+      if (!button || !alarms.some(alarm => alarm.id === button.dataset.alarmOpen && alarm.attackEvent)) return;
+      event.stopPropagation();
+      detailReturnFocus = button;
+      activeId = button.dataset.alarmOpen;
+      activeTab = "topology";
+      activeSidebarTab = "timeline";
+      renderDetail();
+    });
     document.querySelectorAll('[data-attack-back]').forEach(button => button.addEventListener('click', closeDetail));
     document.querySelector("[data-attack-detail]").addEventListener("click", function (event) {
       const sidebarTab = event.target.closest("[data-attack-sidebar-tab]");
       if (sidebarTab) { activeSidebarTab = sidebarTab.dataset.attackSidebarTab; renderSidebar(activeEvent()); return; }
       const tab = event.target.closest("[data-attack-tab]");
       if (tab) { activeTab = tab.dataset.attackTab; renderAnalysis(activeEvent()); return; }
-      if (event.target.closest("[data-attack-progress]")) { const item = activeEvent(); if (!item) return; const trigger = event.target.closest("[data-attack-progress]"); if (item.status === "未确认") window.PlatformAlarmUI.openConfirm(item.id, trigger); else window.PlatformAlarmUI.openDisposition(item.id, trigger); }
+      if (event.target.closest("[data-attack-progress]")) { const item = activeEvent(); if (!item) return; const trigger = event.target.closest("[data-attack-progress]"); if (item.status === "未确认") alarmUI.openConfirm(item.id, trigger); else alarmUI.openDisposition(item.id, trigger); }
     });
     document.querySelector("[data-attack-detail]").addEventListener("keydown", function (event) {
       const tab = event.target.closest("[data-attack-sidebar-tab]");

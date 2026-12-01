@@ -180,7 +180,7 @@
     const focus = edge.source === selectedId || edge.target === selectedId;
     const monitor = edge.original.kind === "monitor";
     const color = focus ? COLORS.primary : monitor ? COLORS.monitor : edge.original.bus ? COLORS.primary : COLORS.link;
-    return '<path data-preview-edge="' + escape(edge.id) + '" d="' + edge.points.map((value, index) => (index ? "L" : "M") + value.join(" ")).join(" ") + '" fill="none" stroke="' + color + '" stroke-width="' + (focus ? 2.5 : 1.5) + '" stroke-linejoin="round"' + (monitor ? ' stroke-dasharray="6 5"' : '') + ' opacity="' + (focus ? 1 : .7) + '"/>';
+    return '<path data-preview-edge="' + escape(edge.id) + '" d="' + edge.points.map((value, index) => (index ? "L" : "M") + value.join(" ")).join(" ") + '" fill="none" stroke="' + color + '" stroke-width="' + (focus ? 2.5 : 1.5) + '" stroke-linejoin="round" opacity="' + (focus ? 1 : .7) + '"/>';
   }
 
   function drawGroups(groups, nodes, box) {

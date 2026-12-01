@@ -287,7 +287,8 @@
   border-color: var(--color-primary);
 }
 
-.page-network-architecture .site-card:has(.site-domain-summary--service.is-hovered) { z-index: 5; }
+.page-network-architecture .site-card:has(.site-domain-summary--service.is-hovered) { z-index: 6; }
+.page-network-architecture .site-card__domains:has(.site-domain-summary--service.is-hovered) { z-index: 4; }
 
 .page-network-architecture .site-card__open-overlay:focus-visible {
   outline: 2px solid var(--color-primary);
@@ -362,31 +363,157 @@
 .page-network-architecture .site-domain-button__copy b { color: var(--color-text); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .page-network-architecture .site-domain-button__copy strong { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; line-height: 17px; overflow-wrap: anywhere; }
 
+.page-network-architecture .site-domain-summary--service.is-hovered {
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 26%, transparent);
+}
+
 .page-network-architecture .site-domain-tooltip {
   position: absolute;
-  z-index: 5;
-  top: calc(100% + 6px);
-  left: 0;
-  width: 256px;
-  padding: 12px;
+  z-index: 6;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  padding: 0 14px;
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--overview-line);
   border-radius: var(--radius-md);
   box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16);
   font-size: 12px;
-  line-height: 20px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
-.page-network-architecture .site-domain-summary--service.is-hovered .site-domain-tooltip { visibility: visible; }
-.page-network-architecture .site-domain-tooltip__title { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
-.page-network-architecture .site-domain-tooltip__row { display: flex; justify-content: space-between; gap: 12px; }
-.page-network-architecture .site-domain-tooltip__row > span,
-.page-network-architecture .site-domain-tooltip__names > span { flex: 0 0 auto; color: var(--color-text-secondary); }
-.page-network-architecture .site-domain-tooltip__row > b { font-weight: 500; text-align: right; }
-.page-network-architecture .site-domain-tooltip__names { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--color-divider); }
-.page-network-architecture .site-domain-tooltip__names ul { margin: 2px 0 0; padding: 0; list-style: none; }
+
+.page-network-architecture .site-domain-tooltip--align-end {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.page-network-architecture .site-domain-tooltip::before,
+.page-network-architecture .site-domain-tooltip::after {
+  position: absolute;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.page-network-architecture .site-domain-tooltip--align-end::before,
+.page-network-architecture .site-domain-tooltip--align-end::after {
+  right: 28px;
+  left: auto;
+}
+
+.page-network-architecture .site-domain-tooltip::before {
+  top: -6px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--overview-line);
+  border-left: 1px solid var(--overview-line);
+}
+
+.page-network-architecture .site-domain-tooltip::after {
+  top: -5px;
+  background: var(--color-surface);
+}
+
+.page-network-architecture .site-domain-summary--service.is-hovered .site-domain-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+.page-network-architecture .site-domain-tooltip__head,
+.page-network-architecture .site-domain-tooltip__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 9px;
+}
+
+.page-network-architecture .site-domain-tooltip__head {
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.page-network-architecture .site-domain-tooltip__title {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.page-network-architecture .site-domain-tooltip__total {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-network-architecture .site-domain-tooltip__section {
+  padding-block: 7px;
+}
+
+.page-network-architecture .site-domain-tooltip__vendors {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-network-architecture .site-domain-tooltip__vendor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 20px;
+}
+
+.page-network-architecture .site-domain-tooltip__vendor-name {
+  flex: 0 0 auto;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.page-network-architecture .site-domain-tooltip__vendor-count {
+  flex: 0 0 auto;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.page-network-architecture .site-domain-tooltip__empty {
+  color: var(--color-text-secondary);
+}
+
+.page-network-architecture .site-domain-tooltip__footer {
+  border-top: 1px solid var(--color-divider);
+  color: var(--color-text-secondary);
+}
+
+.page-network-architecture .site-domain-tooltip__online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-network-architecture .site-domain-tooltip__online::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--color-success);
+  border-radius: 50%;
+}
+
+.page-network-architecture .site-domain-tooltip__alarms.has-alarms {
+  color: var(--color-error);
+}
 
 .page-network-architecture .encryption-boundary {
   display: flex;
@@ -2710,8 +2837,7 @@
 
 .page-network-architecture .topology-filter-tabs[hidden],
 .page-network-architecture .topology-context-menu[hidden],
-.page-network-architecture .asset-context-menu[hidden],
-.page-network-architecture .topology-filter-drawer[hidden] {
+.page-network-architecture .asset-context-menu[hidden] {
   display: none !important;
 }
 
@@ -2790,336 +2916,6 @@
 }
 
 /* 数据过滤使用页面现有浅色抽屉体系，不沿用参考图的蓝色主题。 */
-.page-network-architecture .topology-filter-drawer {
-  position: absolute;
-  z-index: 210;
-  inset: 0;
-}
-
-.page-network-architecture .topology-filter-drawer__backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--color-overlay);
-}
-
-.page-network-architecture .topology-filter-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  grid-template-rows: 64px minmax(0, 1fr);
-  width: 650px;
-  background: var(--color-surface);
-  border-left: 1px solid var(--color-border);
-  box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16);
-  animation: context-drawer-open 180ms ease-out;
-}
-
-.page-network-architecture .topology-filter-panel__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.page-network-architecture .topology-filter-panel__header > div {
-  display: grid;
-  min-width: 0;
-}
-
-.page-network-architecture .topology-filter-panel__header h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 26px;
-}
-
-.page-network-architecture .topology-filter-panel__header span {
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  line-height: 17px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.page-network-architecture .topology-filter-panel__body {
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px 18px;
-  scrollbar-gutter: stable;
-}
-
-.page-network-architecture .topology-filter-group {
-  min-width: 0;
-  margin: 0 0 14px;
-  padding: 0;
-  border: 0;
-}
-
-.page-network-architecture .topology-filter-group legend {
-  margin-bottom: 7px;
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.page-network-architecture .topology-filter-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 12px;
-}
-
-.page-network-architecture .topology-filter-options label,
-.page-network-architecture .topology-filter-highlight {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.page-network-architecture .topology-filter-options input,
-.page-network-architecture .topology-filter-highlight input {
-  flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--color-primary);
-}
-
-.page-network-architecture .topology-filter-highlight {
-  margin: 0 0 14px;
-}
-
-.page-network-architecture .topology-filter-data-tabs {
-  display: inline-flex;
-  margin-bottom: 12px;
-  overflow: hidden;
-  border: 1px solid var(--color-primary);
-  border-radius: 18px;
-}
-
-.page-network-architecture .topology-filter-data-tabs button {
-  min-width: 110px;
-  height: 34px;
-  padding: 0 18px;
-  cursor: pointer;
-  color: var(--color-primary);
-  background: var(--color-surface);
-  border: 0;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.page-network-architecture .topology-filter-data-tabs button.is-active {
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-}
-
-.page-network-architecture .topology-filter-results {
-  display: grid;
-  grid-template-rows: auto minmax(280px, 1fr) auto;
-  min-height: 480px;
-}
-
-.page-network-architecture .topology-filter-results__summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
-  border-bottom: 0;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  font-size: 11px;
-  line-height: 18px;
-}
-
-.page-network-architecture .topology-filter-results__summary strong {
-  color: var(--color-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.page-network-architecture .topology-filter-table-wrap {
-  min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--color-border);
-}
-
-.page-network-architecture .topology-filter-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 11px;
-  line-height: 17px;
-}
-
-.page-network-architecture .topology-filter-table th,
-.page-network-architecture .topology-filter-table td {
-  padding: 9px 10px;
-  border-right: 1px solid var(--color-divider);
-  border-bottom: 1px solid var(--color-divider);
-  text-align: left;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-
-.page-network-architecture .topology-filter-table th {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  color: var(--color-text);
-  background: var(--color-surface-subtle);
-  font-weight: 600;
-}
-
-.page-network-architecture .topology-filter-table th:last-child,
-.page-network-architecture .topology-filter-table td:last-child {
-  border-right: 0;
-}
-
-.page-network-architecture .topology-filter-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.page-network-architecture .topology-filter-table tbody tr:hover td {
-  background: #f8fbfb;
-}
-
-.page-network-architecture .topology-filter-table th:first-child,
-.page-network-architecture .topology-filter-table td:first-child {
-  width: 46%;
-}
-
-.page-network-architecture .topology-filter-table th:last-child,
-.page-network-architecture .topology-filter-table td:last-child {
-  width: 72px;
-}
-
-.page-network-architecture .topology-filter-table--connections th:first-child,
-.page-network-architecture .topology-filter-table--connections td:first-child,
-.page-network-architecture .topology-filter-table--connections th:nth-child(2),
-.page-network-architecture .topology-filter-table--connections td:nth-child(2) {
-  width: 32%;
-}
-
-.page-network-architecture .topology-filter-table--connections th:nth-child(3),
-.page-network-architecture .topology-filter-table--connections td:nth-child(3),
-.page-network-architecture .topology-filter-table--connections th:last-child,
-.page-network-architecture .topology-filter-table--connections td:last-child {
-  width: 18%;
-}
-
-.page-network-architecture .topology-filter-table button {
-  padding: 0;
-  cursor: pointer;
-  color: var(--color-primary);
-  background: transparent;
-  border: 0;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
-}
-
-.page-network-architecture .topology-filter-node-name {
-  display: grid;
-  gap: 2px;
-}
-
-.page-network-architecture .topology-filter-node-name strong {
-  color: var(--color-text);
-  font-weight: 500;
-}
-
-.page-network-architecture .topology-filter-node-name small {
-  color: var(--color-text-secondary);
-  font-size: 10px;
-  line-height: 15px;
-}
-
-.page-network-architecture .topology-filter-table__empty td {
-  height: 240px;
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
-.page-network-architecture .topology-filter-pagination {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 50px;
-  padding: 8px 0 0;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  line-height: 18px;
-}
-
-.page-network-architecture .topology-filter-pagination > span {
-  margin-right: auto;
-}
-
-.page-network-architecture .topology-filter-pagination button,
-.page-network-architecture .topology-filter-pagination__current,
-.page-network-architecture .topology-filter-pagination select,
-.page-network-architecture .topology-filter-pagination input {
-  height: 30px;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font: inherit;
-}
-
-.page-network-architecture .topology-filter-pagination button {
-  width: 30px;
-  padding: 0;
-  cursor: pointer;
-  color: var(--color-primary);
-}
-
-.page-network-architecture .topology-filter-pagination button:disabled {
-  cursor: not-allowed;
-  color: var(--color-text-disabled);
-  background: var(--color-surface-subtle);
-}
-
-.page-network-architecture .topology-filter-pagination__current {
-  display: inline-grid;
-  min-width: 30px;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  place-items: center;
-}
-
-.page-network-architecture .topology-filter-pagination select {
-  min-width: 92px;
-  padding: 0 7px;
-}
-
-.page-network-architecture .topology-filter-pagination label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.page-network-architecture .topology-filter-pagination input {
-  width: 54px;
-  padding: 0 5px;
-  text-align: center;
-}
-
 /* 资产节点右键菜单与居中资产画像。参考业务内容，视觉继续沿用平台浅色规范。 */
 .page-network-architecture .asset-context-menu {
   z-index: 75;

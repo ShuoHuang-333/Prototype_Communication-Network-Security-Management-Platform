@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>上海市传输网管网安全防护架构图 - 电力通信网网络安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css?v=20261119-spec-color">
-  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261130-overview-hover">
-  <link rel="stylesheet" href="site-topology.css?v=20261125-issues">
+  <link rel="stylesheet" href="network-architecture-security-monitoring.css?v=20261201-topology-tools">
+  <link rel="stylesheet" href="site-topology.css?v=20261201-solid-links">
   <link rel="stylesheet" href="backbone-topology-operations.css?v=20261008-1">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
   <link rel="stylesheet" href="../../../styles/alarm-ui.css?v=20261027-alarm-detail-4">
   <link rel="stylesheet" href="../../../styles/table-header-controls.css?v=20261030-transmission-2">
-  <link rel="stylesheet" href="network-topology.css?v=20261126-topology-asset-stats">
+  <link rel="stylesheet" href="network-topology.css?v=20261201-asset-outline-2">
+  <link rel="stylesheet" href="topology-management.css?v=20261201-stacked-endpoints">
   <link rel="stylesheet" href="portrait-behaviors.css?v=20261024-2">
   <link rel="stylesheet" href="portrait-layout.css?v=20261024-2">
   <link rel="stylesheet" href="portrait-space-overview.css?v=20261030-space-devices">
@@ -52,7 +53,7 @@
 
                       <section class="management-backbone" aria-label="传输网管网路由器">
                         <button class="management-backbone__title" type="button" data-open-backbone-topology aria-label="查看网管网路由器拓扑"><span data-backbone-overview-title>传输网管网路由器</span> <span data-backbone-overview-count></span><span aria-hidden="true">›</span></button>
-                        <span class="management-backbone__status site-status" data-backbone-overview-status hidden>0 项不合规</span>
+                        <span class="management-backbone__status site-status" data-backbone-overview-status hidden>未发现不合规</span>
                         <button class="management-backbone__scroll management-backbone__scroll--previous" type="button" data-backbone-scroll="-1" aria-label="查看上一组路由器" title="上一组路由器" disabled>‹</button>
                         <div class="management-backbone__track" data-backbone-overview-track tabindex="0" aria-label="路由器列表，可左右滚动"></div>
                         <button class="management-backbone__scroll management-backbone__scroll--next" type="button" data-backbone-scroll="1" aria-label="查看下一组路由器" title="下一组路由器">›</button>
@@ -116,8 +117,8 @@
                     </div>
                   </div>
                   <div class="topology-filter-tabs" role="group" aria-label="拓扑工具" data-topology-filter-tabs hidden>
-                    <button class="topology-filter-tab" type="button" data-topology-filter-open="nodes" aria-controls="topology-filter-drawer" aria-expanded="false" disabled>资产</button>
-                    <button class="topology-filter-tab" type="button" data-topology-filter-open="connections" aria-controls="topology-filter-drawer" aria-expanded="false" disabled>连线</button>
+                    <button class="topology-filter-tab" type="button" data-topology-filter-open="nodes" aria-controls="topology-management" aria-haspopup="dialog" aria-expanded="false" disabled>资产</button>
+                    <button class="topology-filter-tab" type="button" data-topology-filter-open="connections" aria-controls="topology-management" aria-haspopup="dialog" aria-expanded="false" disabled>连线</button>
                   </div>
                   <div class="topology-context-menu" data-topology-context-menu role="menu" aria-label="拓扑操作菜单" hidden>
                     <button type="button" role="menuitem" data-topology-menu-action="global-view">全局显示</button>
@@ -183,44 +184,18 @@
             </section>
           </div>
 
-          <div class="topology-filter-drawer" id="topology-filter-drawer" data-topology-filter-drawer hidden>
-            <div class="topology-filter-drawer__backdrop" data-topology-filter-close="backdrop"></div>
-            <section class="topology-filter-panel" role="dialog" aria-modal="true" aria-labelledby="topology-filter-title">
-              <header class="topology-filter-panel__header">
-                <div>
-                  <h2 id="topology-filter-title">数据过滤</h2>
-                  <span data-topology-filter-context>当前位置</span>
-                </div>
-                <button class="context-drawer__close" type="button" data-topology-filter-close="button" aria-label="关闭数据过滤">×</button>
-              </header>
-              <div class="topology-filter-panel__body">
-                <fieldset class="topology-filter-group">
-                  <legend>节点状态</legend>
-                  <div class="topology-filter-options">
-                    <label><input type="checkbox" value="new" data-topology-state-filter checked><span>新接入</span></label>
-                    <label><input type="checkbox" value="disconnected" data-topology-state-filter checked><span>已断开</span></label>
-                    <label><input type="checkbox" value="connected" data-topology-state-filter checked><span>已接入</span></label>
-                  </div>
-                </fieldset>
-                <fieldset class="topology-filter-group">
-                  <legend>资产范围</legend>
-                  <div class="topology-filter-options topology-filter-options--scope">
-                    <label><input type="checkbox" value="lan" data-topology-scope-filter checked><span>展示局域网</span></label>
-                    <label><input type="checkbox" value="data" data-topology-scope-filter checked><span>展示数据网</span></label>
-                    <label><input type="checkbox" value="frontend" data-topology-scope-filter checked><span>展示前置机</span></label>
-                    <label><input type="checkbox" value="encryption" data-topology-scope-filter checked><span>纵向加密</span></label>
-                    <label><input type="checkbox" value="monitor" data-topology-scope-filter checked><span>监测装置</span></label>
-                    <label><input type="checkbox" value="unknown" data-topology-scope-filter checked><span>未知资产</span></label>
-                  </div>
-                </fieldset>
-                <label class="topology-filter-highlight"><input type="checkbox" data-topology-highlight-links><span>高亮显示人工连线</span></label>
-                <div class="topology-filter-data-tabs" role="tablist" aria-label="过滤数据类型">
-                  <button class="is-active" type="button" role="tab" aria-selected="true" data-topology-filter-tab="nodes">节点数据</button>
-                  <button type="button" role="tab" aria-selected="false" data-topology-filter-tab="connections">连接数据</button>
-                </div>
-                <div class="topology-filter-results" data-topology-filter-results aria-live="polite"></div>
-              </div>
-            </section>
+          <div class="content-layer topology-management" id="topology-management" data-topology-management hidden>
+            <div class="content-layer__backdrop" data-topology-management-dismiss></div>
+            <div class="topology-management__frame">
+              <section class="content-dialog" role="dialog" aria-modal="true" aria-labelledby="topology-management-title">
+                <header class="content-dialog__header">
+                  <h2 id="topology-management-title"></h2>
+                  <button class="content-dialog__close" type="button" data-topology-management-dismiss aria-label="关闭">×</button>
+                </header>
+                <div class="topology-management__list" data-management-list></div>
+                <div class="topology-management__form" data-management-form hidden></div>
+              </section>
+            </div>
           </div>
 
           <div class="topology-business-modal" data-topology-business-modal hidden>
@@ -332,9 +307,9 @@
 
   <script defer src="../../../shared/navigation.config.js?v=20261127-monitor-word-specs"></script>
   <script defer src="../../../shared/navigation-shell.js?v=20261130-alarm-header"></script>
-  <script defer src="../../../shared/content-layers.js?v=20261028-space-assets-1"></script>
-  <script defer src="../../../shared/shanghai-site-inventory.js?v=20261130-shanghai"></script>
-  <script defer src="../../../shared/site-inventory-demo.js?v=20261130-shanghai"></script>
+  <script defer src="../../../shared/content-layers.js?v=20261201-topology-tools"></script>
+  <script defer src="../../../shared/shanghai-site-inventory.js?v=20261201-dispatch-inventory"></script>
+  <script defer src="../../../shared/site-inventory-demo.js?v=20261130-monitor-icon"></script>
   <script defer src="../../../shared/security-scan-tasks.js?v=20261130-shanghai-regional"></script>
   <script defer src="../monitoring-demo.js?v=20261104-baseline-url-1"></script>
   <script defer src="../../../shared/baseline-checks.js?v=20261126-baseline-tasks"></script>
@@ -345,12 +320,12 @@
   <script defer src="../../../shared/alarm-ui.js?v=20261029-portrait-models-5"></script>
   <script defer src="../../../shared/vendor/elkjs-0.12.0/elk.bundled.js?v=0.12.0"></script>
   <script defer src="../../../shared/vendor/antv-g6-5.0.49/g6.min.js?v=5.0.49"></script>
-  <script defer src="assets/topology-icons/geometry.js?v=20261016-4"></script>
+  <script defer src="assets/topology-icons/geometry.js?v=20261201-shanghai-icons"></script>
   <script defer src="site-topology-layout.js?v=20261019-1"></script>
   <script defer src="network-topology-layout.js?v=20261130-shanghai-regional"></script>
-  <script defer src="network-topology.js?v=20261130-shanghai-regional"></script>
+  <script defer src="network-topology.js?v=20261201-asset-outline"></script>
   <script defer src="backbone-topology-operations.js?v=20261118-province-topology"></script>
-  <script defer src="portrait-topology-preview.js?v=20261023-1"></script>
+  <script defer src="portrait-topology-preview.js?v=20261201-solid-links"></script>
   <script defer src="portrait-behavior-data.js?v=20261118-province-topology"></script>
   <script defer src="portrait-behavior-risk.js?v=20261023-5"></script>
   <script defer src="portrait-behaviors.js?v=20261025-1"></script>
@@ -362,6 +337,7 @@
   <script defer src="portrait-transmission-alarms.js?v=20261030-transmission-2"></script>
   <script defer src="portrait-gateway-overview.js?v=20261030-baseline-overview"></script>
   <script defer src="portrait-gateway-detail.js?v=20261104-baseline-refresh-2"></script>
-  <script defer src="network-architecture-security-monitoring.js?v=20261130-overview-hover"></script>
+  <script defer src="topology-management.js"></script>
+  <script defer src="network-architecture-security-monitoring.js?v=20261201-backbone-domain-location"></script>
 </body>
 </html>

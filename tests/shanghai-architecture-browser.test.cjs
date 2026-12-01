@@ -27,6 +27,23 @@ async function ready(page, siteId) {
     await page.locator('[data-network-status]').textContent());
 }
 
+async function verifyLocatedAssets(page, expectedIds) {
+  const located = await page.locator('[data-device-id].is-located').evaluateAll(buttons => {
+    const graph = NetworkTopology.getGraph();
+    return buttons.map(button => {
+      const id = button.dataset.deviceId;
+      const outline = getComputedStyle(button, '::after');
+      const { size, radius } = graph.getNodeData(id).style;
+      const zoom = graph.getZoom();
+      const matchesFrame = [outline.width, outline.height, outline.borderTopLeftRadius]
+        .every((value, index) => Math.abs(parseFloat(value) - [...size, radius][index] * zoom) < 0.1);
+      return { id, matchesFrame, visible: outline.borderColor === 'rgb(25, 169, 154)' && outline.boxShadow !== 'none' };
+    });
+  });
+  assert.deepEqual(located.map(asset => asset.id).sort(), expectedIds.sort());
+  assert.ok(located.every(asset => asset.visible && asset.matchesFrame));
+}
+
 async function verifyCards(page) {
   const result = await page.evaluate(labels => {
     const top = [...document.querySelectorAll('[data-control-center-row] .site-card')];
@@ -84,17 +101,29 @@ async function verifyOverviewHover(page) {
   const server = card.locator('.site-domain-summary--service');
   const tooltip = server.locator('.site-domain-tooltip');
   const terminal = card.locator('.site-domain-summary').first();
+  const gateway = card.locator('.site-domain-summary').last();
   const terminalBounds = await terminal.boundingBox();
+  const gatewayBounds = await gateway.boundingBox();
   await page.mouse.move(terminalBounds.x + terminalBounds.width / 2, terminalBounds.y + terminalBounds.height / 2);
   assert.ok(await tooltip.isHidden(), 'Other domains do not open the server tooltip');
+  await page.mouse.move(gatewayBounds.x + gatewayBounds.width / 2, gatewayBounds.y + gatewayBounds.height / 2);
+  assert.ok(await tooltip.isHidden(), 'Gateway domain does not open the server tooltip');
 
   const serverBounds = await server.boundingBox();
   const serverPoint = { x: serverBounds.x + serverBounds.width / 2, y: serverBounds.y + serverBounds.height / 2 };
   await page.mouse.move(serverPoint.x, serverPoint.y);
   assert.ok(await tooltip.isVisible(), 'Server tooltip appears inside the server domain');
-  assert.match(await tooltip.innerText(), /数量\s*5 台/);
-  assert.match(await tooltip.innerText(), /设备厂商\s*浪潮（5 台）/);
-  assert.match(await tooltip.innerText(), /华为 NCE 服务器/);
+  const ictText = await tooltip.innerText();
+  assert.match(ictText, /^网管服务器\s*5 台/);
+  assert.match(ictText, /在线 5\/5\s+告警 1 条/);
+  assert.doesNotMatch(ictText, /浪潮/);
+  const ictVendors = await tooltip.locator('.site-domain-tooltip__vendor-row').evaluateAll(rows =>
+    rows.map(row => [
+      row.querySelector('.site-domain-tooltip__vendor-name').textContent,
+      row.querySelector('.site-domain-tooltip__vendor-count').textContent
+    ])
+  );
+  assert.deepEqual(ictVendors, [['华为', '2 台'], ['中兴', '1 台'], ['烽火', '1 台'], ['阿朗', '1 台']]);
   assert.match(await card.locator('.site-domain-summary--service b').first().innerText(), /12/,
     'Domain total remains distinct from the number of NMS servers');
   await page.mouse.move(terminalBounds.x + terminalBounds.width / 2, terminalBounds.y + terminalBounds.height / 2);
@@ -107,10 +136,19 @@ async function verifyOverviewHover(page) {
     'Clicking the server domain still opens the topology and returns focus to the site card');
 
   const dispatchServer = page.locator('[data-site-id="shanghai-dispatch"] .site-domain-summary--service');
+  const dispatchTooltip = dispatchServer.locator('.site-domain-tooltip');
   const dispatchBounds = await dispatchServer.boundingBox();
   await page.mouse.move(dispatchBounds.x + dispatchBounds.width / 2, dispatchBounds.y + dispatchBounds.height / 2);
-  assert.match(await dispatchServer.locator('.site-domain-tooltip').innerText(), /数量\s*4 台/,
-    'Each site displays its own server count');
+  const dispatchText = await dispatchTooltip.innerText();
+  assert.match(dispatchText, /^网管服务器\s*4 台/, 'Each site displays its own server count');
+  assert.doesNotMatch(dispatchText, /浪潮/);
+  const dispatchVendors = await dispatchTooltip.locator('.site-domain-tooltip__vendor-row').evaluateAll(rows =>
+    rows.map(row => [
+      row.querySelector('.site-domain-tooltip__vendor-name').textContent,
+      row.querySelector('.site-domain-tooltip__vendor-count').textContent
+    ])
+  );
+  assert.deepEqual(dispatchVendors, [['华为', '1 台'], ['中兴', '1 台'], ['烽火', '1 台'], ['阿朗', '1 台']]);
   assert.ok(await tooltip.isHidden(), 'Only the server domain under the pointer displays a tooltip');
 
   const backbone = page.locator('.management-backbone');
@@ -129,6 +167,9 @@ async function verifyOverviewHover(page) {
   const backboneBounds = await backbone.boundingBox();
   await page.mouse.click(backboneBounds.x + 75, backboneBounds.y + 80);
   await ready(page, 'shanghai');
+  const backboneAssetIds = await page.evaluate(() => ShanghaiArchitectureInventory.sites
+    .flatMap(ShanghaiArchitectureInventory.getSiteAssets).filter(asset => asset.domain === 'backbone').map(asset => asset.id));
+  await verifyLocatedAssets(page, backboneAssetIds);
   await page.locator('[data-back-overview]').click();
   assert.ok(await backbone.locator('.management-backbone__title').evaluate(button => button === document.activeElement),
     'Clicking empty space in the management network also opens the topology');
@@ -171,10 +212,10 @@ async function verifyAlarmPages(page) {
   assert.equal(await page.locator(`[data-alarm-id="${alarmId}"]`).count(), 1);
 
   await page.goto(base + '/pages/security-overview/network-attack/network-attack-monitoring.html');
-  const rows = page.locator('[data-attack-rows] [data-attack-open]');
+  const rows = page.locator('[data-attack-rows] [data-alarm-open]');
   assert.equal(await page.locator('[data-site-select]').inputValue(), 'shanghai-ict');
   const eventIds = await page.evaluate(() => PlatformProvinceAlarms.list({ siteId: 'shanghai-ict', categoryCode: 'network_attack' }).map(alert => alert.id));
-  assert.deepEqual(await rows.evaluateAll(buttons => buttons.map(button => button.dataset.attackOpen)), eventIds);
+  assert.deepEqual(await rows.evaluateAll(buttons => buttons.map(button => button.dataset.alarmOpen)), eventIds);
   assert.match(await page.locator('[data-attack-rows]').textContent(), /上海信通公司/);
 }
 
@@ -203,7 +244,7 @@ async function verifyAlarmPages(page) {
     const overviewIssueCount = page.locator('[data-overview-issue-trigger-count]');
     assert.equal(await overviewIssueCount.textContent(), '1');
     assert.match(await page.locator('[data-backbone-overview-title]').textContent(), /传输网管网/);
-    assert.match(await page.locator('[data-backbone-overview-status]').textContent(), /0\s*项不合规/);
+    assert.equal(await page.locator('[data-backbone-overview-status]').textContent(), '未发现不合规');
 
     const switches = page.locator('[data-backbone-overview-track] [data-open-backbone-topology]');
     assert.equal(await switches.count(), 4);
@@ -214,8 +255,18 @@ async function verifyAlarmPages(page) {
     const overviewEntries = [...await cards.all(), page.locator('.management-backbone__title'), ...await switches.all()];
     let expectedScene;
     for (const card of overviewEntries) {
+      const expectedIds = await card.evaluate(button => {
+        const inventory = ShanghaiArchitectureInventory;
+        const siteId = button.dataset.openSiteId;
+        return inventory.sites.filter(site => !siteId || site.id === siteId)
+          .flatMap(inventory.getSiteAssets)
+          .filter(asset => siteId || asset.domain === 'backbone')
+          .map(asset => asset.id);
+      });
       await card.click();
       await ready(page, 'shanghai');
+      assert.ok(expectedIds.length);
+      await verifyLocatedAssets(page, expectedIds);
       assert.equal(await page.locator('[data-detail-context-title]').textContent(), '上海市通信网拓扑');
       assert.equal(page.url(), url);
       const scene = await page.evaluate(() => {
@@ -223,9 +274,11 @@ async function verifyAlarmPages(page) {
         return { nodes: nodes.map(node => [node.id, node.x, node.y]), edges: edges.map(edge => [edge.id, edge.source, edge.target]) };
       });
       expectedScene ||= scene;
-      assert.equal(scene.nodes.length, 97);
+      assert.equal(scene.nodes.length, 96);
+      assert.ok(scene.nodes.every(([id]) => id !== 'shanghai-dispatch-asset-data-network-router'));
       assert.deepEqual(scene, expectedScene);
       await returnButton.click();
+      await verifyLocatedAssets(page, []);
       assert.ok(await card.evaluate(button => button === document.activeElement));
     }
 
@@ -290,8 +343,29 @@ async function verifyAlarmPages(page) {
 
     await page.goto(url + '?spec=1');
     assert.deepEqual(await page.locator('.site-card__name').allTextContents(), expectedSites.map(([, label]) => label));
+    const switchIcon = switches.nth(2);
+    await switchIcon.evaluate(button => button.addEventListener('click', () => {
+      button.dataset.overviewScrollLeft = document.getElementById('prototype-viewport').scrollLeft;
+    }, { once: true }));
+    await switchIcon.click();
+    await ready(page, 'shanghai');
+    const located = page.locator('[data-device-id].is-located');
+    assert.equal(await located.count(), 4);
+    const visible = await located.evaluateAll(buttons => buttons.every(button => {
+      const bounds = button.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= window.innerWidth;
+    }));
+    assert.ok(visible, 'All four highlighted devices are in view on narrow screens');
+    await page.waitForTimeout(4000);
+    assert.equal(await located.count(), 4, 'The outline remains visible during the five-second interval');
+    await located.first().waitFor({ state: 'detached', timeout: 2000 });
+    assert.equal(await located.count(), 0);
+    assert.equal(await page.locator('[data-network-graph]').getAttribute('data-node-count'), '96');
+    await returnButton.click();
+    assert.equal(await page.locator('#prototype-viewport').evaluate(viewport => viewport.scrollLeft),
+      Number(await switchIcon.getAttribute('data-overview-scroll-left')));
     assert.deepEqual(errors, []);
-    console.log('Verified Shanghai architecture cards, connected topology and shared alarm links.');
+    console.log('Verified Shanghai architecture cards, temporary asset outline glow, connected topology and shared alarm links.');
   } finally {
     await browser.close();
   }

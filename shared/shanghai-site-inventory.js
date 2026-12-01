@@ -13,9 +13,12 @@
     nms: { type: "网管服务器", category: "服务器", symbol: "nms-server" },
     server: { type: "服务器", category: "服务器", symbol: "server" },
     database: { type: "数据库服务器", category: "服务器", symbol: "server" },
-    security: { type: "安全设备", category: "安全设备", symbol: "ids" },
-    ips: { type: "入侵防御设备", category: "安全设备", symbol: "ids" },
-    monitor: { type: "监测装置", category: "监测装置", symbol: "server" },
+    // 安全审计、防病毒、运行安全监管、威胁监测与流量分析、漏洞自动检测系统暂用服务器图标。
+    // 如需恢复这批系统的原图标，将 security 的 symbol 改回 "ids"（ids.svg）。
+    security: { type: "安全设备", category: "安全设备", symbol: "server" },
+    // 上海 IPS 图标上的字样为 IDS，资产名称由各站点记录提供。
+    ips: { type: "入侵防御设备", category: "安全设备", symbol: "ips" },
+    monitor: { type: "监测装置", category: "监测装置", symbol: "monitor" },
     gateway: { type: "网关网元", category: "网元", symbol: "gateway-sdh" },
     switch: { type: "交换机", category: "交换设备", symbol: "switch" },
     router: { type: "路由器", category: "路由器", symbol: "router" },
@@ -24,10 +27,11 @@
   };
 
   const hostIdentity = { vendor: "浪潮", model: "NF5280M6", software: "银河麒麟高级服务器操作系统 V10" };
+  const nmsIdentity = { model: "网管服务器", software: "银河麒麟高级服务器操作系统 V10" };
   const defaultIdentity = {
     terminal: { vendor: "联想", model: "ThinkStation P360", software: "统信桌面操作系统 V20" },
     kvm: { vendor: "通用设备", model: "机架式 KVM", software: "KVM 管理固件" },
-    nms: hostIdentity,
+    nms: nmsIdentity,
     server: hostIdentity,
     database: hostIdentity,
     security: { vendor: "国电南瑞", model: "网络安全管理设备", software: "安全管理应用 V1" },
@@ -128,11 +132,11 @@
         ["terminal-04", "operations", "人机工作站", "terminal"],
         ["dispatch-kvm", "operations", "通调 KVM", "kvm"],
         ["operations-kvm-switch", "operations", "通调 KVM 接入交换机", "switch"],
-        ["server-01", "service", "烽火服务器", "nms"],
-        ["server-02", "service", "中兴服务器", "nms"],
-        ["server-03", "service", "华为 NCE 服务器", "nms"],
-        ["server-04", "service", "华为 U2000 服务器", "nms"],
-        ["server-05", "service", "阿朗服务器", "nms"],
+        ["server-01", "service", "烽火服务器", "nms", { vendor: "烽火" }],
+        ["server-02", "service", "中兴服务器", "nms", { vendor: "中兴" }],
+        ["server-03", "service", "华为 NCE 服务器", "nms", { vendor: "华为" }],
+        ["server-04", "service", "华为 U2000 服务器", "nms", { vendor: "华为" }],
+        ["server-05", "service", "阿朗服务器", "nms", { vendor: "阿朗" }],
         ...supportDevices,
         ["operation-security-01", "service", "运行安全监管系统 01", "security"],
         ["operation-security-02", "service", "运行安全监管系统 02", "security"],
@@ -177,10 +181,10 @@
       assets: [
         ...terminalPair,
         ["terminal-03", "operations", "IMS", "terminal"],
-        ["server-01", "service", "华为服务器", "nms"],
-        ["server-02", "service", "阿朗服务器", "nms"],
-        ["server-03", "service", "中兴服务器", "nms"],
-        ["server-04", "service", "烽火维保专用服务器", "nms"],
+        ["server-01", "service", "华为服务器", "nms", { vendor: "华为" }],
+        ["server-02", "service", "阿朗服务器", "nms", { vendor: "阿朗" }],
+        ["server-03", "service", "中兴服务器", "nms", { vendor: "中兴" }],
+        ["server-04", "service", "烽火维保专用服务器", "nms", { vendor: "烽火" }],
         ...supportDevices,
         ["vulnerability-detection", "service", "网管系统漏洞自动检测系统", "security"],
         ["threat-analysis", "service", "威胁监测与流量分析系统", "security"],
@@ -192,7 +196,6 @@
         ["gateway-element-03", "gateway", "阿朗 DCNBOX 网关网元", "gateway", { vendor: "阿朗", model: "DCNBOX" }],
         ["gateway-element-04", "gateway", "市调烽火网关网元（服务器）", "gateway", { vendor: "烽火", model: "网关网元服务器" }],
         ["gateway-sdh-03", "gateway", "源深路三级网华为 OSN3500 网关网元", "gateway", { vendor: "华为", model: "OSN3500" }],
-        ["data-network-router", "gateway", "综合数据网路由器", "router"],
         ...controlBoundary("中兴接入交换机", "市调")
       ],
       links: [
@@ -214,8 +217,7 @@
         ["gateway-sdh-02", "backbone-switch-01", "carrier"],
         ["gateway-element-03", "backbone-switch-02", "carrier"],
         ["gateway-element-04", "backbone-switch-02", "carrier"],
-        ["gateway-sdh-03", "backbone-switch-02", "carrier"],
-        ["data-network-router", "backbone-switch-02", "carrier"]
+        ["gateway-sdh-03", "backbone-switch-02", "carrier"]
       ]
     },
     {

@@ -343,6 +343,24 @@
   function colgroupMarkup() {
     return '<colgroup>' + alarmColumns.map(column => '<col style="width:' + column[1] + 'px">').join('') + '</colgroup>';
   }
+  function createTableColumns() {
+    const severityRank = { 紧急: 4, 重要: 3, 一般: 2, 告知: 1 };
+    return window.TableColumnControls.create(alarmColumns.map(([label], index) => {
+      const field = headerFields.find(item => item.column === index);
+      if (!field) return { label, controls: false };
+      return {
+        label,
+        filterKind: field.kind,
+        value: alert => fieldValue(alert, field.key),
+        searchValue: alert => fieldValue(alert, field.key, undefined, true),
+        sortable: field.kind === 'date' || field.key === 'severity',
+        sortValue: alert => field.key === 'severity' ? severityRank[alert.severity] ?? null : alert[field.key]
+      };
+    }), { defaultSort: { index: 3, direction: 'desc' } });
+  }
+  function controlledHeaderMarkup(columns, selectionMarkup) {
+    return columns.header().replace('<th scope="col"></th>', '<th scope="col">' + selectionMarkup + '</th>');
+  }
   function headerMarkup(selectionMarkup = '<input type="checkbox" data-unified-select-page aria-label="选择当前页告警">', options = {}) {
     // Standalone consumers can keep static headers until they bind their own controls.
     return '<thead><tr>' + alarmColumns.map((column, index) => {
@@ -591,5 +609,5 @@
     else if (button.dataset.unifiedAlertAction === 'dispose') openDisposition(id, button);
     else openDetail(id, button, document.body.dataset.pageId === 'security-overview.alarm-monitoring' && !button.closest('.content-layer') ? { layer: document.querySelector('[data-alarm-drawer]') } : undefined);
   });
-  window.PlatformAlarmUI = Object.freeze({ columnCount: alarmColumns.length, colgroupMarkup, headerMarkup, alarmCells, categoryOptions, tag, rowActions, reasonMarkup, bindReasonEditor, detailMarkup, openDetail, openConfirm, openDisposition, viewMarkup, initViews, openList });
+  window.PlatformAlarmUI = Object.freeze({ columnCount: alarmColumns.length, colgroupMarkup, headerMarkup, createTableColumns, controlledHeaderMarkup, alarmCells, categoryOptions, tag, rowActions, reasonMarkup, bindReasonEditor, detailMarkup, openDetail, openConfirm, openDisposition, viewMarkup, initViews, openList });
 }());

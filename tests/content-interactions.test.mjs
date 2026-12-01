@@ -188,20 +188,27 @@ for (const item of ready) {
       check(!$('[data-baseline-list]').hidden, 'visible vulnerability table tab returns to baseline results');
       eq($('[data-baseline-list] [data-show-baseline-view]').getAttribute('aria-pressed'), 'true', 'table result tabs stay synchronized');
     } else if (item.id === 'network-attack') {
-      change('[data-attack-search]', '登录', 'input');
+      const closeAttack = () => win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      click('[data-attack-table] [data-tcc-filter="4"]');
+      const attackName = $('.table-header-filter-panel [name="choices"]');
+      attackName.checked = true;
+      $('.table-header-filter-panel').dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
       const list = $('[data-attack-rows]').innerHTML;
-      const trigger = click('[data-attack-open]');
+      const trigger = click('[data-attack-rows] [data-alarm-open]');
       check(!$('[data-attack-list]').hidden, 'attack modal retains event list');
       check(!!$('[data-attack-detail] [role="dialog"][aria-modal="true"]'), 'attack details have modal semantics');
       click('[data-attack-tab="behavior"]');
       check($('[data-attack-analysis]').textContent.includes('行为证据'), 'attack evidence still works inside modal');
-      esc(); eq(win.document.activeElement, trigger, 'attack close restores list focus');
-      eq($('[data-attack-search]').value, '登录', 'attack search survives modal');
+      closeAttack(); eq(win.document.activeElement, trigger, 'attack close restores list focus');
+      check($('[data-attack-table] [data-tcc-filter="4"]').classList.contains('is-active'), 'attack filter survives modal');
       eq($('[data-attack-rows]').innerHTML, list, 'attack list survives modal');
-      const updated = click('[data-attack-open]').dataset.attackOpen;
-      click('[data-attack-progress]'); click('[data-action-submit]'); esc();
-      eq(win.document.activeElement.dataset.attackOpen, updated, 'status update restores focus to rerendered list row');
-      check($('[data-attack-rows]').textContent.includes('处理中'), 'event status update remains reflected in original list');
+      click('[data-attack-table] [data-tcc-filter="4"]');
+      click('.table-header-filter-panel [data-tcc-reset]');
+      const pending = $('[data-attack-rows] [data-alarm-confirm]:not(:disabled)').closest('tr');
+      const updated = click(pending.querySelector('[data-alarm-open]')).dataset.alarmOpen;
+      click('[data-attack-progress]'); click('[data-action-submit]'); closeAttack();
+      eq(win.document.activeElement.dataset.alarmOpen, updated, 'status update restores focus to rerendered list row');
+      check($('[data-attack-rows] [data-alarm-open="' + updated + '"]').closest('tr').textContent.includes('处置中'), 'event status update remains reflected in original list');
     } else if (item.id === 'alarm-monitoring') {
       eq($$('[data-alarm-rows] tr').length, 20, 'alarms default to 20 rows');
       const pendingConfirm = $('[data-alarm-confirm]:not(:disabled)');

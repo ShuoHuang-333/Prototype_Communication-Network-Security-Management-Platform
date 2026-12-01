@@ -4,9 +4,11 @@
 (function () {
   "use strict";
   const engine = window.NetworkTopologyLayout, storageKey = "communication-network-layout-g6-v5", names = false, merged = true;
+  const ASSET_LOCATION_DURATION = 5000;
   let graph = null, scene = null, model = null, site = null, ticket = 0, bridge = {}, selected = "", selectedDomain = "", dragFrame = 0, draggingId = "", dragRejected = false, lastDrag = 0;
-  let positions = {}, storageAvailable = true, hidden = new Set(), highlightManual = false;
+  let positions = {}, storageAvailable = true, hidden = new Set(), highlightManual = false, selectedLink = "";
   let assetButtons = new Map(), alarmButtons = new Map(), alarmCounts = new Map();
+  let assetLocationTimer = 0;
   try { const value = JSON.parse(localStorage.getItem(storageKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) positions = value; } catch (_) { storageAvailable = false; }
   const $ = selector => document.querySelector(selector);
   const copy = value => JSON.parse(JSON.stringify(value));
@@ -50,7 +52,7 @@
       routePoints: edge.points, controlPoints: edge.points.slice(1, -1), sourcePort: edge.sourceSide, targetPort: edge.targetSide,
       stroke: confirmed ? colors.primary : edge.kind === "monitor" ? colors.monitor : merged && edge.bus ? colors.primary : colors.link,
       lineWidth: highlightManual ? 2.7 : merged && edge.bus ? 1.9 : 1.35,
-      lineDash: edge.kind === "monitor" ? [6, 5] : edge.kind === "carrier" ? [5, 4] : [], radius: 0, opacity: 1, zIndex: 1
+      lineDash: [], radius: 0, opacity: 1, zIndex: 1
     } };
   }
   function comboView(group, colors) {
@@ -127,6 +129,7 @@
   function sync() {
     if (!graph || !scene || graph.destroyed || !graph.rendered) return;
     const zoom = graph.getZoom();
+    $("[data-topology-asset-layer]").style.setProperty("--network-view-scale", zoom);
     $("[data-topology-scale]").textContent = Math.round(zoom * 100) + "%";
     scene.nodes.filter(node => !node.missing).forEach(node => {
       const button = assetButton(node.id); if (!button) return;
@@ -152,11 +155,14 @@
   async function refreshStates() {
     if (!graph || !scene || !graph.rendered) return;
     const states = {};
-    scene.nodes.forEach(node => { states[node.id] = node.id === selected ? ["selected"] : []; });
+    const link = scene.edges.find(edge => edge.id === selectedLink);
+    scene.nodes.forEach(node => { states[node.id] = [selected, link?.source, link?.target].includes(node.id) ? ["selected"] : []; });
     scene.groups.filter(group => group.kind === "domain").forEach(group => {
       states["group-" + group.id] = selectedDomain === group.id ? ["active"] : [];
     });
-    scene.edges.forEach(edge => { states[edge.id] = selected && (edge.source === selected || edge.target === selected) ? ["selected"] : []; });
+    scene.edges.forEach(edge => {
+      states[edge.id] = edge === link || selected && (edge.source === selected || edge.target === selected) ? ["selected"] : [];
+    });
     await graph.setElementState(states, false);
   }
   async function fit() {
@@ -199,14 +205,59 @@
     graph.updateEdgeData(scene.edges.map(edge => edgeView(edge, palette())));
     graph.draw().then(sync).catch(error => status(error.message, "error"));
   }
+  function clearAssetLocation() {
+    if (!assetLocationTimer) return;
+    window.clearTimeout(assetLocationTimer);
+    assetLocationTimer = 0;
+    for (const button of assetButtons.values()) button.classList.remove("is-located");
+  }
+  function revealLocatedAssets(buttons) {
+    const viewport = buttons[0].closest(".prototype-viewport");
+    if (!viewport) return;
+    const viewportBounds = viewport.getBoundingClientRect();
+    const assetBounds = buttons.map(button => button.getBoundingClientRect());
+    const margin = 8;
+    function scrollDelta(start, end, extent) {
+      if (end - start > extent) return (start + end - extent) / 2;
+      return Math.min(start, 0) + Math.max(end - extent, 0);
+    }
+    viewport.scrollBy({
+      left: scrollDelta(
+        Math.min(...assetBounds.map(rect => rect.left)) - viewportBounds.left - margin,
+        Math.max(...assetBounds.map(rect => rect.right)) - viewportBounds.left + margin,
+        viewport.clientWidth
+      ),
+      top: scrollDelta(
+        Math.min(...assetBounds.map(rect => rect.top)) - viewportBounds.top - margin,
+        Math.max(...assetBounds.map(rect => rect.bottom)) - viewportBounds.top + margin,
+        viewport.clientHeight
+      ),
+      behavior: "auto"
+    });
+  }
+  function showAssetLocation(ids) {
+    clearAssetLocation();
+    const buttons = ids.map(assetButton).filter(Boolean);
+    if (!buttons.length) return;
+    for (const button of buttons) {
+      const { size, radius } = graph.getNodeData(button.dataset.deviceId).style;
+      button.style.setProperty("--asset-outline-width", size[0] + "px");
+      button.style.setProperty("--asset-outline-height", size[1] + "px");
+      button.style.setProperty("--asset-outline-radius", radius + "px");
+      button.classList.add("is-located");
+    }
+    revealLocatedAssets(buttons);
+    assetLocationTimer = window.setTimeout(clearAssetLocation, ASSET_LOCATION_DURATION);
+  }
   function destroy() {
+    clearAssetLocation();
     hideTooltip();
     if (dragFrame) cancelAnimationFrame(dragFrame);
     dragFrame = 0; draggingId = "";
     if (graph) { graph.destroy(); graph = null; }
   }
-  async function draw(topology, assets, links) {
-    const revision = ++ticket; site = topology; selected = ""; selectedDomain = ""; hidden = new Set(); lastDrag = 0;
+  async function draw(topology, assets, links, highlightAssetIds = []) {
+    const revision = ++ticket; site = topology; selected = ""; selectedLink = ""; selectedDomain = ""; hidden = new Set(); lastDrag = 0;
     model = engine.makeModel(topology, assets, links); scene = null;
     destroy();
     assetButtons = new Map(Array.from(document.querySelectorAll("[data-topology-asset-layer] [data-device-id]"), button => [button.dataset.deviceId, button]));
@@ -232,7 +283,7 @@
         data: { nodes: scene.nodes.map(node => nodeView(node, colors)), edges: scene.edges.map(edge => edgeView(edge, colors)), combos: visibleGroups.filter(group => ["domain", "backbone", "site"].includes(group.kind)).map(group => comboView(group, colors)) },
         node: { type: "rect", state: { selected: { stroke: colors.primary, strokeOpacity: 1, lineWidth: 2.5, halo: true, haloStroke: colors.primary, haloLineWidth: 5, haloStrokeOpacity: .12 } } },
         combo: { type: "network-group", state: { active: { stroke: colors.primary, lineWidth: 1.8, halo: false } } },
-        edge: { type: "network-orthogonal", state: { selected: { stroke: colors.primary, lineWidth: 3, halo: false } } },
+        edge: { type: "network-orthogonal", state: { selected: { stroke: colors.primary, lineWidth: 3, halo: false, zIndex: 2 } } },
         behaviors: ["network-drag-canvas", { type: "zoom-canvas", animation: false, sensitivity: .7 }, {
           type: "network-drag-element", animation: false, dropEffect: "none", enable: event => scene.nodes.some(node => node.id === event.target.id && !node.missing),
           onFinish: () => { flushDrag(); lastDrag = Date.now(); draggingId = ""; persist(); status(dragRejected ? "该位置不可放置，请避开其他设备并保持在所属区域内" : storageAvailable ? "布局已保存在当前浏览器" : "浏览器存储不可用，布局仅在本页保留"); }
@@ -255,12 +306,13 @@
       await graph.render();
       if (revision !== ticket) return;
       await fit();
-      bridge.ready?.();
       await refreshStates();
       await waitForPicking(graph, revision);
       if (revision !== ticket) return;
+      showAssetLocation(highlightAssetIds);
       status("");
       container.dataset.state = "ready";
+      bridge.ready?.();
     } catch (error) {
       if (revision !== ticket) return;
       status(error.message || "拓扑暂不可用，请重试", "error"); $("[data-network-graph]").dataset.state = "error";
@@ -268,7 +320,67 @@
     } finally { if (revision === ticket) setBusy(false); }
   }
   function setBusy(busy) { document.querySelectorAll("[data-network-action]").forEach(button => { button.disabled = busy; }); }
-  function select(id) { selected = id; selectedDomain = scene?.nodes.find(node => node.id === id)?.group || selectedDomain; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); }
+  function select(id) { selected = id; selectedLink = ""; selectedDomain = scene?.nodes.find(node => node.id === id)?.group || selectedDomain; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); }
+  async function locate(id, isLink) {
+    if (!graph?.rendered) return;
+    const current = graph;
+    const node = scene.nodes.find(item => item.id === id);
+    const edge = scene.edges.find(item => item.id === id);
+    const index = edge && Math.floor((edge.points.length - 1) / 2);
+    const point = isLink
+      ? edge?.points[index].map((value, axis) => (value + edge.points[index + 1][axis]) / 2)
+      : node && [node.x, node.y];
+    if (!point) return;
+    clearAssetLocation();
+    selected = isLink ? "" : id;
+    selectedLink = isLink ? id : "";
+    selectedDomain = isLink ? "" : node.group;
+    await refreshStates();
+    if (current !== graph || current.destroyed) return;
+    const host = $("[data-network-graph]");
+    const viewport = $("#prototype-viewport");
+    const bounds = host.getBoundingClientRect();
+    const visible = viewport.getBoundingClientRect();
+    const statsRight = host.parentElement.querySelector(".topology-asset-stats")?.getBoundingClientRect().right || bounds.left;
+    const left = Math.max(bounds.left, visible.left);
+    const right = Math.min(bounds.right, visible.left + viewport.clientWidth);
+    const usableLeft = statsRight < right - 80 ? Math.max(left, statsRight) : left;
+    const top = Math.max(bounds.top, visible.top);
+    const bottom = Math.min(bounds.bottom, visible.top + viewport.clientHeight);
+    const centerX = ((usableLeft + right) / 2 - bounds.left) * host.clientWidth / bounds.width;
+    const centerY = ((top + bottom) / 2 - bounds.top) * host.clientHeight / bounds.height;
+    const [x, y] = current.getViewportByCanvas(point);
+    await current.translateBy([centerX - x, centerY - y], false);
+    if (!isLink && current === graph && !current.destroyed) showAssetLocation([id]);
+  }
+  async function updateLinks(links) {
+    if (!graph?.rendered || !scene) throw new Error("拓扑尚未就绪，请稍后重试。");
+    const current = graph;
+    const previous = current.getData();
+    const previousScene = scene;
+    const oldIds = new Set(scene.edges.map(edge => edge.id));
+    const next = copy(scene);
+    const ids = new Set(links.map(link => link.id));
+    next.edges = next.edges.filter(edge => ids.has(edge.id));
+    const added = links.filter(link => !oldIds.has(link.id));
+    next.edges.push(...added.map(link => ({ id: link.id, source: link.sourceId, target: link.targetId, kind: link.kind, label: link.label })));
+    if (added.length) engine.route(next, merged);
+    current.setData({ ...previous, edges: next.edges.map(edge => edgeView(edge, palette())) });
+    try {
+      await current.draw();
+      if (current !== graph || current.destroyed) throw new Error("拓扑已切换，请重新操作。");
+      scene = next;
+      await refreshStates();
+      sync();
+    } catch (error) {
+      if (current === graph && !current.destroyed) {
+        scene = previousScene;
+        current.setData(previous);
+        await current.draw();
+      }
+      throw error;
+    }
+  }
   function filter(ids, highlight) {
     hideTooltip();
     if (!graph || !scene) return;
@@ -351,7 +463,7 @@
     new ResizeObserver(() => { if (graph && !graph.destroyed) { const box = $("[data-network-graph]"); if (box.clientWidth && box.clientHeight) { graph.setSize(box.clientWidth, box.clientHeight); if (graph.rendered) fit(); } } }).observe($("[data-network-graph]"));
   }
   window.NetworkTopology = Object.freeze({
-    configure: value => { bridge = value; }, bind, draw, fit, select, filter, getView, setView, exportData, confirmations, updateAlarms,
+    configure: value => { bridge = value; }, bind, draw, fit, select, filter, locate, updateLinks, getView, setView, exportData, confirmations, updateAlarms,
     setDomain: value => { selectedDomain = value; const revision = ticket; refreshStates().catch(error => { if (revision === ticket) status(error.message, "error"); }); },
     clear: () => { ticket++; destroy(); scene = null; model = null; site = null; },
     getScene: () => scene && copy(scene), getGraph: () => graph

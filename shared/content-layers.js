@@ -88,7 +88,7 @@
     nav.className = 'content-pagination';
     nav.setAttribute('aria-label', options.label || '表格分页');
     nav.innerHTML = '<span data-content-total aria-live="polite"></span><button type="button" data-content-prev aria-label="上一页">‹</button><span data-content-page aria-current="page"></span><button type="button" data-content-next aria-label="下一页">›</button><select data-content-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select><label>跳至 <input type="number" data-content-jump min="1" value="1" aria-label="跳至页码"> 页</label>';
-    const container = table.parentElement.matches('.monitor-table-scroll, .sa-table-wrap, .asset-model-table-wrap, .asset-portrait-table-wrap') ? table.parentElement : table;
+    const container = options.container || (table.parentElement.matches('.monitor-table-scroll, .sa-table-wrap, .asset-model-table-wrap, .asset-portrait-table-wrap') ? table.parentElement : table);
     container.after(nav);
     let rows = [], empty = [], query = '', page = 1, size = 20, pages = 1;
     const field = key => nav.querySelector('[data-content-' + key + ']');
@@ -101,6 +101,7 @@
       field('total').textContent = '总共 ' + filtered.length + ' 条数据'; field('page').textContent = page;
       field('prev').disabled = page === 1; field('next').disabled = page === pages;
       field('jump').value = page; field('jump').max = pages; field('jump').disabled = filtered.length === 0;
+      options.onPageChange?.([...visible]);
       return filtered.length;
     }
     function move(value) {

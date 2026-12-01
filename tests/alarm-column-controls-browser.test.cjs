@@ -28,14 +28,57 @@ const {chromium}=require('/Users/huangshuo/.cache/codex-runtimes/codex-primary-r
   await table.locator('[data-tcc-filter="2"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
   await form.locator('[name="from"]').fill(day);await form.locator('[name="to"]').fill(day);await form.locator('[type="submit"]').click();
   eq(await records.count()>0,true);for(const row of await records.all())assert.ok((await row.locator('td').nth(2).innerText()).startsWith(day));checks++;
-  await page.locator('[data-alarm-reset]').click();await page.screenshot({path:'outputs/告警监视表头筛选排序.png'});
+  await page.locator('[data-alarm-reset]').click();
+  const alarmHeaders = await table.locator('th').allTextContents();
+  const alarmColumnWidths = await table.locator('col').evaluateAll(columns => columns.map(column => column.style.width));
   await page.goto('http://127.0.0.1:8766/pages/security-overview/network-attack/network-attack-monitoring.html');await page.locator('[data-attack-rows] tr').first().waitFor();
-  eq(await page.locator('.attack-list-card [data-tcc-sort]').count(),2);
-  await page.locator('.attack-list-card [data-tcc-filter="1"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
-  await form.locator('[name="choices"]').first().check();await form.locator('[type="submit"]').click();eq(await page.locator('[data-attack-rows] tr').count()>0,true);
-  await page.locator('[data-attack-reset]').click();await page.locator('.attack-list-card [data-tcc-filter="2"]').click();form=page.locator('form.table-header-filter-panel:visible').last();
-  await form.locator('[name="keyword"]').fill('不存在的资产');await form.locator('[type="submit"]').click();eq((await page.locator('[data-attack-rows]').innerText()).includes('没有'),true);
-  await page.locator('[data-attack-reset]').click();eq(await page.locator('.attack-list-card th').count(),7);eq(errors,[]);
+  const attackTable = page.locator('[data-attack-table]');
+  const attackRows = attackTable.locator('tr:has([data-attack-select])');
+  eq(await attackTable.locator('th').allTextContents(), alarmHeaders);
+  eq(await attackTable.locator('col').evaluateAll(columns => columns.map(column => column.style.width)), alarmColumnWidths);
+  eq(await page.locator('.attack-list-card > .monitor-filters').count(), 0);
+  eq(await attackTable.locator('[data-tcc-sort]').count(), 3);
+  eq(await page.locator('.attack-list-card [data-content-size]').inputValue(), '20');
+  const expectedIds = await page.evaluate(() => PlatformProvinceAlarms.list({
+    siteId: document.querySelector('[data-site-select]').value, categoryCode: 'network_attack'
+  }).map(alarm => alarm.id));
+  eq(await attackTable.locator('[data-attack-select]').evaluateAll(inputs => inputs.map(input => input.dataset.attackSelect)), expectedIds);
+  eq([...new Set(await attackRows.locator('td:nth-child(6)').allTextContents())], ['网络攻击']);
+  const selectPage = attackTable.locator('[data-attack-select-page]');
+  await selectPage.check();
+  eq(await attackRows.locator('input:checked').count(), await attackRows.count());
+  eq(await page.locator('[data-attack-batch-confirm]').isEnabled(), true);
+  await selectPage.uncheck();
+  const detailButton = attackRows.first().getByRole('button', { name: '查看告警详情' });
+  await detailButton.click();
+  eq(await page.locator('[data-attack-detail]').isVisible(), true);
+  eq(await page.locator('[role="dialog"]:visible').count(), 1);
+  await page.keyboard.press('Escape');
+  eq(await detailButton.evaluate(button => button === document.activeElement), true);
+
+  await attackTable.locator('[data-tcc-filter="4"]').click();
+  form = page.locator('form.table-header-filter-panel:visible').last();
+  const attackTitle = await form.locator('[name="choices"]').first().inputValue();
+  await form.locator('[name="choices"]').first().check();
+  await form.locator('[type="submit"]').click();
+  eq([...new Set(await attackRows.locator('td:nth-child(5)').allTextContents())], [attackTitle]);
+  await attackTable.locator('[data-tcc-filter="9"]').click();
+  form = page.locator('form.table-header-filter-panel:visible').last();
+  await form.locator('[name="keyword"]').fill('不存在的资产');
+  await form.locator('[type="submit"]').click();
+  eq(await attackTable.locator('td[colspan]').getAttribute('colspan'), '16');
+  eq(await page.locator('.attack-list-card [data-content-total]').innerText(), '总共 0 条数据');
+  eq(await selectPage.isDisabled(), true);
+  await attackTable.locator('[data-tcc-filter="9"]').click();
+  await form.locator('[data-tcc-reset]').click();
+  eq(await attackRows.count(), expectedIds.length);
+  const siteSelect = page.locator('[data-site-select]');
+  for (const site of await siteSelect.locator('option').evaluateAll(options => options.map(option => option.value))) {
+    await siteSelect.selectOption(site);
+    const scopedIds = await page.evaluate(siteId => PlatformProvinceAlarms.list({ siteId, categoryCode: 'network_attack' }).map(alarm => alarm.id), site);
+    eq(await attackTable.locator('[data-attack-select]').evaluateAll(inputs => inputs.map(input => input.dataset.attackSelect)), scopedIds);
+  }
+  eq(errors,[]);
   console.log(JSON.stringify({checks,errors}));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

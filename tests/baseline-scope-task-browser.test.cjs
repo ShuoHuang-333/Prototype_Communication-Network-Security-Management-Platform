@@ -18,7 +18,7 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html');
+      await page.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html?region=fujian');
       await page.waitForSelector('[data-baseline-open]');
       const originalUrl = page.url();
       const taskList = page.locator('.baseline-task-layer');
@@ -71,10 +71,13 @@ function ok(actual, message) { assert.ok(actual, message); checks += 1; }
       eq(scope.badSwitch.supported, false, 'nonallowlisted model excluded');
       eq(scope.audit.supported, true, 'database audit server remains host');
       eq(await page.locator('[data-overview-checked]').innerText(), '75', 'overview counts supported hosts and switches');
-      eq(await page.locator('[data-baseline-object-category]').count(), 4, 'four supported categories');
-      await page.locator('[data-baseline-object-category="switch"]').click();
-      ok((await page.locator('[data-baseline-rows]').innerText()).includes('交换机'), 'category shortcut filters assets');
-      await page.locator('[data-baseline-reset]').click();
+      const objectCounts = page.locator('[data-baseline-object-category]');
+      eq(await objectCounts.count(), 4, 'four supported categories');
+      eq(await page.locator('[data-baseline-object-counts] button').count(), 0, 'object counts are read-only');
+      const originalRows = await page.locator('[data-baseline-rows]').innerText();
+      for (const count of await objectCounts.all()) await count.click();
+      eq(await page.locator('[data-baseline-rows]').innerText(), originalRows, 'object counts leave results intact');
+      ok(await page.locator('[data-baseline-panel="baseline"]').isVisible(), 'object counts leave the current results tab open');
 
       await page.locator('[data-baseline-open]').first().click();
       eq(await resultTable.locator('th').allTextContents(), fields, 'shared eight result fields');

@@ -57,7 +57,7 @@
     node("encryption-02", null, "纵向加密装置 B", "纵向加密装置", "encryption", 1032, 718, 144, 74),
     node("wan-router-01", null, "广域网路由器 A", "路由器", "router", 720, 826, 144, 74),
     node("wan-router-02", null, "广域网路由器 B", "路由器", "router", 1032, 826, 144, 74),
-    { ...node("monitor-high-performance", "platform", "二代监测装置高性能版", "监测装置", "server", 1048, 350), siteIds: ["fuzhou"] }
+    { ...node("monitor-high-performance", "platform", "二代监测装置高性能版", "监测装置", "monitor", 1048, 350), siteIds: ["fuzhou"] }
   ];
   const CONTROL_ASSET_TEMPLATES = ASSET_TEMPLATES;
   const CITY_ASSET_TEMPLATES = ASSET_TEMPLATES.filter(template =>

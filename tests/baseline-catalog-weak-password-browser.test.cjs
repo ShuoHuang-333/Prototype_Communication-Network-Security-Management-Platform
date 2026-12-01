@@ -12,8 +12,8 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8766';
     page.on('response', response => { if (response.status() >= 400) errors.push(response.status() + ' ' + response.url()); });
   }
   try {
-    await baseline.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html');
-    await param.goto(base + '/pages/system-management/parameter-management/parameter-management.html');
+    await baseline.goto(base + '/pages/security-overview/baseline-security/baseline-security-monitoring.html?region=fujian');
+    await param.goto(base + '/pages/system-management/parameter-management/parameter-management.html?region=fujian');
     assert.deepEqual(await baseline.locator('.baseline-view-tabs [role=tab]').allTextContents(), ['配置核查结果', '漏洞扫描结果', '弱口令扫描结果', '纵向核查结果']);
     assert.equal(await param.locator('[data-parameter-row]').count(), 5);
     assert.deepEqual(await param.locator('[data-parameter-view]').allTextContents(), ['参数管理', '全部核查项', '漏洞库']);
@@ -109,7 +109,7 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8766';
     await baseline.locator('[data-weak-reset]').click();
     await baseline.screenshot({ path: '/tmp/弱口令结果.png' });
 
-    await baseline.locator('[data-baseline-object-category="encryption"]').click();
+    await baseline.locator('[data-baseline-view="vertical"]').click();
     const vertical = baseline.locator('[data-baseline-panel="vertical"]');
     assert.ok(await vertical.isVisible());
     assert.deepEqual(await vertical.locator('th').allTextContents(), await baseline.locator('[data-baseline-headers] th').allTextContents());

@@ -211,14 +211,18 @@ async function openAssetAlarm(page, id) {
     assert.equal(assetTab.x, linksTab.x);
     assert.ok(linksTab.y > assetTab.y + assetTab.height, 'The buttons stack with a gap');
     const viewBeforeTools = await page.evaluate(() => NetworkTopology.getView());
-    for (const button of await filterTabs.all()) {
-      assert.ok(await button.isDisabled());
+    const tools = page.locator('[data-topology-management]');
+    for (const [index, title, total] of [[0, '资产数据', 173], [1, '连接关系管理', 203]]) {
+      const button = filterTabs.nth(index);
       assert.equal(await button.evaluate(node => getComputedStyle(node).writingMode), 'vertical-rl');
-      const box = await button.boundingBox();
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await button.dispatchEvent('click');
+      await button.click();
+      assert.ok(await tools.getByRole('dialog', { name: title }).isVisible());
+      assert.equal(await tools.locator('[data-content-total]').textContent(), '总共 ' + total + ' 条数据');
+      assert.equal(await tools.locator('[data-content-size]').inputValue(), '20');
+      await page.keyboard.press('Escape');
+      assert.ok(await tools.isHidden());
+      assert.ok(await button.evaluate(node => node === document.activeElement));
     }
-    assert.ok(await page.locator('[data-topology-filter-drawer]').isHidden());
     assert.deepEqual(await page.evaluate(() => NetworkTopology.getView()), viewBeforeTools);
     assert.deepEqual(await identity(), provinceScene);
 

@@ -187,11 +187,6 @@
 
 /* Attack event list and drilldown */
 .attack-detail-top { display: grid; grid-template-columns: 310px 350px minmax(0, 1fr) 330px; gap: 16px; height: 218px; margin-bottom: 16px; }
-.attack-list-card .monitor-table th:nth-child(2) { width: 280px; }
-.attack-list-card .monitor-table th:nth-child(3) { width: 380px; }
-.attack-list-card .monitor-table th:nth-child(4) { width: 100px; }
-.attack-list-card .monitor-table th:nth-child(5) { width: 200px; }
-.attack-list-card .monitor-table th:nth-child(6) { width: 130px; }
 .attack-detail-top > .panel-card { min-width: 0; }
 .attack-detail-top > .panel-card > div { padding: 12px 16px; }
 .attack-detail-top .monitor-dl { grid-template-columns: 75px minmax(0, 1fr); row-gap: 5px; font-size: 12px; line-height: 19px; }
@@ -210,7 +205,8 @@
 .attack-flow__step.is-done:not(:last-child)::after { background: var(--color-success); }
 .attack-process-action { display: flex; justify-content: center; margin-top: 6px; }
 .attack-process-action button { height: 32px; }
-.attack-list-card { height: 752px; }
+.attack-list-card { height: 752px; grid-template-rows: 66px minmax(0, 1fr) 52px; }
+.attack-list-card .unified-alarm-toolbar__bulk button:disabled { color: var(--color-text-disabled); cursor: default; }
 .attack-detail-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; height: 578px; }
 .attack-analysis-card, .attack-timeline-card { min-width: 0; }
 .attack-timeline-card { display: grid; grid-template-rows: 58px minmax(0, 1fr); }
@@ -287,7 +283,7 @@
 .baseline-table-actions .monitor-task-views { height: 36px; }
 .baseline-monitor-page .monitor-heading__actions { align-self: center; }
 .baseline-monitor-page .monitor-list-card { height: 658px; }
-.baseline-monitor-page [data-vulnerability-list] .monitor-list-card, .attack-list-card { grid-template-rows: 66px 58px minmax(0, 1fr) 52px; }
+.baseline-monitor-page [data-vulnerability-list] .monitor-list-card { grid-template-rows: 66px 58px minmax(0, 1fr) 52px; }
 .baseline-monitor-page .content-dialog .baseline-items-card { height: 492px; grid-template-rows: 66px minmax(0, 1fr) 52px; }
 .attack-detail .attack-detail-top { grid-template-columns: 290px 330px minmax(0, 1fr) 310px; }
 .attack-detail .attack-detail-bottom { height: 520px; }

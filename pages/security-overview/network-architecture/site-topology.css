@@ -16,13 +16,12 @@
 .page-network-architecture .site-topology-edge { fill: var(--color-surface); stroke: var(--color-chart-blue); stroke-width: 2; }
 .page-network-architecture .site-topology-edge path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .page-network-architecture .site-topology-edge.is-monitor { stroke: var(--color-chart-purple); }
-.page-network-architecture .site-topology-edge.is-monitor path { stroke-dasharray: 6 5; }
 .page-network-architecture .site-topology-edge.is-filtered-out { display: none; }
 .page-network-architecture .site-topology-boundary path { fill: none; stroke: var(--color-border); stroke-width: 1; stroke-dasharray: 5 4; }
 .page-network-architecture .site-topology-boundary text,
 .page-network-architecture .site-topology-boundary-label { fill: var(--color-text-secondary); font-size: 13px; text-anchor: middle; }
 .page-network-architecture .site-topology-legend path { fill: none; stroke: var(--color-chart-blue); stroke-width: 2; }
-.page-network-architecture .site-topology-legend .is-monitor { stroke: var(--color-chart-purple); stroke-dasharray: 6 5; }
+.page-network-architecture .site-topology-legend .is-monitor { stroke: var(--color-chart-purple); }
 .page-network-architecture .site-topology-legend text { fill: var(--color-text-secondary); font-size: 14px; }
 .page-network-architecture .is-editable-site .topology-domain-layer.is-site-domains { display: block; inset: 0; height: 100%; z-index: 2; }
 .page-network-architecture .is-editable-site .topology-domain {
