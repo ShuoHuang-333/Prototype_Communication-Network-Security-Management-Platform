@@ -57,6 +57,13 @@ async function setup({ saved = [], denyStorage = false } = {}) {
     eq($('.primary-menu--left').querySelectorAll('[data-primary-menu]').length, 4, 'Four primary functions sit left of title');
     eq($('.primary-menu--right').querySelectorAll('[data-primary-menu]').length, 2, 'Two primary functions sit right of title');
     eq(win.document.querySelectorAll('.primary-menu-icon svg').length, 6, 'All primary icons use SVG');
+    for (const [group, route] of [['resource-management', 'asset-management'], ['system-management', 'organization-management']]) {
+      const menu = $('[data-primary-menu="' + group + '"]');
+      const direct = new URL(menu.querySelector('a.primary-menu-button').href);
+      eq(decodeURI(direct.pathname), '/传输网网络安全监测平台20261124/index.html', 'Management link uses the linked prototype');
+      eq(direct.hash, '#/' + route, 'Management link selects the requested view');
+      ok(menu.querySelector('[data-primary-toggle]'), 'Management link retains a secondary-menu toggle');
+    }
     eq(win.document.querySelectorAll('.function-tab').length, 2, 'Stored tabs deduplicate and discard unknown functions');
     eq($('[data-function-tabs] [aria-current="page"]').dataset.functionPage, pageId, 'Current secondary function is selected');
     eq($('[data-header-clock]').textContent, '2026-10-22 08:16:46', 'Header timestamp stays fixed');
@@ -96,7 +103,7 @@ async function setup({ saved = [], denyStorage = false } = {}) {
 // Verify the real alarm page consumes its link, locates the correct page and opens one detail layer.
 {
   const relative = 'pages/security-overview/alarm-monitoring/alarm-monitoring.html';
-  const win = new Window({ url: 'https://navigation.test/' + relative + '?alarmId=ALM-NANPING-002', settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true } });
+  const win = new Window({ url: 'https://navigation.test/' + relative + '?region=fujian&alarmId=ALM-NANPING-002', settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true } });
   const html = fs.readFileSync(path.join(root, relative), 'utf8');
   const errors = []; win.addEventListener('error', event => errors.push(event.message));
   win.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/<link\b[^>]*>/g, ''));
@@ -108,7 +115,7 @@ async function setup({ saved = [], denyStorage = false } = {}) {
     eq(layer.hidden, false, 'Alarm deep link opens the detail modal');
     eq(layer.dataset.unifiedAlarmDetail, 'ALM-NANPING-002', 'The modal uses the clicked unique alarm ID');
     ok(win.document.querySelector('[data-alarm-rows] [data-alarm-id="ALM-NANPING-002"]'), 'Deep-linked record appears on the located list page');
-    eq(win.location.search, '', 'Consumed alarmId parameter is removed');
+    eq(win.location.search, '?region=fujian', 'Consumed alarmId parameter is removed, preserving the region');
     win.PlatformContentLayers.close(layer);
     win.dispatchEvent(new win.CustomEvent('platform-open-alarm', { detail: { id: 'ALM-FUZHOU-002' } }));
     eq(layer.dataset.unifiedAlarmDetail, 'ALM-FUZHOU-002', 'Same-page notification selects a new alarm');

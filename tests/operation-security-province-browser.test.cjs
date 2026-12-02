@@ -50,7 +50,7 @@ async function readKpis(page) {
       const context = await browser.newContext({ viewport: { width, height: width === 1920 ? 1080 : 723 } });
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.stack));
-      await page.goto(url + '?site=ningde&keep=ok#runtime');
+      await page.goto(url + '?region=fujian&site=ningde&keep=ok#runtime');
       await page.waitForSelector('[data-operation-asset]');
       const scope = await page.evaluate(() => {
         const inventory = window.SecurityMonitoringDemo.inventory;
@@ -128,6 +128,50 @@ async function readKpis(page) {
       await checkHeaderFit(page);
       const atomic = await page.evaluate(() => Object.values(window.OperationMetricCatalog.tableColumns).flat().every(column => !column.ids || column.ids.length === 1));
       check(atomic, 'all asset templates give independent fields their own columns');
+      const cards = page.locator('[data-operation-kpis] .monitor-kpi');
+      const cardLayout = await cards.evaluateAll(nodes => nodes.map(card => {
+        const heading = card.querySelector('.monitor-kpi__heading').getBoundingClientRect();
+        const rate = card.querySelector('.monitor-kpi__rate').getBoundingClientRect();
+        const track = card.querySelector('.monitor-kpi__track').getBoundingClientRect();
+        return { width:card.getBoundingClientRect().width, aligned:Math.abs(rate.right - heading.right) < 0.5 && Math.abs(track.width - heading.width) < 0.5 && heading.width > 190 };
+      }));
+      check(cardLayout[0].width > cardLayout[1].width && cardLayout.every(card => card.aligned), 'summary is wider and each online rate and track span their card columns');
+      const cardStatus = (scope, status) => page.locator(`[data-operation-kpi-scope="${scope}"][data-operation-kpi-status="${status}"]`);
+      const rowIds = () => page.locator('[data-operation-asset]').evaluateAll(rows => rows.map(row => row.dataset.operationAsset));
+      const onlineNetwork = cardStatus('network', 'online');
+      await onlineNetwork.press('Space');
+      equal(await onlineNetwork.getAttribute('aria-pressed'), 'true', 'keyboard selects a card status');
+      equal(await page.locator('#operation-list-title').innerText(), '网络设备', 'card switches to the whole network group');
+      const networkRows = await page.locator('[data-operation-asset]').evaluateAll(rows => rows.map(row => [row.cells[1].textContent, row.cells[3].textContent]));
+      check(networkRows.length === 20 && networkRows.every(([type, status]) => ['交换机', '路由器'].includes(type) && status === '在线'), 'network results are paged and scoped to online network assets');
+      const expectedIssues = await page.evaluate(() => Object.entries(window.OperationRuntimeSnapshot.records).filter(([, data]) => data.online?.value && data.metrics['asset.application']?.value).map(([id]) => id));
+      const abnormal = cardStatus('all', 'abnormal');
+      await abnormal.click();
+      equal(await rowIds(), expectedIssues, 'abnormal card links to the current reported anomalies');
+      equal(await abnormal.locator('strong').innerText(), String(expectedIssues.length), 'abnormal card count agrees with table scope');
+      equal(await cardStatus('security', 'abnormal').count(), 0, 'security card omits the abnormal count');
+      await page.locator('[data-operation-clear-kpi]').click();
+      equal(await page.locator('#operation-list-title').innerText(), '防火墙', 'clearing the card restores the prior category');
+      equal(await abnormal.getAttribute('aria-pressed'), 'false', 'clearing the card removes selection');
+
+      const expectedGatewayStatuses = await page.evaluate(() => {
+        const inventory = window.SecurityMonitoringDemo.inventory;
+        const assets = inventory.sites.flatMap(site => inventory.getSiteAssets(site)).filter(asset => asset.type === '网关网元');
+        const active = new Set(window.PlatformProvinceAlarms.list().filter(alarm => alarm.status !== '处置完成').flatMap(alarm => alarm.assetIds));
+        window.OperationRuntimeSnapshot.records[assets[0].id].nmsSynced = true;
+        window.dispatchEvent(new Event('operation-runtime-updated'));
+        return assets.map((asset, index) => [asset.id, active.has(asset.id) ? '有告警' : '无告警', index === 0 ? '已同步' : '未同步']);
+      });
+      await page.locator('[data-operation-view="gateway"]').click();
+      equal((await page.locator('[data-operation-head] th').allTextContents()).slice(4,6), ['告警状态', '网管同步状态'], 'gateway summary uses the two status columns');
+      equal(await page.locator('[data-operation-asset]').evaluateAll(rows => rows.map(row => [row.dataset.operationAsset, row.cells[4].textContent, row.cells[5].textContent])), expectedGatewayStatuses.slice(0,20), 'gateway status cells use direct alarms and explicit synchronization');
+      await selectEnums(page, 5, ['已同步']);
+      equal(await rowIds(), [expectedGatewayStatuses[0][0]], 'synchronization filter matches the explicit positive state');
+      await page.locator('[data-operation-reset]').click();
+      const alarmStatus = expectedGatewayStatuses[0][1];
+      await selectEnums(page, 4, [alarmStatus]);
+      equal(await rowIds(), expectedGatewayStatuses.filter(row => row[1] === alarmStatus).map(row => row[0]).slice(0,20), 'alarm filter matches the displayed alarm status');
+      await page.locator('[data-operation-view="firewall"]').click();
       if (width === 666) {
         await page.waitForFunction(() => getComputedStyle(document.querySelector('#prototype-canvas')).transform.includes('0.68'));
         check(await page.locator('[data-operation-scroll]').evaluate(node => node.scrollWidth > node.clientWidth), 'wide metrics scroll inside the scaled table');
@@ -154,7 +198,7 @@ async function readKpis(page) {
       });
 
       // Add a known workstation and an unclassified type to check live counts and fallback scope.
-      await page.evaluate(() => {
+      const addedIds = await page.evaluate(() => {
         const inventory = window.SecurityMonitoringDemo.inventory;
         const site = inventory.sites.find(item => item.siteType === 'control');
         const template = inventory.controlAssets[0];
@@ -163,6 +207,7 @@ async function readKpis(page) {
           { ...template, id: 'test-unknown-for-kpi', name: '统计测试未分类设备', type: '未分类设备', siteIds: [site.id] }
         );
         window.dispatchEvent(new Event('operation-runtime-updated'));
+        return inventory.getSiteAssets(site).filter(asset => asset.templateId.endsWith('-for-kpi')).map(asset => asset.id);
       });
       equal(await readKpis(page), [
         ['全省资产', (scope.total + 2) + ' 台'],
@@ -172,10 +217,37 @@ async function readKpis(page) {
         ['传输网元设备', scope.transmission + ' 台']
       ], 'workstation updates hosts while unknown assets affect only the total');
       equal(await page.locator('[data-operation-view="other"] strong').innerText(), '1', 'unknown assets remain in a separate fallback category');
+      await cardStatus('all', 'unknown').click();
+      equal(await rowIds(), addedIds, 'assets without current status link through the unknown count');
       await page.locator('[data-operation-view="other"]').click();
       check((await page.locator('[data-operation-rows]').innerText()).includes('统计测试未分类设备'), 'unclassified asset remains reachable');
       await context.close();
     }
+
+    const shanghai = await browser.newPage({ viewport:{ width:1920, height:1080 } });
+    shanghai.on('pageerror', error => errors.push(error.stack));
+    await shanghai.goto(url + '?spec=1');
+    await shanghai.waitForSelector('[data-operation-asset]');
+    equal(await readKpis(shanghai), [
+      ['全市资产', '96 台'], ['主机', '35 台'], ['网络设备', '21 台'], ['安防设备', '29 台'], ['传输网元设备', '11 台']
+    ], 'Shanghai reclassification distributes all 96 assets across the cards');
+    equal(await shanghai.locator('[data-operation-view="other"]').count(), 0, 'Shanghai has no uncategorized assets');
+    await selectEnums(shanghai, 1, ['服务器']);
+    const databases = shanghai.locator('[data-operation-asset*="-asset-platform-database"]');
+    equal(await databases.count(), 2, 'both database servers appear in the server filter');
+    equal(await databases.locator('td:nth-child(2)').allTextContents(), ['服务器', '服务器'], 'the shared inventory supplies the server type');
+    equal(await databases.locator('[data-operation-metric="hardware.cpu"]').count(), 2, 'both database servers use host runtime metrics');
+
+    await shanghai.locator('[data-operation-view="kvm"]').click();
+    equal(await shanghai.locator('[data-operation-asset] td:nth-child(2)').allTextContents(), ['KVM'], 'the KVM has its own view and retains its type');
+    check((await shanghai.locator('[data-operation-head] th').allTextContents()).includes('告警状态'), 'the KVM uses the common status table');
+    await shanghai.locator('[data-operation-view="security"]').click();
+    equal(await shanghai.locator('[data-operation-asset] td:nth-child(2)').allTextContents(), Array(8).fill('安全设备'), 'all eight security assets have a dedicated security view');
+
+    await shanghai.locator('[data-operation-kpi-scope="host"][data-operation-kpi-status="online"]').click();
+    equal(await shanghai.locator('[data-operation-count]').innerText(), '符合条件 34 / 35 台', 'the host card includes the KVM in its status filter');
+    check((await shanghai.locator('[data-operation-head] th').allTextContents()).includes('告警状态'), 'a mixed host scope uses its common status fields');
+    await shanghai.close();
     equal(errors, [], 'native pagination and render interactions have no browser errors');
     console.log(JSON.stringify({ checks, widths: [1920, 666], errors }, null, 2));
   } finally {

@@ -4,8 +4,20 @@
   const catalog = window.OperationMetricCatalog;
   const runtimeModels = window.OperationRuntimeModels;
   let records = [];
+  let activeAlarmAssetIds;
   let expiryTimer;
   let assetView = "host";
+  let kpiFilter = null;
+  const kpiScopes = [
+    { id:"all", label:inventory.region === "shanghai" ? "全市资产" : "全省资产" },
+    { id:"host", label:"主机", section:"主机", view:"host" },
+    { id:"network", label:"网络设备", section:"网络设备" },
+    { id:"security", label:"安防设备", section:"安防设备", hideAbnormal:true },
+    { id:"transmission", label:"传输网元设备", section:"传输设备", view:"gateway" }
+  ];
+  const connectionLabels = { online:"在线", offline:"离线", unknown:"未知" };
+  const kpiStatusLabels = { ...connectionLabels, abnormal:"指标异常" };
+  const sectionByView = new Map(catalog.assetViews.map(view => [view.id,view.section]));
   const listViews = new Map();
   const paging = { list:{ page:1, size:20 }, interfaces:{ page:1, size:20 } };
   let detailAssetId = null;
@@ -97,15 +109,14 @@
     if (getReadings(record,"app.status").some(item => !item.stale && item.value === 2) || getReadings(record,"app.exception").some(item => !item.stale && item.value !== 0)) labels.push("应用异常");
     return unique(labels);
   }
-  function issueState(record) {
-    if (hasReportedIssue(record)) return "已报异常";
-    const states = ["asset.hardware","asset.software","asset.network","asset.application"].map(id => getReadings(record,id).some(item => !item.stale));
-    return states.every(Boolean) ? "未见异常" : states.some(Boolean) ? "状态不完整" : "未取得";
+  function alarmStatus(record) {
+    activeAlarmAssetIds ??= new Set(window.PlatformProvinceAlarms.list()
+      .filter(alarm => alarm.status !== "处置完成")
+      .flatMap(alarm => alarm.assetIds));
+    return activeAlarmAssetIds.has(record.asset.id) ? "有告警" : "无告警";
   }
-  function dataState(record) {
-    const readings = recordReadings(record);
-    if (readings.some(item => !item.stale)) return "有当前数据";
-    return readings.length ? "仅历史数据" : "未取得";
+  function nmsSyncStatus(record) {
+    return record.input.nmsSynced === true ? "已同步" : "未同步";
   }
   function recordReadings(record) {
     const readings = profileIds(record.profile).flatMap(id => getReadings(record,id));
@@ -381,47 +392,81 @@
 
   function connectionBadge(record) {
     const state = connectionState(record);
-    const label = { online:"在线", offline:"离线", unknown:"未知" }[state];
-    return '<span class="operation-status is-' + state + '">' + label + '</span>';
+    return '<span class="operation-status is-' + state + '">' + connectionLabels[state] + '</span>';
+  }
+  function recordsForKpi(scope) {
+    return scope.section ? records.filter(record => sectionByView.get(recordViewId(record)) === scope.section) : records;
+  }
+  function kpiStatus(record) {
+    const connection = connectionState(record);
+    return connection === "online" && hasReportedIssue(record) ? "abnormal" : connection;
+  }
+  function syncKpiSelection() {
+    document.querySelectorAll("[data-operation-kpi-status]").forEach(button => {
+      const selected = kpiFilter?.scope.id === button.dataset.operationKpiScope && kpiFilter.status === button.dataset.operationKpiStatus;
+      button.setAttribute("aria-pressed",String(selected));
+    });
   }
   function renderKpis() {
-    const counts = new Map();
-    records.forEach(record => {
-      const id = catalog.assetViewFor(record.asset.type, record.input);
-      counts.set(id, (counts.get(id) || 0) + 1);
-    });
-    const sectionCount = section => catalog.assetViews
-      .filter(view => view.section === section)
-      .reduce((total, view) => total + (counts.get(view.id) || 0), 0);
-    const summaries = [
-      [inventory.region === "shanghai" ? "全市资产" : "全省资产", records.length],
-      ["主机", sectionCount("主机")],
-      ["网络设备", sectionCount("网络设备")],
-      ["安防设备", sectionCount("安防设备")],
-      ["传输网元设备", sectionCount("传输设备")]
-    ];
-    $("[data-operation-kpis]").innerHTML = summaries.map(([label, count]) => '<article class="monitor-kpi"><div><span class="monitor-kpi__label">' + esc(label) + '</span><strong class="monitor-kpi__value">' + count + ' 台</strong></div></article>').join("");
+    const percentage = new Intl.NumberFormat("zh-CN", { style:"percent", maximumFractionDigits:1 });
+    const container = $("[data-operation-kpis]");
+    const focused = container.contains(document.activeElement) ? document.activeElement.dataset : null;
+    container.innerHTML = kpiScopes.map(scope => {
+      const items = recordsForKpi(scope);
+      const total = items.length;
+      const counts = { online:0, abnormal:0, offline:0, unknown:0 };
+      items.forEach(record => { counts[scope.hideAbnormal ? connectionState(record) : kpiStatus(record)]++; });
+      const online = counts.online + counts.abnormal;
+      const rate = total ? percentage.format(online / total) : "—";
+      const segments = ["online","abnormal","offline"].filter(status => counts[status]).map(status =>
+        `<span class="is-${status}" style="width:${counts[status] / total * 100}%"></span>`).join("");
+      const statuses = ["online","offline"];
+      if (!scope.hideAbnormal) statuses.push("abnormal");
+      if (counts.unknown || (kpiFilter?.scope === scope && kpiFilter.status === "unknown")) statuses.push("unknown");
+      const buttons = statuses.map(status => {
+        const label = kpiStatusLabels[status];
+        const count = status === "online" ? online : counts[status];
+        return `<button type="button" class="monitor-kpi__status is-${status}${count ? " has-assets" : ""}" data-operation-kpi-scope="${scope.id}" data-operation-kpi-status="${status}" aria-label="${esc(scope.label + " · " + label + " " + count + " 台")}" aria-controls="operation-list"><span>${label}</span> <strong>${count}</strong></button>`;
+      }).join('<span aria-hidden="true">·</span>');
+      return `<article class="monitor-kpi${scope.id === "all" ? " monitor-kpi--total" : ""}">
+        <div class="monitor-kpi__heading"><span class="monitor-kpi__label">${esc(scope.label)}</span><span class="monitor-kpi__rate">在线率<strong>${rate}</strong></span></div>
+        <strong class="monitor-kpi__value">${total} 台</strong>
+        <div class="monitor-kpi__track" aria-hidden="true">${segments}</div>
+        <div class="monitor-kpi__statuses">${buttons}</div>
+      </article>`;
+    }).join("");
+    syncKpiSelection();
+    if (focused) $(`[data-operation-kpi-scope="${focused.operationKpiScope}"][data-operation-kpi-status="${focused.operationKpiStatus}"]`)?.focus({preventScroll:true});
+  }
+  function recordViewId(record) {
+    return catalog.assetViewFor(record.asset.type,record.input);
   }
   function viewRecords(id = assetView) {
-    return records.filter(record => catalog.assetViewFor(record.asset.type,record.input) === id);
+    return records.filter(record => recordViewId(record) === id);
+  }
+  function currentAssetView() {
+    if (!kpiFilter) return assetView;
+    const { scope } = kpiFilter;
+    return scope.view && recordsForKpi(scope).every(record => recordViewId(record) === scope.view) ? scope.view : null;
   }
   function renderAssetViews() {
-    const views = catalog.assetViews.filter(view => !view.optional || viewRecords(view.id).length || assetView === view.id);
+    const selected = currentAssetView();
+    const views = catalog.assetViews.filter(view => !view.optional || viewRecords(view.id).length || selected === view.id);
     let section = "";
     $("[data-operation-asset-nav]").innerHTML = views.map(view => {
       const heading = view.section && section !== view.section ? '<h4>' + esc(view.section) + '</h4>' : '';
       section = view.section;
-      return heading + '<button type="button" data-operation-view="' + view.id + '" aria-pressed="' + (assetView === view.id) + '"><span>' + esc(view.title) + '</span><strong>' + viewRecords(view.id).length + '</strong></button>';
+      return heading + '<button type="button" data-operation-view="' + view.id + '" aria-pressed="' + (selected === view.id) + '"><span>' + esc(view.title) + '</span><strong>' + viewRecords(view.id).length + '</strong></button>';
     }).join("");
   }
-  function columnsForView() {
-    if (assetView === "other") return null;
-    const scope = viewRecords();
-    if (assetView === "gateway") return scope.some(record => record.profile === catalog.profiles.gateway) ? catalog.tableColumns.gateway : null;
-    if (assetView === "bastion") return scope.some(record => record.profile === catalog.profiles.bastion) ? catalog.tableColumns.bastion : null;
-    if (assetView === "monitoring") return scope.some(record => record.profile === catalog.profiles.monitoring) ? catalog.tableColumns.monitoring : null;
-    if (assetView === "collector") return scope.some(record => record.profile === catalog.profiles.collector) ? catalog.tableColumns.collector : null;
-    return catalog.tableColumns[assetView === "ips" ? "ids" : assetView];
+  function columnsForView(id) {
+    if (!id || id === "other") return null;
+    const scope = viewRecords(id);
+    if (id === "gateway") return scope.some(record => record.profile === catalog.profiles.gateway) ? catalog.tableColumns.gateway : null;
+    if (id === "bastion") return scope.some(record => record.profile === catalog.profiles.bastion) ? catalog.tableColumns.bastion : null;
+    if (id === "monitoring") return scope.some(record => record.profile === catalog.profiles.monitoring) ? catalog.tableColumns.monitoring : null;
+    if (id === "collector") return scope.some(record => record.profile === catalog.profiles.collector) ? catalog.tableColumns.collector : null;
+    return catalog.tableColumns[id === "ips" ? "ids" : id];
   }
   function singleMetricReading(record, id) {
     const family = metricFamily(id);
@@ -452,62 +497,73 @@
     return unique(objects.map(object => { const item = values.find(item => objectKey(item) === object.key); return item && !item.stale ? valueText(def,item) : "未取得"; }));
   }
   function listState() {
-    const metrics = columnsForView();
+    const key = kpiFilter ? "kpi:" + kpiFilter.scope.id : assetView;
+    const metrics = columnsForView(currentAssetView());
     const signature = JSON.stringify(metrics);
-    let state = listViews.get(assetView);
+    let state = listViews.get(key);
     if (state && state.signature === signature) return state;
     state?.controls.close(false);
     const columns = [
       { key:"asset", label:"资产名称", filterKind:"text", value:record => record.asset.name, searchValue:record => [record.asset.name,record.asset.id,record.asset.ip,record.asset.ipAddress].filter(Boolean).join(" ") },
       { key:"type", label:"资产类型", filterKind:"enum", value:record => record.asset.type },
       { key:"region", label:"所属区域", filterKind:"enum", value:record => record.asset.site },
-      { key:"connection", label:"在线状态", filterKind:"enum", value:record => ({ online:"在线", offline:"离线", unknown:"未知" })[connectionState(record)] },
+      { key:"connection", label:"在线状态", filterKind:"enum", value:record => connectionLabels[connectionState(record)] },
       ...(metrics ? metrics.map(metricColumn) : [
-        { key:"issue", label:"运行异常", filterKind:"enum", value:issueState },
-        { key:"data", label:"数据状态", filterKind:"enum", value:dataState }
+        { key:"alarm", label:"告警状态", filterKind:"enum", value:alarmStatus },
+        { key:"sync", label:"网管同步状态", filterKind:"enum", value:nmsSyncStatus }
       ]),
       { key:"time", label:"最近数据时间", filterKind:"date", sortable:true, value:record => timeText(latestTime(record)).replaceAll("/","-"), sortValue:record => latestTime(record) },
       { key:"action", label:"操作", controls:false }
     ];
     state = { signature, columns, controls:window.TableColumnControls.create(columns), page:1, size:paging.list.size, scrollTop:0, scrollLeft:0 };
-    listViews.set(assetView,state);
+    listViews.set(key,state);
     return state;
   }
   function renderConditions(state) {
     const conditions = state.controls.conditions();
+    const total = conditions.length + Number(Boolean(kpiFilter));
+    const kpiLabel = kpiFilter ? kpiFilter.scope.label + " · " + kpiStatusLabels[kpiFilter.status] : "";
+    const kpiChip = kpiFilter ? `<button type="button" data-operation-clear-kpi aria-label="清除${esc(kpiLabel)}筛选"><span>${esc(kpiLabel)}</span><span aria-hidden="true">×</span></button>` : "";
     const container = $("[data-operation-conditions]");
-    container.hidden = !conditions.length;
-    container.innerHTML = conditions.map(condition => '<button type="button" data-operation-clear-condition="' + condition.index + '"><span>' + esc(condition.label + " · " + condition.text) + '</span><span aria-hidden="true">×</span></button>').join("");
-    $("[data-operation-filter-count]").textContent = conditions.length ? conditions.length + " 项查询条件" : "";
-    $(".operation-list-card").classList.toggle("has-conditions",Boolean(conditions.length));
+    container.hidden = !total;
+    container.innerHTML = kpiChip + conditions.map(condition => '<button type="button" data-operation-clear-condition="' + condition.index + '"><span>' + esc(condition.label + " · " + condition.text) + '</span><span aria-hidden="true">×</span></button>').join("");
+    $("[data-operation-filter-count]").textContent = total ? total + " 项查询条件" : "";
+    $(".operation-list-card").classList.toggle("has-conditions",Boolean(total));
   }
   function renderRows() {
     const wrap = $("[data-operation-scroll]");
     const scrollTop = wrap.scrollTop, scrollLeft = wrap.scrollLeft;
     const state = listState();
     paging.list = state;
-    const scope = viewRecords();
-    const visible = state.controls.apply(scope);
+    const scope = kpiFilter ? recordsForKpi(kpiFilter.scope) : viewRecords();
+    const matching = kpiFilter ? scope.filter(record => {
+      const status = kpiFilter.status === "abnormal" ? kpiStatus(record) : connectionState(record);
+      return status === kpiFilter.status;
+    }) : scope;
+    const visible = state.controls.apply(matching);
     const shown = pageSlice(visible,"list");
-    const title = catalog.assetViews.find(view => view.id === assetView).title;
+    const title = kpiFilter ? kpiFilter.scope.label : catalog.assetViews.find(view => view.id === assetView).title;
     $("#operation-list-title").textContent = title;
     $("[data-operation-count]").textContent = "符合条件 " + visible.length + " / " + scope.length + " 台";
     const rows = shown.map(record => {
-      const issues = reportedIssues(record);
+      const issues = metricsInView(state) ? reportedIssues(record) : [];
       const ip = record.asset.ip || record.asset.ipAddress;
       return '<tr data-operation-asset="' + esc(record.asset.id) + '">' + state.columns.map(column => {
-        if (column.key === "asset") return '<td><strong class="operation-device-name">' + esc(shortName(record.asset)) + '</strong>' + (ip ? '<small class="operation-device-meta">' + esc(ip) + '</small>' : '') + (metricsInView(state) && issues.length ? '<small class="operation-device-issue is-error">' + esc(issues.join("、")) + '</small>' : '') + '</td>';
+        if (column.key === "asset") return '<td><strong class="operation-device-name">' + esc(shortName(record.asset)) + '</strong>' + (ip ? '<small class="operation-device-meta">' + esc(ip) + '</small>' : '') + (issues.length ? '<small class="operation-device-issue is-error">' + esc(issues.join("、")) + '</small>' : '') + '</td>';
         if (column.key === "type") return '<td>' + esc(record.asset.type) + '</td>';
         if (column.key === "region") return '<td>' + esc(record.asset.site) + '</td>';
         if (column.key === "connection") return '<td>' + connectionBadge(record) + '</td>';
-        if (column.key === "issue") return '<td><span class="' + (issues.length ? 'is-error' : '') + '">' + esc(issueState(record)) + '</span>' + (issues.length ? '<small class="operation-device-meta">' + esc(issues.join("、")) + '</small>' : '') + '</td>';
-        if (column.key === "data") return '<td><span class="operation-data-state' + (dataState(record) === "仅历史数据" ? ' is-history' : '') + '">' + esc(dataState(record)) + '</span></td>';
+        if (column.key === "alarm") {
+          const status = column.value(record);
+          return '<td class="' + (status === "有告警" ? 'is-error' : '') + '">' + esc(status) + '</td>';
+        }
+        if (column.key === "sync") return '<td>' + esc(column.value(record)) + '</td>';
         if (column.key === "time") return '<td class="operation-time">' + listTime(record) + '</td>';
         if (column.key === "action") return '<td class="operation-actions"><button type="button" data-operation-detail="' + esc(record.asset.id) + '" aria-label="查看' + esc(shortName(record.asset)) + '的运行态详情">查看详情</button></td>';
         return '<td class="operation-typed-cell">' + renderSummaryColumn(record,column.runtimeColumn,false) + '</td>';
       }).join("") + '</tr>';
     }).join("");
-    const columnWidths = { asset:224, type:112, region:180, connection:112, issue:180, data:160, time:190, action:100 };
+    const columnWidths = { asset:224, type:112, region:180, connection:112, alarm:180, sync:160, time:190, action:100 };
     const tableWidth = state.columns.reduce((width,column) => width + (columnWidths[column.key] || 180),0);
     wrap.innerHTML = '<table class="monitor-table operation-assets-table' + (metricsInView(state) ? ' is-type-view' : '') + '" style="min-width:' + tableWidth + 'px" data-operation-table aria-label="' + esc(title + "运行情况") + '"><colgroup>' + state.columns.map(column => '<col class="operation-col-' + (column.key || "metric") + '" style="width:' + (columnWidths[column.key] || 180) + 'px">').join("") + '</colgroup>' + state.controls.header().replace("<thead>","<thead data-operation-head>") + '<tbody data-operation-rows>' + (rows || '<tr><td colspan="' + state.columns.length + '" class="monitor-empty">当前分类下没有符合条件的资产</td></tr>') + '</tbody></table>';
     const changed = () => { state.page = 1; renderRows(); wrap.scrollTop = 0; };
@@ -523,13 +579,21 @@
     wrap.scrollTop = scrollTop; wrap.scrollLeft = scrollLeft;
   }
   function metricsInView(state) { return state.columns.some(column => column.runtimeColumn); }
-  function selectAssetView(id) {
-    if (!catalog.assetViews.some(view => view.id === id)) return;
+  function selectListView(id, filter = null) {
     const wrap = $("[data-operation-scroll]");
     const previous = listState();
     previous.scrollTop = wrap.scrollTop; previous.scrollLeft = wrap.scrollLeft;
     previous.controls.close(false);
     assetView = id;
+    kpiFilter = filter;
+    if (filter) {
+      const state = listState();
+      state.controls.reset();
+      state.page = 1;
+      state.scrollTop = 0;
+      state.scrollLeft = 0;
+    }
+    syncKpiSelection();
     renderAssetViews(); renderRows();
     const state = listState();
     wrap.scrollTop = state.scrollTop; wrap.scrollLeft = state.scrollLeft;
@@ -770,7 +834,7 @@
       return [...readings, ...objects, ...(online ? [online] : [])].map(item => timeValue(item.expiresAt)).filter(time => Number.isFinite(time) && time > now);
     });
     if (!expiries.length) return;
-    expiryTimer = window.setTimeout(() => { renderRows(); renderDetail(); scheduleExpiryRefresh(); }, Math.min(Math.min(...expiries) - now + 20, 2147483647));
+    expiryTimer = window.setTimeout(() => { renderKpis(); renderRows(); renderDetail(); scheduleExpiryRefresh(); }, Math.min(Math.min(...expiries) - now + 20, 2147483647));
   }
   function loadProvince() {
     closeDetail(false);
@@ -785,12 +849,33 @@
     if (url.searchParams.has("site")) { url.searchParams.delete("site"); window.history.replaceState(window.history.state,"",url); }
     loadProvince();
     const resetListPage = () => { listState().page = 1; renderRows(); $("[data-operation-scroll]").scrollTop = 0; };
-    $("[data-operation-reset]").addEventListener("click", () => { listState().controls.reset(); listState().controls.close(false); resetListPage(); });
-    $("[data-operation-conditions]").addEventListener("click", event => { const button = event.target.closest("[data-operation-clear-condition]"); if (button) { listState().controls.setFilter(Number(button.dataset.operationClearCondition),null); resetListPage(); } });
+    $("[data-operation-reset]").addEventListener("click", () => {
+      if (kpiFilter) selectListView(assetView);
+      listState().controls.reset();
+      listState().controls.close(false);
+      resetListPage();
+    });
+    $("[data-operation-kpis]").addEventListener("click", event => {
+      const button = event.target.closest("[data-operation-kpi-status]");
+      if (!button) return;
+      const scope = kpiScopes.find(item => item.id === button.dataset.operationKpiScope);
+      const status = button.dataset.operationKpiStatus;
+      selectListView(assetView, kpiFilter?.scope === scope && kpiFilter.status === status ? null : { scope, status });
+    });
+    $("[data-operation-conditions]").addEventListener("click", event => {
+      if (event.target.closest("[data-operation-clear-kpi]")) {
+        const activeButton = $('[data-operation-kpi-status][aria-pressed="true"]');
+        selectListView(assetView);
+        activeButton?.focus({preventScroll:true});
+        return;
+      }
+      const button = event.target.closest("[data-operation-clear-condition]");
+      if (button) { listState().controls.setFilter(Number(button.dataset.operationClearCondition),null); resetListPage(); }
+    });
     $("[data-operation-asset-nav]").addEventListener("click", event => {
       const button = event.target.closest("[data-operation-view]");
       if (!button) return;
-      selectAssetView(button.dataset.operationView);
+      selectListView(button.dataset.operationView);
       $("[data-operation-view='" + assetView + "']").focus({preventScroll:true});
     });
     $("[data-operation-scroll]").addEventListener("click",event => {
@@ -831,6 +916,12 @@
     }
     ["click","change","keydown"].forEach(type => document.addEventListener(type,paginate));
     document.addEventListener("keydown",handleModalKeys);
+    window.addEventListener("platform-alarms-changed", () => {
+      activeAlarmAssetIds = undefined;
+      if (!$('[data-operation-table] .operation-col-alarm')) return;
+      listState().controls.close(false);
+      renderRows();
+    });
     // An explicit runtime snapshot can replace the page-local preview fixture.
     window.addEventListener("operation-runtime-updated", () => {
       records = inventory.sites.flatMap(region => inventory.getSiteAssets(region)).map(makeRecord);

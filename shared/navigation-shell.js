@@ -160,27 +160,20 @@
   
   function renderPrimaryGroup(group) {
     const activeClass = currentContext && group.id === currentContext.group.id ? " is-active" : "";
+    const id = escapeHtml(group.id);
+    const label = escapeHtml(group.label);
     const dropdownItems = group.children.map(renderDropdownItem).join("");
-  
+    const caption = '<span class="primary-menu-icon" aria-hidden="true">' + icon(group.id) + '</span><span>' + label + '</span>';
+    const toggle = ' type="button" data-primary-toggle="' + id + '" aria-expanded="false" aria-haspopup="true"';
+    const primary = group.primaryHref
+      ? '<a class="primary-menu-button' + activeClass + '" href="' + escapeHtml(resolveProjectUrl(group.primaryHref)) + '">' + caption + '</a>' +
+        '<button class="primary-menu-button primary-menu-button--compact"' + toggle + ' aria-label="' + label + '的二级功能">' + icon('chevron') + '</button>'
+      : '<button class="primary-menu-button' + activeClass + '"' + toggle + '>' + caption + '</button>';
+
     return (
-      '<div class="primary-menu-item" data-primary-menu="' +
-      escapeHtml(group.id) +
-      '">' +
-      '<button class="primary-menu-button' +
-      activeClass +
-      '" type="button" data-primary-toggle="' +
-      escapeHtml(group.id) +
-      '" aria-expanded="false" aria-haspopup="true">' +
-      '<span class="primary-menu-icon" aria-hidden="true">' +
-      icon(group.id) +
-      "</span>" +
-      "<span>" +
-      escapeHtml(group.label) +
-      "</span>" +
-      "</button>" +
-      '<div class="primary-dropdown" aria-label="' +
-      escapeHtml(group.label) +
-      '的二级功能">' +
+      '<div class="primary-menu-item' + (group.primaryHref ? ' primary-menu-item--direct' : '') + '" data-primary-menu="' + id + '">' +
+      primary +
+      '<div class="primary-dropdown" aria-label="' + label + '的二级功能">' +
       '<span class="primary-dropdown__title">选择二级功能</span>' +
       dropdownItems +
       "</div>" +

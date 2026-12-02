@@ -14,6 +14,7 @@
   const cpu = [18.62, 24.37, 21.08, 32.54, 28.16, 16.43, 35.72, 42.18];
   const memory = [42.35, 48.12, 39.46, 56.83, 51.24, 36.78, 58.41, 63.27];
   const disk = [38.46, 45.21, 33.18, 52.64, 41.73, 29.58, 48.32, 57.46];
+  const syncedGatewayIds = new Set(["shanghai-ict-asset-gateway-sdh-01", "shanghai-dispatch-asset-gateway-sdh-01"]);
   const records = {};
   // Explicit front-end fixture interface inventory, not a physical-capacity inference.
   const switchInterfaceNames = Array.from({ length: 48 }, (_, index) => "GE1/0/" + (index + 1));
@@ -234,7 +235,7 @@
         put("traffic.cipher", 18426500, "P000000VEAD00001", "纵密应用");
       }
       const runtime = buildRuntime(asset, index, siteIndex, site, metrics, offline, issue);
-      records[asset.id] = { source: "page-local-fixed-snapshot", online: { value: !offline, collectedAt: at }, metrics, runtime };
+      records[asset.id] = { source: "page-local-fixed-snapshot", nmsSynced: syncedGatewayIds.has(asset.id), online: { value: !offline, collectedAt: at }, metrics, runtime };
     });
   });
   window.OperationRuntimeSnapshot = { mode: "preview", records };

@@ -200,7 +200,10 @@ a:focus-visible {
 .primary-menu--left { left: 166px; }
 .primary-menu--right { left: 1256px; gap: 16px; }
 .primary-menu-item { position: relative; }
+.primary-menu-item--direct { display: flex; }
 .primary-menu-button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 8px; cursor: pointer; color: var(--color-on-primary); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color 160ms ease; }
+.primary-menu-button--compact { width: 24px; padding: 0; }
+.primary-menu-button--compact svg { width: 14px; height: 14px; transform: rotate(90deg); }
 .primary-menu-button:hover, .primary-menu-item.is-open .primary-menu-button { background: var(--header-highlight); }
 .primary-menu-button.is-active { background: var(--color-primary-hover); border-color: rgba(255, 255, 255, 0.16); }
 .primary-menu-button.is-active::after { position: absolute; right: 20px; bottom: 0; left: 20px; height: 2px; content: ""; background: var(--header-accent); }

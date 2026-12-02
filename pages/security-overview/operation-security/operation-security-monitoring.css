@@ -1,8 +1,6 @@
 /* Page-local layout: retain shared fixed canvas and semantic color tokens. */
-.operation-monitor-page .monitor-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.operation-monitor-page .monitor-kpi { padding: 16px; gap: 10px; }
-.operation-monitor-page [data-operation-runtime-panel] { height: calc(100% - 54px); }
-.operation-monitor-page .operation-layout { grid-template-columns: 208px minmax(0, 1fr); gap: 0; height: calc(100% - 108px); }
+.operation-monitor-page [data-operation-runtime-panel]:not([hidden]) { display: flex; flex-direction: column; height: calc(100% - 54px); }
+.operation-monitor-page .operation-layout { grid-template-columns: 208px minmax(0, 1fr); gap: 0; flex: 1; height: auto; min-height: 0; }
 .operation-monitor-page .operation-list-card { display: grid; grid-template-rows: 62px minmax(0, 1fr) 54px; min-width: 0; height: 100%; }
 .operation-table-wrap:focus-visible { outline: 2px solid var(--color-info); outline-offset: -2px; }
 .operation-monitor-page .operation-assets-table { table-layout: fixed; width: 100%; }
@@ -21,7 +19,6 @@
 .operation-assets-table:not(.is-type-view) .operation-col-asset { width: 300px; }
 .operation-assets-table:not(.is-type-view) .operation-col-type { width: 140px; }
 .operation-assets-table:not(.is-type-view) .operation-col-connection { width: 120px; }
-.operation-col-data { width: 170px; }
 .operation-device-name { display: block; font-weight: 500; line-height: 22px; }
 .operation-device-meta { display: block; margin-top: 3px; color: var(--color-text-secondary); font-size: 12px; line-height: 20px; }
 .operation-device-issue { display: block; margin-top: 3px; font-size: 12px; line-height: 20px; }
@@ -175,22 +172,66 @@
 .operation-monitor-page {
   background: linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 5%, var(--color-page-background)), var(--color-page-background) 55%, color-mix(in srgb, var(--color-chart-green) 8%, var(--color-page-background)));
 }
-.operation-monitor-page .monitor-kpis { gap: 20px; }
+.operation-monitor-page .monitor-kpis {
+  grid-template-columns: minmax(0, 1.19fr) repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  height: auto;
+}
 .operation-monitor-page .monitor-kpi {
-  position: relative;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--color-primary) 15%, var(--color-border));
-  background: linear-gradient(135deg, var(--color-surface), color-mix(in srgb, var(--color-chart-green) 7%, var(--color-surface)));
-  box-shadow: inset 0 1px 0 var(--color-surface), 0 4px 12px color-mix(in srgb, var(--color-primary) 9%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 26px 32px 6px minmax(26px, auto);
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-primary) 6%, transparent);
+  font-variant-numeric: tabular-nums;
 }
-.operation-monitor-page .monitor-kpi::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: linear-gradient(var(--color-chart-green), var(--color-primary));
+.operation-monitor-page .monitor-kpi--total {
+  border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-border));
+  background: color-mix(in srgb, var(--color-success) 7%, var(--color-surface));
 }
-.operation-monitor-page .monitor-kpi__value { font-variant-numeric: tabular-nums; }
+.monitor-kpi__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.operation-monitor-page .monitor-kpi__label { color: var(--color-text); font-size: 16px; font-weight: 600; }
+.operation-monitor-page .monitor-kpi__value { margin: 0; }
+.monitor-kpi__rate {
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.monitor-kpi__rate strong { margin-left: 5px; color: var(--color-primary); font-weight: 600; }
+.monitor-kpi--total .monitor-kpi__rate { background: color-mix(in srgb, var(--color-success) 9%, transparent); }
+.monitor-kpi__track { display: flex; height: 6px; overflow: hidden; border-radius: 3px; background: var(--color-divider); }
+.monitor-kpi__track span { height: 100%; }
+.monitor-kpi__track .is-online { background: var(--color-success); }
+.monitor-kpi__track .is-offline { background: var(--color-error); }
+.monitor-kpi__track .is-abnormal { background: var(--color-warning); }
+.monitor-kpi__statuses { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-inline: -5px; color: var(--color-text-secondary); }
+.monitor-kpi__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.monitor-kpi__status strong { font-weight: 600; }
+.monitor-kpi__status.is-offline.has-assets { color: color-mix(in srgb, var(--color-error) 75%, var(--color-text)); }
+.monitor-kpi__status.is-abnormal.has-assets { color: color-mix(in srgb, var(--color-warning) 64%, var(--color-text)); }
+.monitor-kpi__status:hover { text-decoration: underline; }
+.monitor-kpi__status[aria-pressed="true"] { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); }
+.monitor-kpi__status:focus-visible { outline: 2px solid var(--color-primary); }
 
 .operation-monitor-page .operation-list-card {
   border-color: color-mix(in srgb, var(--color-primary) 13%, var(--color-border));
@@ -216,15 +257,6 @@
     radial-gradient(ellipse at 53% 27%, rgba(126, 219, 205, .17), transparent 65%),
     linear-gradient(120deg, #e8f5f8, #eff8fa 62%, #e4f3f6);
 }
-.operation-monitor-page .monitor-kpi {
-  padding: 16px 20px;
-  border: 1px solid #fff;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #fff, #e5f8f3);
-  box-shadow: 0 8px 18px rgba(10,128,113,.14), inset 0 0 0 1px #cdebe5;
-}
-.operation-monitor-page .monitor-kpi::before { width: 5px; }
-.operation-monitor-page .monitor-kpi__label { color: #375d5c; font-weight: 600; }
 .operation-monitor-page .operation-list-card {
   overflow: hidden;
   border: 1px solid #fff;
@@ -313,7 +345,6 @@
 .operation-typed-cell .operation-summary-link { margin-top: 0; }
 .operation-typed-cell .operation-summary-metric > span { white-space: normal; }
 .operation-monitor-page .operation-summary-metric strong { white-space: normal; }
-.operation-data-state { font-size: 14px; }
 
 .operation-config { height:calc(100% - 54px); overflow:auto; padding:20px; border:1px solid #fff; border-radius:14px; background:linear-gradient(145deg,#fff,#f5fbfa); box-shadow:0 8px 18px rgba(10,128,113,.14); }
 .operation-config[hidden] { display:none; }

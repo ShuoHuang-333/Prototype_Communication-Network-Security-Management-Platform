@@ -8,7 +8,7 @@ const { Window } = await import(process.env.HAPPY_DOM_PATH || 'happy-dom');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const page = 'pages/security-overview/operation-security/operation-security-monitoring.html';
 const html = fs.readFileSync(path.join(root,page),'utf8');
-const win = new Window({url:'https://offline-runtime.test/?site=ningde',settings:{disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
+const win = new Window({url:'https://offline-runtime.test/?region=fujian&site=ningde',settings:{disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
 const errors=[];
 win.addEventListener('error',event => errors.push(String(event.error || event.message)));
 win.document.write(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,''));

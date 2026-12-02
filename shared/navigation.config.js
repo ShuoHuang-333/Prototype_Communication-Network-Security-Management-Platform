@@ -16,6 +16,7 @@
  */
 
 (function () {
+  const managementPrototype = "传输网网络安全监测平台20261124/index.html#/";
   const navigation = [
     {
       id: "security-overview",
@@ -195,6 +196,7 @@
       id: "resource-management",
       label: "资源管理",
       icon: "▤",
+      primaryHref: managementPrototype + "asset-management",
       children: [
         {
           id: "asset-management",
@@ -218,6 +220,7 @@
       id: "system-management",
       label: "系统管理",
       icon: "⚙",
+      primaryHref: managementPrototype + "organization-management",
       children: [
         {
           id: "user-management",

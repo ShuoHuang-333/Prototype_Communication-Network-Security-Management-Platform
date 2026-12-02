@@ -12,7 +12,6 @@
     kvm: { type: "KVM", category: "终端", symbol: "terminal" },
     nms: { type: "网管服务器", category: "服务器", symbol: "nms-server" },
     server: { type: "服务器", category: "服务器", symbol: "server" },
-    database: { type: "数据库服务器", category: "服务器", symbol: "server" },
     // 安全审计、防病毒、运行安全监管、威胁监测与流量分析、漏洞自动检测系统暂用服务器图标。
     // 如需恢复这批系统的原图标，将 security 的 symbol 改回 "ids"（ids.svg）。
     security: { type: "安全设备", category: "安全设备", symbol: "server" },
@@ -33,7 +32,6 @@
     kvm: { vendor: "通用设备", model: "机架式 KVM", software: "KVM 管理固件" },
     nms: nmsIdentity,
     server: hostIdentity,
-    database: hostIdentity,
     security: { vendor: "国电南瑞", model: "网络安全管理设备", software: "安全管理应用 V1" },
     ips: { vendor: "启明星辰", model: "入侵防御设备", software: "入侵防御应用 V1" },
     monitor: { vendor: "北京科东", model: "电力通信网络安全数据采集装置", software: "数据采集应用 V2" },
@@ -115,8 +113,8 @@
     ["platform-server-backup", "platform", "监视与告警服务器（备）", "server"],
     ["analysis-audit-server", "platform", "分析审计与核查服务器（主）", "server"],
     ["analysis-audit-server-backup", "platform", "分析审计与核查服务器（备）", "server"],
-    ["platform-database", "platform", "数据库服务器（主）", "database"],
-    ["platform-database-backup", "platform", "数据库服务器（备）", "database"],
+    ["platform-database", "platform", "数据库服务器（主）", "server"],
+    ["platform-database-backup", "platform", "数据库服务器（备）", "server"],
     ["data-gateway-server", "platform", "数据网关机（主）", "server"],
     ["data-gateway-server-backup", "platform", "数据网关机（备）", "server"],
     ["monitor-collector-high", "platform", "电力通信网络安全专用数据采集模块（高端·主）", "monitor"],
