@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="0CFbabcn5jDwg2N1pxlQHf">
+<head data-page-node-id="WdEFeCDEcbf99cG7yQHFDb">
+<meta charset="UTF-8" data-page-node-id="TYfsVtyfcf6FO6Ksp1gN5v">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="NpNbZiCUYTAjrBQ0jH6Vp7">
+<title>资产添加 - 电力通信网安全监测平台</title>
+<link rel="stylesheet" href="../../shared/design-tokens.css" data-page-node-id="Q7PXsHXA5iCj7IooQk6SHP">
+<link rel="stylesheet" href="../../shared/prototype.css" data-page-node-id="mNLcNiLLDu8RWCOwqoPHEm">
+<style>
+/* 本页专用 */
+.page-main {
+  padding: 0 var(--page-padding) var(--page-padding);
+}
+
+.modal-card .card-header .close-btn {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-card .card-header .close-btn:hover {
+  background: var(--color-surface-subtle);
+  color: var(--color-on-surface);
+}
+
+.node-info-row {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+  padding-top: var(--spacing-sm);
+}
+
+.node-info-row .btn {
+  min-width: 120px;
+}
+
+/* ---------- 可搜索下拉（管理单位 / 站点） ---------- */
+
+.ss-wrap {
+  position: relative;
+}
+
+.ss-wrap .ss-real {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ss-wrap .ss-display {
+  width: 100%;
+  background: #fff;
+  cursor: pointer;
+  padding-right: 30px;
+}
+
+.ss-wrap::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 1.6px solid #5C6B6B;
+  border-bottom: 1.6px solid #5C6B6B;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.ss-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid var(--color-border, #DCE5E4);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16);
+  padding: 8px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+}
+
+.ss-panel[hidden] {
+  display: none;
+}
+
+.ss-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--color-border, #DCE5E4);
+  border-radius: 4px;
+  font-size: 13px;
+  color: #1F2D2D;
+  outline: none;
+}
+
+.ss-search:focus {
+  border-color: #00695C;
+}
+
+.ss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  max-height: 200px;
+}
+
+.ss-option {
+  padding: 7px 10px;
+  font-size: 13px;
+  color: #1F2D2D;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.ss-option:hover {
+  background: #F2F6F6;
+  color: #00695C;
+}
+
+.ss-option.is-active {
+  color: #00695C;
+  font-weight: 500;
+}
+
+.ss-empty {
+  padding: 10px;
+  font-size: 12px;
+  color: #5C6B6B;
+  text-align: center;
+}
+
+/* ---------- 管理单位树形下拉 ---------- */
+
+.form-control optgroup {
+  font-weight: 600;
+  color: var(--color-primary, #00695C);
+}
+
+.form-control option {
+  font-weight: 400;
+  color: var(--color-on-surface);
+}
+
+.section-empty {
+  text-align: center;
+  color: var(--color-on-surface-secondary);
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+  padding: var(--spacing-lg) 0 var(--spacing-sm);
+}
+
+.device-list,
+.app-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.device-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle, #F7FAFA);
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.device-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+
+.device-item-title {
+  font-size: var(--font-body-md-size);
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+.device-item-remove {
+  border: none;
+  background: transparent;
+  color: var(--color-error);
+  cursor: pointer;
+  font-size: var(--font-body-sm-size);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.device-item-remove:hover {
+  background: rgba(214, 69, 69, 0.08);
+}
+
+.device-item .form-grid {
+  margin-top: 0;
+}
+
+/* ---------- 节点信息管理弹窗 ---------- */
+
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--color-overlay, rgba(16, 42, 39, 0.45));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 150;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.node-modal .modal-card {
+  width: 960px;
+  max-width: calc(100% - 96px);
+  max-height: 76%;
+  display: flex;
+  flex-direction: column;
+}
+
+.node-modal .modal-body {
+  padding: var(--spacing-md) var(--spacing-lg);
+  overflow-y: auto;
+}
+
+.node-entry {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle, #F7FAFA);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.node-entry-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr 1fr 220px;
+  gap: var(--spacing-md) var(--spacing-lg);
+  align-items: center;
+}
+
+.node-entry-row2 {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--spacing-md) var(--spacing-lg);
+  align-items: center;
+  margin-top: var(--spacing-md);
+}
+
+.node-entry .entry-delete {
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface-secondary);
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.node-entry .entry-delete:hover {
+  color: var(--color-error);
+  background: rgba(214, 69, 69, 0.08);
+}
+
+.node-entry-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+}
+
+.node-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding-top: var(--spacing-sm);
+}
+
+.node-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+  color: var(--color-on-surface);
+}
+
+.node-summary-item .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+  flex-shrink: 0;
+}
+
+.node-summary-item .cell-mono {
+  font-family: var(--font-family-mono, Consolas, monospace);
+}
+
+/* ---------- 已发现未知资产弹窗 ---------- */
+
+.unknown-modal .modal-card {
+  width: 1040px;
+  max-width: calc(100% - 96px);
+  max-height: 80%;
+  display: flex;
+  flex-direction: column;
+}
+
+.unknown-modal .modal-body {
+  padding: var(--spacing-md) var(--spacing-lg);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.unknown-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.unknown-tip-row .tip-text {
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+  color: var(--color-on-surface-secondary);
+}
+
+.unknown-tip-row .tip-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+}
+
+.unknown-table-wrapper {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.unknown-empty {
+  padding: var(--spacing-xl, 48px) 0 var(--spacing-lg, 32px);
+}
+
+.unknown-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: var(--font-body-sm-size);
+  color: var(--color-on-surface-secondary);
+}
+
+.unknown-pager .pager-pages {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.unknown-pager .jump-input {
+  width: 56px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-body-sm-size);
+}
+
+.toast-message {
+  position: fixed;
+  top: calc(var(--header-height) + var(--spacing-md));
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-modal);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 200;
+  font-size: var(--font-body-md-size);
+  line-height: var(--font-body-md-line-height);
+}
+
+.toast-message.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.toast-message.success {
+  border-left: 4px solid var(--color-success);
+}
+
+.toast-message.error {
+  border-left: 4px solid var(--color-error);
+}
+
+.toast-message .toast-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ---------- 资产名称：系统自动生成 + 问号说明 ---------- */
+
+.form-field .field-label.label-with-help {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: visible;
+}
+
+.field-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--color-on-surface-secondary);
+  cursor: help;
+}
+
+.field-help svg {
+  width: 14px;
+  height: 14px;
+}
+
+.field-help .field-tip {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-on-surface);
+  color: #FFFFFF;
+  font-size: var(--font-body-sm-size);
+  font-weight: 400;
+  line-height: 18px;
+  white-space: normal;
+  text-align: left;
+  z-index: 30;
+}
+
+.field-help:hover .field-tip,
+.field-help:focus .field-tip {
+  display: block;
+}
+
+.form-field .form-control[readonly] {
+  background: var(--color-surface-subtle);
+  color: var(--color-on-surface-secondary);
+  cursor: default;
+}
+</style>
+</head>
+<body data-page-node-id="G4sy51hYqrlINwMrU5frUo">
+
+<script>
+window.PAGE_CONFIG = {
+  pageId: "asset-add",
+  primaryId: "resource-management",
+  parentId: "asset-management",
+  rootPrefix: "../../"
+};
+</script>
+
+<div class="prototype-viewport" data-page-node-id="mVVdMPoPM0GuVfZVrnoQE2">
+  <div class="prototype-stage" data-page-node-id="sbri3aghNyXpIXfjBUyHPb">
+    <div class="prototype-canvas" data-page-node-id="dYnBtG8uyoz3MXMDEIMrbT">
+
+      <div id="shared-header" data-page-node-id="AQSFAkcdKxcRJhdyOCetc3"></div>
+      <div id="sub-nav" data-page-node-id="JqqpHmJBEOO4HCIsNtYqEs"></div>
+
+      <div class="page-body" data-page-node-id="NBBjUvur7rGkwD2vHb6HC9">
+
+        <div class="page-title-row" data-page-node-id="DA3nwkjGWDd34Gzys5D1En">
+          <h1 class="page-title" data-page-node-id="yfVuVFiZcdkOE0AyUivjhF">资产添加</h1>
+        </div>
+
+        <div class="modal-backdrop" style="position: relative; inset: auto; padding: 0; display: block;" data-page-node-id="x7Y2yKXWB9QKXNwmTCjgTM">
+          <div class="modal-card" style="margin: 0 auto;" data-page-node-id="mHtju9fEo7biNFfg6IHutK">
+            <div class="card-header" data-page-node-id="irlswIHdZVg9tiPCUpg3Iw">
+              <span class="card-title" data-page-node-id="hrIss810B92mkFkAjxE29z">资产添加</span>
+              <a class="close-btn" href="asset-management.html" title="关闭" aria-label="关闭" data-page-node-id="i2aH5h7HmJRZoHQixl2Xk7">×</a>
+            </div>
+
+            <form class="card-body" id="asset-add-form" autocomplete="off" novalidate data-page-node-id="0fUbWREGKlIoiIpfVwpBcW">
+
+              <!-- 基本信息 -->
+              <div class="form-section" data-page-node-id="QhtJf3IY0EtiEsTP9voXfW">
+                <div class="form-section-title" data-page-node-id="QzTSV3IO6BSN9zNFdAr7VE">基本信息</div>
+                <div class="form-grid" data-page-node-id="vv8W8Azwdc8tYsVGDDlVej">
+                  <div class="form-field" data-page-node-id="jy7XHgOSo4BNts6Ba8yjly">
+                    <label class="field-label label-with-help" for="asset-name" data-page-node-id="Ejhh37RUN44czqXmK5p0sE">资产名称<span class="required-mark" data-page-node-id="nmYnyTioz9TniXLiQCBtvf">*</span><span class="field-help" tabindex="0" role="img" aria-label="资产名称生成说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span class="field-tip" role="tooltip">设备添加成功后由系统规则自动生成</span></span></label>
+                    <input class="form-control" type="text" id="asset-name" name="assetName" placeholder="系统自动生成" readonly aria-readonly="true" required data-page-node-id="iJTVy14CcTd4kgwutEMpjr">
+                  </div>
+                  <div class="form-field" data-page-node-id="icAoB4N7i82xi85dClmkie">
+                    <label class="field-label" for="asset-short-name" data-page-node-id="Cu7W13tuTpMqZTy1dYXQxn">资产简称<span class="required-mark" data-page-node-id="ejo1FDDM8NflJ8eVVisG6h">*</span></label>
+                    <input class="form-control" type="text" id="asset-short-name" name="assetShortName" placeholder="请填写资产简称" required data-page-node-id="OC0eFIKaHLFHJnhkbOvHH4">
+                  </div>
+                  <div class="form-field" data-page-node-id="k14HltZDtHkrMCNiKo8qCf">
+                    <label class="field-label" for="asset-remark" data-page-node-id="83BVn8T7eBSfDAgJf8RBiu">备注</label>
+                    <input class="form-control" type="text" id="asset-remark" name="assetRemark" placeholder="请填写备注" data-page-node-id="s3uA75jSbzrkOIQpuRxMOF">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 所属信息：管理单位（组织机构管理同源）在前，站点（站点管理同源）在后，均为可搜索下拉 -->
+              <div class="form-section" data-page-node-id="woqx7dFLBUPRiO3E65L16B">
+                <div class="form-section-title" data-page-node-id="pmbJ4PPUzURLdbRD7bBySf">所属信息</div>
+                <div class="form-grid cols-2" data-page-node-id="mX6nyr3ecByw2TTR6Du3TW">
+                  <div class="form-field">
+                    <label class="field-label" for="dispatch-org">管理单位<span class="required-mark">*</span></label>
+                    <select class="form-control ss-real" id="dispatch-org" name="dispatchOrg" required>
+                      <option value="">请选择管理单位</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="site">站点<span class="required-mark">*</span></label>
+                    <select class="form-control ss-real" id="site" name="site" required>
+                      <option value="">请选择站点</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 设备信息 -->
+              <div class="form-section" data-page-node-id="9GMCmwByFoHWlI594ZgMbZ">
+                <div class="form-section-title" data-page-node-id="9Qc18lkX2cYCOmyXGHFmBF">设备信息</div>
+                <div class="form-grid" data-page-node-id="8IkMMlFsAYQsLxC71Oj0YZ">
+                  <div class="form-field" data-page-node-id="msqFdJoSRT9L1JEBipsbZd">
+                    <label class="field-label" for="device-type" data-page-node-id="P7sZlFnTH5jL5ljvdDv9C0">资产类型<span class="required-mark" data-page-node-id="qloJhJoJRPF0AY2saaIOVb">*</span></label>
+                    <select class="form-control" id="device-type" name="deviceType" required data-page-node-id="JsBGtuGt0yyLbWS5tyW0pg">
+                      <option value="" data-page-node-id="6ovbEUcG2XaNwtndfNICBj">请选择设备类型</option>
+                      <option value="未知">未知</option>
+                      <option value="服务器">服务器</option>
+                      <option value="工作站">工作站</option>
+                      <option value="嵌入式装置">嵌入式装置</option>
+                      <option value="路由器">路由器</option>
+                      <option value="交换机">交换机</option>
+                      <option value="正向隔离装置">正向隔离装置</option>
+                      <option value="纵向加密装置">纵向加密装置</option>
+                      <option value="防火墙">防火墙</option>
+                      <option value="入侵检测设备">入侵检测设备</option>
+                      <option value="网络安全监测装置">网络安全监测装置</option>
+                      <option value="反向隔离装置">反向隔离装置</option>
+                      <option value="恶意代码监测采集装置">恶意代码监测采集装置</option>
+                      <option value="WEB防火墙">WEB防火墙</option>
+                      <option value="运维网关">运维网关</option>
+                      <option value="服务器密码机">服务器密码机</option>
+                      <option value="SDH传输设备">SDH传输设备</option>
+                      <option value="OTN传输设备">OTN传输设备</option>
+                      <option value="其他">其他</option>
+                    </select>
+                  </div>
+                  <div class="form-field" data-page-node-id="YY4KekCNTyW7CKvly4UAKd">
+                    <label class="field-label" for="brand" data-page-node-id="Nm0ccez1n90f4srtc5N3GD">资产品牌<span class="required-mark" data-page-node-id="Z4Ipa1Tmkyeq79pD1oWsuS">*</span></label>
+                    <input class="form-control" type="text" id="brand" name="brand" placeholder="请填写资产品牌" required data-page-node-id="dk4ANxx4J55pI7IdcBCkXQ">
+                  </div>
+                  <div class="form-field" data-page-node-id="Q3DBCS6EFjv1lWB1ZB8Yxi">
+                    <label class="field-label" for="model" data-page-node-id="j2Khom5HcUXeVonjS7NizM">资产型号<span class="required-mark" data-page-node-id="SArWkUjOmHzA6AiDCyMliR">*</span></label>
+                    <input class="form-control" type="text" id="model" name="model" placeholder="请填写资产型号" required data-page-node-id="QrC0IqUlY3dYizhGQ0G0PX">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 管理信息 -->
+              <div class="form-section" data-page-node-id="AapCZomUPNt6FwKxkwIWdj">
+                <div class="form-section-title" data-page-node-id="RCiB2E4587B9t6kvprIOtD">管理信息</div>
+                <div class="form-grid cols-4" data-page-node-id="bbyYyLcJmlMxlISF058F9o">
+                  <div class="form-field">
+                    <label class="field-label" for="device-domain">设备域<span class="required-mark">*</span></label>
+                    <select class="form-control" id="device-domain" name="deviceDomain" required>
+                      <option value="">请选择设备域</option>
+                      <option value="网管服务器域">网管服务器域</option>
+                      <option value="网管终端域">网管终端域</option>
+                      <option value="网关网元域">网关网元域</option>
+                      <option value="网管网域">网管网域</option>
+                      <option value="其他">其他</option>
+                    </select>
+                  </div>
+                  <div class="form-field" data-page-node-id="zOslNgk6hjznbutjwpzzoA">
+                    <label class="field-label" for="security-zone" data-page-node-id="Z1q9y0oJ5Jy5UzpG8TBJVJ">安全区<span class="required-mark" data-page-node-id="FIMSXVmncc3sJK0xVfKEgs">*</span></label>
+                    <select class="form-control" id="security-zone" name="securityZone" required data-page-node-id="jK1Ze2DDpMmYAtkHG2JKAG">
+                      <option value="" data-page-node-id="We2zE8ioGFQWcNv8pSZTCS">请选择安全区</option>
+                      <option value="未知">未知</option>
+                      <option value="I区">I区</option>
+                      <option value="II区">II区</option>
+                      <option value="III区">III区</option>
+                      <option value="IV区">IV区</option>
+                      <option value="I-II区">I-II区</option>
+                      <option value="生产控制－管理信息区">生产控制－管理信息区</option>
+                      <option value="II-III区">II-III区</option>
+                      <option value="III-IV区">III-IV区</option>
+                      <option value="安全接入区">安全接入区</option>
+                      <option value="其他">其他</option>
+                    </select>
+                  </div>
+                  <div class="form-field" data-page-node-id="kugrxkcxCuCfPtBSXeGC5q">
+                    <label class="field-label" for="critical-infra" data-page-node-id="r0WKcnpggRNGclmPiLKVc3">关键基础设施<span class="required-mark" data-page-node-id="4cfDgSYZGNyDiGsn8WjQCW">*</span></label>
+                    <select class="form-control" id="critical-infra" name="criticalInfra" required data-page-node-id="WaTYZ73DhRSSD8Ju4FZcOr">
+                      <option value="" data-page-node-id="JCf3tDqsGlFnDnST29kHCP">请选择关键基础设施</option>
+                      <option value="是" data-page-node-id="0eRX11Yk1an8E5WasNel55">是</option>
+                      <option value="否" data-page-node-id="hqMVHeE2BNHg2CEiBC6tYu">否</option>
+                    </select>
+                  </div>
+                  <div class="form-field" data-page-node-id="DF6J996VHVtG9r2WxuuErz">
+                    <label class="field-label" for="domestic" data-page-node-id="peaq1EMlxuJ99Un92q7FRU">是否国产设备</label>
+                    <select class="form-control" id="domestic" name="domestic" data-page-node-id="YHwUPJmMH1O4iAiVWX9Lii">
+                      <option value="" data-page-node-id="XHjnqglAVv5gFkpzVir7eZ">请选择是否国产设备</option>
+                      <option value="是" data-page-node-id="NBXNHDaBoTHG795ux303vE">是</option>
+                      <option value="否" data-page-node-id="gWeFnQzdMVi7Zbi5AkzIIb">否</option>
+                    </select>
+                  </div>
+                  <div class="form-field" data-page-node-id="x7lpv0YOZip8XPU2nomVtI">
+                    <label class="field-label" for="importance-level">资产重要性等级</label>
+                    <div style="font-size:12px;line-height:18px;color:#5C6B6B;margin:-2px 0 4px;">1-5 级，数值越大越重要</div>
+                    <select class="form-control" id="importance-level" name="importanceLevel">
+                      <option value="" data-page-node-id="zltswgAu62seSYtBE6I3EG">请选择资产重要性等级</option>
+                      <option value="5级" data-page-node-id="0FyAChasvWTdETgaGL5E2D">5级</option>
+                      <option value="4级" data-page-node-id="B1diMKb0sm2PTlorG42Sf9">4级</option>
+                      <option value="3级" data-page-node-id="mJ5EXm2re2mCaBAV269U1r">3级</option>
+                      <option value="2级" data-page-node-id="tbirgiAi8Hmfr3RCKNHeIp">2级</option>
+                      <option value="1级" data-page-node-id="tbirgiAi8Hmfr3RCKNHeIq">1级</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 节点信息 -->
+              <div class="form-section" data-page-node-id="6WlGapDnYsmOeQRh0lOgAy">
+                <div class="form-section-title" data-page-node-id="AaeHdMXDAVQD9eVCc1fj2y">节点信息</div>
+                <div class="node-info-row" data-page-node-id="P1bONH9PObFFfnNu8tRKss">
+                  <button class="btn btn-secondary" type="button" id="btn-manage-node" data-page-node-id="RU0JLZvQFqz5N3F1PhxXm4">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="qMbAOtLWU1NDN2mC2fIty2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" data-page-node-id="ZpVnAI0rMWD6ONTr1KzHaA"/><circle cx="9" cy="7" r="4" data-page-node-id="9Q84UVrMplAnoedWhEcTOU"/><path d="M23 21v-2a4 4 0 0 0-3-3.87" data-page-node-id="iSdgi7cO5cxaDTYJMLDrvH"/><path d="M16 3.13a4 4 0 0 1 0 7.75" data-page-node-id="X9aeUXWOzEoUlaR8EJe9xQ"/></svg>
+                    管理节点
+                  </button>
+                  <button class="btn btn-secondary" type="button" id="btn-link-unknown" data-page-node-id="mEUjTpK5XTbNdRpaJUgz3D">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="EA6EUrbRJpoQY8ihEho4so"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72" data-page-node-id="sAybl8jgmT6S0lG6H1Rm6q"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72" data-page-node-id="jRgG8QBeHkS1lZKDFipBHu"/></svg>
+                    关联未知资产
+                  </button>
+                </div>
+                <div class="section-empty" id="node-empty">暂无节点信息</div>
+                <div class="node-summary" id="node-summary" hidden></div>
+              </div>
+
+              <!-- 应用信息 -->
+              <div class="form-section" id="section-app">
+                <div class="form-section-title">应用信息</div>
+                <div class="section-empty" id="app-empty">暂无应用信息</div>
+                <div class="app-list" id="app-list"></div>
+              </div>
+
+              <!-- 装置信息 -->
+              <div class="form-section" id="section-device" style="border-bottom: none;">
+                <div class="form-section-title">装置信息</div>
+                <div class="node-info-row">
+                  <button class="btn btn-secondary" type="button" id="btn-add-device">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    添加装置
+                  </button>
+                </div>
+                <div class="section-empty" id="device-empty">暂无装置信息</div>
+                <div class="device-list" id="device-list"></div>
+              </div>
+
+            </form>
+
+            <div class="card-footer" data-page-node-id="T3rbAKCIkW1TrVh8BimOTA">
+              <a class="btn btn-secondary" href="asset-management.html" data-page-node-id="kdkAP0yupn8HENFRaHiDXC">取消</a>
+              <button class="btn btn-primary" type="button" id="btn-submit" data-page-node-id="dHL13XHFLDtoRF7skbF8AT">确定</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /.page-body -->
+
+      <!-- 节点信息管理弹窗 -->
+      <div class="modal-overlay node-modal" id="node-modal" hidden role="dialog" aria-modal="true" aria-labelledby="node-modal-title">
+        <div class="modal-card">
+          <div class="card-header">
+            <span class="card-title" id="node-modal-title">节点信息管理</span>
+            <button class="close-btn" type="button" id="node-modal-close" title="关闭" aria-label="关闭">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="node-info-row" style="padding-top: 0;">
+              <button class="btn btn-secondary" type="button" id="btn-add-node">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                添加节点
+              </button>
+            </div>
+            <div id="node-entry-list"></div>
+            <div class="section-empty" id="node-modal-empty">暂无节点信息，请点击「添加节点」</div>
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-secondary" type="button" id="node-modal-cancel">取消</button>
+            <button class="btn btn-primary" type="button" id="node-modal-ok">确定</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 已发现未知资产弹窗 -->
+      <div class="modal-overlay unknown-modal" id="unknown-modal" hidden role="dialog" aria-modal="true" aria-labelledby="unknown-modal-title">
+        <div class="modal-card">
+          <div class="card-header">
+            <span class="card-title" id="unknown-modal-title">已发现未知资产</span>
+            <button class="close-btn" type="button" id="unknown-modal-close" title="关闭" aria-label="关闭">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="unknown-tip-row">
+              <span class="tip-text">已发现在相同调度机构内存在同IP的未知资产，如果确定为相同的资产，请勾选，之后会注册为同一个正式资产</span>
+              <span class="tip-actions">
+                <button class="btn btn-secondary" type="button" id="unknown-refresh">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                  刷新
+                </button>
+                <button class="btn btn-secondary" type="button" id="unknown-reset">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3v6h6"/></svg>
+                  重置
+                </button>
+                <button class="btn btn-secondary" type="button" id="unknown-filter">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                  筛选
+                </button>
+              </span>
+            </div>
+
+            <div class="unknown-table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="unknown-check-all" title="全选" aria-label="全选"></th>
+                    <th style="width:64px">序号</th>
+                    <th>未知资产ID</th>
+                    <th>资产IP</th>
+                    <th>MAC地址</th>
+                    <th>数据来源</th>
+                  </tr>
+                </thead>
+                <tbody id="unknown-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="unknown-pager">
+              <span id="unknown-count">总共 0 条数据</span>
+              <span class="pager-pages">
+                <button class="page-btn" type="button" id="unknown-prev" title="上一页" disabled>‹</button>
+                <button class="page-btn active" type="button" id="unknown-page-current">1</button>
+                <button class="page-btn" type="button" id="unknown-next" title="下一页" disabled>›</button>
+              </span>
+              <select class="form-control" id="unknown-page-size" style="width:96px;" aria-label="每页条数">
+                <option selected>10条/页</option>
+                <option>20条/页</option>
+                <option>50条/页</option>
+                <option>100条/页</option>
+              </select>
+              <span>跳至</span>
+              <input class="jump-input" type="text" id="unknown-jump" value="1" aria-label="跳转页码">
+              <span>页</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-secondary" type="button" id="unknown-modal-cancel">取消</button>
+            <button class="btn btn-primary" type="button" id="unknown-modal-ok">确定</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.prototype-canvas -->
+  </div><!-- /.prototype-stage -->
+</div><!-- /.prototype-viewport -->
+
+<div class="toast-message" id="toast" role="status" aria-live="polite" data-page-node-id="ggv8IkKWqVtvpvcwkbpWi5">
+  <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="dXBGfNoRpYAGcJpoYwpZbJ"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" data-page-node-id="UEDP56LuRHpdga8YlEWxar"/><path d="M22 4 12 14l-3-3" data-page-node-id="ijLRcT4BrjLkAY8DlBmOUQ"/></svg>
+  <span id="toast-text" data-page-node-id="txbkavZ8eBSJ8PBgX74MrZ"></span>
+</div>
+
+<script src="../../shared/navigation.config.js"></script>
+<script src="../../shared/app.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var form = document.getElementById("asset-add-form");
+  var toast = document.getElementById("toast");
+  var toastText = document.getElementById("toast-text");
+  var toastTimer = null;
+
+  function showToast(message, type) {
+    toastText.textContent = message;
+    toast.className = "toast-message visible " + (type === "error" ? "error" : "success");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("visible");
+    }, 2500);
+  }
+
+  function collectForm() {
+    var data = {};
+    var fd = new FormData(form);
+    fd.forEach(function (value, key) {
+      data[key] = value;
+    });
+    return data;
+  }
+
+  function validate() {
+    var valid = form.checkValidity();
+    if (!valid) {
+      form.reportValidity();
+      return false;
+    }
+    return true;
+  }
+
+  /* ---------- 可搜索下拉（管理单位 / 站点） ---------- */
+
+  /* 管理单位：与「组织机构管理」台账同源（优先 window.__orgModule，回退内置快照） */
+  var ORG_UNIT_FALLBACK = [
+    "市区供电公司", "浦东供电公司", "市北供电公司", "市南供电公司", "嘉定供电公司",
+    "松江供电公司", "青浦供电公司", "奉贤供电公司", "崇明供电公司", "长兴供电公司",
+    "超高压输变电公司", "信息通信公司"
+  ];
+
+  function orgUnitNames() {
+    var m = window.__orgModule;
+    if (m && m.data && m.data.length) {
+      var root = null;
+      for (var i = 0; i < m.data.length; i++) {
+        if (!m.data[i].parent) { root = m.data[i]; break; }
+      }
+      if (root) {
+        var list = m.data
+          .filter(function (r) { return r.parent === root.name && r.type !== "公司"; })
+          .map(function (r) { return r.name; });
+        if (list.length) return list;
+      }
+    }
+    return ORG_UNIT_FALLBACK.slice();
+  }
+
+  /* 站点：与「站点管理」台账同源（优先 window.__siteModule，回退内置快照） */
+  var SITE_FALLBACK = [
+    "500kV杨行变电站", "500kV虹杨变电站", "500kV远东变电站", "500kV南桥变电站",
+    "±800kV奉贤换流站", "±800kV枫泾换流站", "外高桥电厂", "漕泾电厂", "市调中心站"
+  ];
+
+  function siteNames() {
+    var m = window.__siteModule;
+    if (m && m.data && m.data.length) {
+      var list = m.data
+        .map(function (r) { return r.name; })
+        .filter(function (n) { return n; });
+      if (list.length) return list;
+    }
+    return SITE_FALLBACK.slice();
+  }
+
+  /* 把普通 select 包装成「输入框 + 搜索面板」的可搜索下拉；
+     select 保留在 DOM（透明覆盖）以参与 FormData 采集与 required 校验 */
+  function makeSearchable(sel, placeholder) {
+    var wrap = document.createElement("div");
+    wrap.className = "ss-wrap";
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+
+    var disp = document.createElement("input");
+    disp.type = "text";
+    disp.readOnly = true;
+    disp.className = "form-control ss-display";
+    disp.placeholder = placeholder;
+    disp.id = sel.id + "-display";
+    disp.setAttribute("aria-label", placeholder);
+    wrap.appendChild(disp);
+
+    var panel = document.createElement("div");
+    panel.className = "ss-panel";
+    panel.hidden = true;
+    panel.innerHTML =
+      '<div class="ss-search-row"><input class="ss-search" type="text" placeholder="输入关键字搜索"></div>' +
+      '<ul class="ss-list"></ul>';
+    wrap.appendChild(panel);
+
+    var search = panel.querySelector(".ss-search");
+    var list = panel.querySelector(".ss-list");
+
+    function optionNames() {
+      return sel.id === "dispatch-org" ? orgUnitNames() : siteNames();
+    }
+
+    function syncDisplay() {
+      disp.value = sel.value || "";
+    }
+
+    function renderList(kw) {
+      var all = optionNames();
+      var k = String(kw || "").trim().toLowerCase();
+      var shown = k ? all.filter(function (n) { return n.toLowerCase().indexOf(k) > -1; }) : all;
+      list.innerHTML = shown.length
+        ? shown.map(function (n) {
+            return '<li class="ss-option' + (n === sel.value ? " is-active" : "") + '" data-value="' + n + '">' + n + "</li>";
+          }).join("")
+        : '<li class="ss-empty">无匹配结果</li>';
+    }
+
+    /* 打开面板时同步填充 select 选项（数据源与面板一致，保证 sel.value 可赋值、FormData 可采集） */
+    function syncSelectOptions() {
+      var names = optionNames();
+      var html = '<option value="">' + placeholder + "</option>";
+      names.forEach(function (n) {
+        html += '<option value="' + n + '">' + n + "</option>";
+      });
+      sel.innerHTML = html;
+      sel.value = disp.value && names.indexOf(disp.value) > -1 ? disp.value : "";
+    }
+
+    function openPanel() {
+      syncSelectOptions();
+      renderList("");
+      search.value = "";
+      panel.hidden = false;
+      search.focus();
+    }
+
+    function closePanel() {
+      panel.hidden = true;
+    }
+
+    disp.addEventListener("click", function () {
+      if (panel.hidden) openPanel();
+      else closePanel();
+    });
+    disp.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closePanel();
+    });
+    search.addEventListener("input", function () {
+      renderList(search.value);
+    });
+    list.addEventListener("click", function (e) {
+      var li = e.target.closest ? e.target.closest(".ss-option") : null;
+      if (!li) return;
+      sel.value = li.getAttribute("data-value");
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      syncDisplay();
+      closePanel();
+    });
+    sel.addEventListener("change", syncDisplay);
+    document.addEventListener("click", function (e) {
+      if (!wrap.contains(e.target)) closePanel();
+    });
+
+    syncDisplay();
+  }
+
+  makeSearchable(document.getElementById("dispatch-org"), "请选择管理单位");
+  makeSearchable(document.getElementById("site"), "请选择站点");
+
+  /* ---------- 资产名称：管理单位_站点_资产类型_自增号（系统生成，不可编辑） ---------- */
+
+  var assetNameSeq = 1; // 当前设备自增号；提交成功后 +1
+
+  function syncAssetName() {
+    var org = document.getElementById("dispatch-org").value;
+    var site = document.getElementById("site").value;
+    var type = document.getElementById("device-type").value;
+    document.getElementById("asset-name").value =
+      org && site && type ? [org, site, type, assetNameSeq].join("_") : "";
+  }
+
+  ["dispatch-org", "site", "device-type"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", syncAssetName);
+  });
+  syncAssetName();
+
+  document.getElementById("btn-submit").addEventListener("click", function () {
+    if (!validate()) {
+      showToast("请填写所有必填项", "error");
+      return;
+    }
+    var data = collectForm();
+    console.log("[资产添加] 提交数据", data);
+    showToast("资产 \"" + (data.assetName || "新资产") + "\" 已提交，请等待系统确认", "success");
+    assetNameSeq += 1;
+  });
+
+  /* ---------- 已发现未知资产弹窗 ---------- */
+
+  var unknownModal = document.getElementById("unknown-modal");
+  var unknownTbody = document.getElementById("unknown-tbody");
+  var unknownCheckAll = document.getElementById("unknown-check-all");
+  var unknownData = [];   // 已发现的未知资产（初始为空，与截图一致）
+
+  function renderUnknownTable() {
+    if (!unknownData.length) {
+      unknownTbody.innerHTML = '<tr><td colspan="6"><div class="empty-state unknown-empty">' +
+        '<div class="empty-icon"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8.5 12 13 3 8.5"/><path d="m3 8.5 9-4.5 9 4.5V16l-9 4.5L3 16z"/><path d="M12 13v7.5"/></svg></div>' +
+        '<div class="empty-title">暂无数据</div>' +
+        "</div></td></tr>";
+    } else {
+      unknownTbody.innerHTML = unknownData.map(function (row, idx) {
+        return "<tr>" +
+          '<td class="align-center"><input class="checkbox unknown-check" type="checkbox" data-idx="' + idx + '" aria-label="选择未知资产 ' + idx + '"></td>' +
+          '<td class="num">' + (idx + 1) + "</td>" +
+          '<td class="cell-mono">' + row.id + "</td>" +
+          '<td class="cell-mono">' + row.ip + "</td>" +
+          '<td class="cell-mono">' + (row.mac || "—") + "</td>" +
+          "<td>" + row.source + "</td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    document.getElementById("unknown-count").textContent = "总共 " + unknownData.length + " 条数据";
+    var hasPages = unknownData.length > 0;
+    document.getElementById("unknown-prev").disabled = true;
+    document.getElementById("unknown-next").disabled = true;
+    document.getElementById("unknown-page-current").textContent = "1";
+    document.getElementById("unknown-jump").value = "1";
+    unknownCheckAll.checked = false;
+    unknownCheckAll.disabled = !hasPages;
+    syncUnknownAll();
+  }
+
+  function syncUnknownAll() {
+    var checks = unknownTbody.querySelectorAll(".unknown-check");
+    var checked = unknownTbody.querySelectorAll(".unknown-check:checked");
+    unknownCheckAll.checked = checks.length > 0 && checked.length === checks.length;
+  }
+
+  unknownCheckAll.addEventListener("change", function () {
+    unknownTbody.querySelectorAll(".unknown-check").forEach(function (cb) {
+      cb.checked = unknownCheckAll.checked;
+    });
+  });
+
+  unknownTbody.addEventListener("change", function (e) {
+    if (e.target.classList.contains("unknown-check")) syncUnknownAll();
+  });
+
+  document.getElementById("btn-link-unknown").addEventListener("click", function () {
+    renderUnknownTable();
+    unknownModal.hidden = false;
+  });
+
+  document.getElementById("unknown-refresh").addEventListener("click", function () {
+    if (!unknownData.length) {
+      // 原型演示：模拟资产感知发现两条未知资产
+      unknownData = [
+        { id: "710100214170105001", ip: "10.200.101.77",  mac: "02:00:64:00:00:4D", source: "资产感知" },
+        { id: "730500214170105002", ip: "20.26.8.66",     mac: "",                  source: "旁路侦测" }
+      ];
+    }
+    renderUnknownTable();
+    showToast("已刷新，发现 " + unknownData.length + " 条未知资产", "success");
+  });
+
+  document.getElementById("unknown-reset").addEventListener("click", function () {
+    unknownTbody.querySelectorAll(".unknown-check").forEach(function (cb) { cb.checked = false; });
+    syncUnknownAll();
+    showToast("已重置勾选状态", "success");
+  });
+
+  document.getElementById("unknown-filter").addEventListener("click", function () {
+    showToast("筛选条件面板待接入，当前为原型演示", "success");
+  });
+
+  document.getElementById("unknown-jump").addEventListener("change", function () {
+    this.value = "1";   // 原型：单页数据，始终停留在第 1 页
+  });
+
+  function closeUnknownModal() {
+    unknownModal.hidden = true;
+  }
+
+  document.getElementById("unknown-modal-close").addEventListener("click", closeUnknownModal);
+  document.getElementById("unknown-modal-cancel").addEventListener("click", closeUnknownModal);
+  unknownModal.addEventListener("click", function (e) {
+    if (e.target === unknownModal) closeUnknownModal();
+  });
+
+  document.getElementById("unknown-modal-ok").addEventListener("click", function () {
+    var checked = unknownTbody.querySelectorAll(".unknown-check:checked");
+    if (!unknownData.length) {
+      showToast("暂无可关联的未知资产，请先点击刷新", "error");
+      return;
+    }
+    if (!checked.length) {
+      showToast("请先勾选要关联的未知资产", "error");
+      return;
+    }
+    closeUnknownModal();
+    showToast("已选择 " + checked.length + " 条未知资产，确定后将被注册为同一个正式资产", "success");
+  });
+
+  /* ---------- 节点信息管理弹窗 ---------- */
+
+  var nodeModal = document.getElementById("node-modal");
+  var nodeEntryList = document.getElementById("node-entry-list");
+  var nodeModalEmpty = document.getElementById("node-modal-empty");
+  var nodeSummary = null;
+  var nodeData = [];   // 已保存的节点（点「确定」后生效）
+
+  function syncModalEmpty() {
+    nodeModalEmpty.style.display = nodeEntryList.children.length ? "none" : "";
+  }
+
+  function createNodeEntry(data) {
+    data = data || {};
+    var entry = document.createElement("div");
+    entry.className = "node-entry";
+    entry.innerHTML =
+      '<div class="node-entry-head">' +
+        '<button class="entry-delete" type="button" title="删除节点" aria-label="删除节点">' +
+          '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>' +
+        "</button>" +
+        '<div class="node-entry-grid">' +
+          '<div class="form-field"><label class="field-label">IP地址类型<span class="required-mark">*</span></label>' +
+            '<select class="form-control" name="ipType">' +
+              '<option value="IPV4"' + (data.ipType !== "IPV6" ? " selected" : "") + ">IPV4</option>" +
+              '<option value="IPV6"' + (data.ipType === "IPV6" ? " selected" : "") + ">IPV6</option>" +
+            "</select></div>" +
+          '<div class="form-field"><label class="field-label">IP<span class="required-mark">*</span></label>' +
+            '<input class="form-control" type="text" name="ip" placeholder="请填写IP" value="' + (data.ip || "") + '"></div>' +
+          '<div class="form-field"><label class="field-label">MAC</label>' +
+            '<input class="form-control" type="text" name="mac" placeholder="请填写MAC" value="' + (data.mac || "") + '"></div>' +
+          '<div class="form-field"><label class="field-label">掩码</label>' +
+            '<input class="form-control" type="text" name="mask" placeholder="请填写掩码" value="' + (data.mask != null ? data.mask : "24") + '"></div>' +
+        "</div>" +
+      "</div>" +
+      '<div class="node-entry-row2">' +
+        '<div class="form-field"><label class="field-label">网络接口</label>' +
+          '<input class="form-control" type="text" name="netIf" placeholder="请填写网络接口" value="' + (data.netIf || "") + '"></div>' +
+      "</div>";
+
+    entry.querySelector(".entry-delete").addEventListener("click", function () {
+      entry.remove();
+      syncModalEmpty();
+    });
+    return entry;
+  }
+
+  function openNodeModal() {
+    nodeEntryList.innerHTML = "";
+    if (!nodeData.length) {
+      nodeEntryList.appendChild(createNodeEntry());   // 默认给一条空白节点
+    } else {
+      nodeData.forEach(function (n) { nodeEntryList.appendChild(createNodeEntry(n)); });
+    }
+    syncModalEmpty();
+    nodeModal.hidden = false;
+  }
+
+  function closeNodeModal() {
+    nodeModal.hidden = true;
+  }
+
+  function readEntries() {
+    var list = [];
+    nodeEntryList.querySelectorAll(".node-entry").forEach(function (entry) {
+      var get = function (name) {
+        var el = entry.querySelector('[name="' + name + '"]');
+        return el ? el.value.trim() : "";
+      };
+      list.push({ ipType: get("ipType"), ip: get("ip"), mac: get("mac"), mask: get("mask"), netIf: get("netIf") });
+    });
+    return list;
+  }
+
+  function renderNodeSummary() {
+    var holder = document.getElementById("node-summary");
+    var emptyTip = document.getElementById("node-empty");
+    if (!nodeData.length) {
+      holder.innerHTML = "";
+      holder.hidden = true;
+      emptyTip.style.display = "";
+      return;
+    }
+    emptyTip.style.display = "none";
+    holder.hidden = false;
+    holder.innerHTML = nodeData.map(function (n) {
+      var parts = [n.ip + (n.mask ? "/" + n.mask : ""), n.ipType];
+      if (n.mac) parts.push(n.mac);
+      if (n.netIf) parts.push(n.netIf);
+      return '<div class="node-summary-item"><span class="status-dot"></span>' +
+        '<span class="cell-mono">' + escapeNodeText(parts[0]) + "</span>" +
+        "<span>" + escapeNodeText(parts.slice(1).join(" · ")) + "</span></div>";
+    }).join("");
+  }
+
+  function escapeNodeText(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  document.getElementById("btn-manage-node").addEventListener("click", openNodeModal);
+  document.getElementById("btn-add-node").addEventListener("click", function () {
+    nodeEntryList.appendChild(createNodeEntry());
+    syncModalEmpty();
+  });
+  document.getElementById("node-modal-close").addEventListener("click", closeNodeModal);
+  document.getElementById("node-modal-cancel").addEventListener("click", closeNodeModal);
+  nodeModal.addEventListener("click", function (e) {
+    if (e.target === nodeModal) closeNodeModal();   // 点击遮罩关闭
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!nodeModal.hidden) closeNodeModal();
+    if (!unknownModal.hidden) closeUnknownModal();
+  });
+
+  document.getElementById("node-modal-ok").addEventListener("click", function () {
+    var invalid = false;
+    nodeEntryList.querySelectorAll('.node-entry input[name="ip"]').forEach(function (input) {
+      input.style.borderColor = "";
+      if (!input.value.trim()) {
+        input.style.borderColor = "var(--color-error)";
+        invalid = true;
+      }
+    });
+    if (invalid) {
+      showToast("请填写所有节点的 IP 地址", "error");
+      return;
+    }
+    nodeData = readEntries();
+    renderNodeSummary();
+    closeNodeModal();
+    showToast("节点信息已保存，共 " + nodeData.length + " 条", "success");
+  });
+
+  /* ---------- 装置信息 ---------- */
+
+  var deviceSeq = 0;
+  var deviceList = document.getElementById("device-list");
+  var deviceEmpty = document.getElementById("device-empty");
+
+  function syncDeviceEmpty() {
+    deviceEmpty.style.display = deviceList.children.length ? "none" : "";
+  }
+
+  document.getElementById("btn-add-device").addEventListener("click", function () {
+    deviceSeq += 1;
+    var item = document.createElement("div");
+    item.className = "device-item";
+    item.innerHTML =
+      '<div class="device-item-head">' +
+      '<span class="device-item-title">装置 ' + deviceSeq + "</span>" +
+      '<button class="device-item-remove" type="button" title="删除装置">删除</button>' +
+      "</div>" +
+      '<div class="form-grid">' +
+      '<div class="form-field"><label class="field-label">装置名称<span class="required-mark">*</span></label>' +
+      '<input class="form-control" type="text" name="deviceName" placeholder="请填写装置名称" required></div>' +
+      '<div class="form-field"><label class="field-label">装置型号</label>' +
+      '<input class="form-control" type="text" name="deviceModel" placeholder="请填写装置型号"></div>' +
+      '<div class="form-field"><label class="field-label">装置 IP</label>' +
+      '<input class="form-control" type="text" name="deviceIp" placeholder="请填写装置 IP"></div>' +
+      '<div class="form-field"><label class="field-label">装置备注</label>' +
+      '<input class="form-control" type="text" name="deviceRemark" placeholder="请填写装置备注"></div>' +
+      "</div>";
+
+    item.querySelector(".device-item-remove").addEventListener("click", function () {
+      item.remove();
+      syncDeviceEmpty();
+    });
+
+    deviceList.appendChild(item);
+    syncDeviceEmpty();
+  });
+
+  /* ---------- 提交时收集装置数据 ---------- */
+
+  var origCollect = collectForm;
+  collectForm = function () {
+    var data = origCollect();
+    data.devices = [];
+    deviceList.querySelectorAll(".device-item").forEach(function (item) {
+      var inputs = item.querySelectorAll("input");
+      var device = {};
+      inputs.forEach(function (input) { device[input.name] = input.value; });
+      data.devices.push(device);
+    });
+    return data;
+  };
+})();
+</script>
+</body>
+</html>

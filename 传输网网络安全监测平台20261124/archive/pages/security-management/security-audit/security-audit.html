@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>安全审计 - 电力通信网安全监测平台</title>
+</head>
+<body>
+  <main class="page-content audit-page">
+    <div class="page-title-row"><h1 class="page-title">安全审计</h1></div>
+
+    <div class="audit-tabs" role="tablist" aria-label="审计页签"><button role="tab" id="sa2-tab-behavior" aria-controls="sa2-behavior" aria-selected="true" data-tab="behavior">▦　行为审计</button><button role="tab" id="sa2-tab-personnel" aria-controls="sa2-personnel" aria-selected="false" tabindex="-1" data-tab="personnel">♙　人员审计</button><p id="sa2-tab-note">按主机查看各登录方式的访问链路与操作行为。</p></div>
+    <div id="sa2-notice" role="status" aria-live="polite"></div>
+
+    <section id="sa2-behavior" class="audit-behavior" role="tabpanel" aria-labelledby="sa2-tab-behavior">
+      <section class="panel-card audit-query" aria-label="审计查询条件">
+        <form id="sa2-query-form">
+          <label>所属区域<select id="sa2-site"></select></label>
+          <label>登录类型<select id="sa2-login"><option>SSH登录</option><option>Xmanager登录</option><option>本机登录</option></select></label>
+          <label>主机IP<input type="text" id="sa2-host-ip" placeholder="输入主机IP过滤" autocomplete="off"></label>
+          <label>开始日期<input type="date" id="sa2-start" required></label><span class="date-separator">至</span>
+          <label>结束日期<input type="date" id="sa2-end" required></label>
+          <button type="submit" class="button-primary">查询</button><button type="button" class="button-secondary" id="sa2-reset">重置</button>
+        </form><p id="sa2-query-error" role="alert" hidden></p>
+      </section>
+      <section class="panel-card audit-history" aria-label="行为审计列表">
+        <header class="audit-card-head"><div class="audit-history-title"><h2 id="sa2-host-title">SSH登录行为</h2><span id="sa2-host-count"></span></div><span class="sa2-hint">点击列头切换排序；点击＋逐级展开链路信息与链路分段</span></header>
+        <div id="sa2-host-body"></div>
+      </section>
+    </section>
+
+    <section id="sa2-personnel" class="audit-person" role="tabpanel" aria-labelledby="sa2-tab-personnel" hidden>
+      <section class="panel-card audit-query" aria-label="人员审计查询条件">
+        <form id="sa2-p-query-form">
+          <label>所属区域<select id="sa2-p-site"></select></label>
+          <label>登录类型<select id="sa2-p-login"><option>SSH登录</option><option>Xmanager登录</option><option>本机登录</option></select></label>
+          <label>用户名<input type="text" id="sa2-p-user" placeholder="输入用户名过滤" autocomplete="off"></label>
+          <label>开始日期<input type="date" id="sa2-p-start" required></label><span class="date-separator">至</span>
+          <label>结束日期<input type="date" id="sa2-p-end" required></label>
+          <button type="submit" class="button-primary">查询</button><button type="button" class="button-secondary" id="sa2-p-reset">重置</button>
+        </form><p id="sa2-p-query-error" role="alert" hidden></p>
+      </section>
+      <section class="panel-card audit-history" aria-label="人员审计列表">
+        <header class="audit-card-head"><div class="audit-history-title"><h2 id="sa2-person-title">SSH登录用户列表</h2><span id="sa2-person-count"></span></div><div class="sa2-person-tools"><span class="sa2-hint" id="sa2-person-hint">默认按最新一次登录时间倒序；点击列头切换排序，点击＋展开链路具体行为</span><div class="sa2-colpick"><button type="button" class="sa2-colbtn" id="sa2-colbtn" aria-expanded="false" aria-label="选择显示的属性" title="选择显示的属性"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"></rect><rect x="8" y="1" width="5" height="5" rx="1"></rect><rect x="1" y="8" width="5" height="5" rx="1"></rect><rect x="8" y="8" width="5" height="5" rx="1"></rect></svg></button><div class="sa2-colpanel" id="sa2-colpanel" hidden><p class="sa2-colpanel-title">显示属性</p><label><input type="checkbox" data-pcol="user" checked>用户名</label><label><input type="checkbox" data-pcol="host" checked>主机名</label><label><input type="checkbox" data-pcol="start" checked>开始时间</label><label><input type="checkbox" data-pcol="end" checked>结束时间</label><label><input type="checkbox" data-pcol="chain" checked>链路信息</label></div></div></div></header>
+        <div id="sa2-person-body"></div>
+      </section>
+    </section>
+  </main>
+  <div class="audit-drawer-layer" id="sa2-drawer-layer" hidden><section class="audit-drawer" role="dialog" aria-modal="true" aria-labelledby="sa2-drawer-title" tabindex="-1"><header><div><span class="audit-eyebrow">链路主机详细信息</span><h2 id="sa2-drawer-title"></h2></div><button class="button-secondary" id="sa2-drawer-close" aria-label="关闭主机详细信息">关闭 ×</button></header><div id="sa2-drawer-body"></div><footer><span id="sa2-drawer-count"></span><div class="audit-drawer-actions"><label>编码格式<select id="sa2-drawer-encoding"><option>UTF-8</option><option>GBK</option></select></label><label>回放速度<select id="sa2-drawer-speed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><button class="button-primary" id="sa2-drawer-replay">操作回放</button></div></footer></section></div>
+  <div class="sa2-replay-layer" id="sa2-replay-layer" hidden><section class="sa2-replay" role="dialog" aria-modal="true" aria-labelledby="sa2-replay-title" tabindex="-1"><header><div><span class="audit-eyebrow">Shell 操作回放</span><h2 id="sa2-replay-title"></h2><p id="sa2-replay-meta"></p></div><div class="sa2-replay-tools"><label>编码格式<select id="sa2-replay-encoding"><option>UTF-8</option><option>GBK</option></select></label><label>回放速度<select id="sa2-replay-speed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><button class="button-secondary" id="sa2-replay-again">重新回放</button><button class="button-secondary" id="sa2-replay-close" aria-label="关闭操作回放">关闭 ×</button></div></header><div class="sa2-replay-screen" id="sa2-replay-screen" aria-live="polite"></div><footer><span id="sa2-replay-status"></span></footer></section></div>
+</body>
+</html>

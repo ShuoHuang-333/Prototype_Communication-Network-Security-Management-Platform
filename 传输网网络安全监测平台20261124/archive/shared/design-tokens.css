@@ -1,0 +1,109 @@
+/* ============================================================
+   电力通信网安全监测平台 - 设计 Token
+   依据 DESIGN.md 生成，所有组件样式必须优先引用本文件变量，
+   不得在组件中散落硬编码颜色。
+   ============================================================ */
+
+:root {
+  /* ---------- 语义色 ---------- */
+  --color-primary: #00695C;
+  --color-primary-hover: #00796B;
+  --color-primary-active: #004D40;
+  --color-on-primary: #FFFFFF;
+
+  --color-info: #1677FF;
+  --color-success: #138A72;
+  --color-warning: #D98B1C;
+  --color-error: #D64545;
+
+  /* ---------- 中性色 ---------- */
+  --color-page-background: #F5F8F8;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F2F6F6;
+  --color-on-surface: #1F2D2D;
+  --color-on-surface-secondary: #5C6B6B;
+  --color-on-surface-disabled: #A7B3B2;
+  --color-border: #DCE5E4;
+  --color-divider: #E8EEEE;
+  --color-overlay: rgba(16, 42, 39, 0.45);
+
+  /* 新系统外壳补充色（电力通信光缆智能管理系统） */
+  --color-header-bg: linear-gradient(90deg, #004d40 0%, #00695c 100%);
+  --color-header-menu-bg: rgba(255, 255, 255, 0.06);
+  --color-table-header-bg: #E0F2F1;
+  --color-tab-active-bg: #00695C;
+  --color-tab-active-text: #FFFFFF;
+  --color-tab-border: #DCE5E4;
+  --color-tab-hover-text: #00695C;
+
+  /* ---------- 图表色（最多 5~6 系列） ---------- */
+  --color-chart-blue: #3B82C4;
+  --color-chart-green: #1F9D85;
+  --color-chart-orange: #D98B1C;
+  --color-chart-red: #D64545;
+  --color-chart-purple: #8064A2;
+
+  /* ---------- 语义色的浅背景衍生（标签/提示条用） ---------- */
+  --color-success-bg: #EAF4F1;
+  --color-success-border: #BFE0D8;
+  --color-warning-bg: #FBF3E6;
+  --color-warning-border: #EFD9B8;
+  --color-error-bg: #FBEDED;
+  --color-error-border: #F0C9C9;
+  --color-info-bg: #EAF2FF;
+  --color-info-border: #C4DBFF;
+
+  /* ---------- 字体 ---------- */
+  --font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+
+  --font-page-title-size: 24px;
+  --font-page-title-line-height: 32px;
+  --font-page-title-weight: 600;
+
+  --font-section-title-size: 16px;
+  --font-section-title-line-height: 24px;
+  --font-section-title-weight: 600;
+
+  --font-body-md-size: 14px;
+  --font-body-md-line-height: 22px;
+  --font-body-md-weight: 400;
+  --font-body-md-medium-weight: 500;
+
+  --font-body-sm-size: 12px;
+  --font-body-sm-line-height: 20px;
+  --font-body-sm-weight: 400;
+
+  --font-number-lg-size: 16px;
+  --font-number-lg-line-height: 24px;
+  --font-number-lg-weight: 600;
+
+  /* ---------- 圆角 ---------- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* ---------- 间距（8px 基线） ---------- */
+  --spacing-unit: 8px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+
+  /* ---------- 页面网格 ---------- */
+  --page-padding: 24px;
+  --card-gap: 16px;
+  --control-gap: 8px;
+
+  /* ---------- 画布 ---------- */
+  --canvas-width: 1920px;
+  --canvas-height: 1080px;
+  --header-height: 84px;
+  --scale-min: 0.68;
+
+  /* ---------- 阴影（仅弹窗/浮层使用） ---------- */
+  --elevation-modal: 0 8px 24px rgba(16, 42, 39, 0.16);
+
+  /* ---------- 控件尺寸 ---------- */
+  --control-height: 32px;
+  --control-height-sm: 28px;
+}

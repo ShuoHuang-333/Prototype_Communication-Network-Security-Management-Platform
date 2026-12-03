@@ -1,0 +1,394 @@
+/* ===== 新安全审计页（主机 → 链路 → 链路分段 三级钻取，2026-10-26） ===== */
+/* 复用全局 audit-* 组件样式（表格/展开按钮/排序表头/抽屉），此处仅补充页内布局 */
+
+.sa2-hint {
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--color-text-secondary)}
+
+/* 全局 .audit-history 的 display:flex 会压过 [hidden]，显式恢复隐藏 */
+#view-security-audit .audit-history[hidden] {
+  display: none}
+
+/* 行为审计 tab：查询条件卡与列表卡分离，上下各为独立白卡 */
+#view-security-audit .audit-behavior {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0}
+
+/* display:flex 会压过 hidden 属性，显式恢复隐藏（tab 切换依赖） */
+#view-security-audit .audit-behavior[hidden] {
+  display: none}
+
+/* 查询条件独立卡片：内边距放宽，控件定宽不满铺 */
+#view-security-audit .audit-behavior .audit-query {
+  padding: 14px 16px;
+  flex-shrink: 0}
+
+#view-security-audit .audit-query form {
+  flex-wrap: wrap;
+  gap: 12px 14px}
+
+#view-security-audit .audit-query select,
+#view-security-audit .audit-query input {
+  width: auto}
+
+#view-security-audit #sa2-site {
+  width: 150px}
+
+#view-security-audit #sa2-login {
+  width: 138px}
+
+#view-security-audit #sa2-host-ip {
+  width: 176px}
+
+#view-security-audit #sa2-start,
+#view-security-audit #sa2-end {
+  width: 142px}
+
+#sa2-host-body {
+  overflow: auto}
+
+/* ===== 人员审计 tab：与行为审计同构的双卡布局 ===== */
+#view-security-audit .audit-person {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0}
+
+#view-security-audit .audit-person[hidden] {
+  display: none}
+
+#view-security-audit .audit-person .audit-query {
+  padding: 14px 16px;
+  flex-shrink: 0}
+
+#view-security-audit #sa2-p-site {
+  width: 150px}
+
+#view-security-audit #sa2-p-login {
+  width: 138px}
+
+#view-security-audit #sa2-p-user {
+  width: 160px}
+
+#view-security-audit #sa2-p-start,
+#view-security-audit #sa2-p-end {
+  width: 142px}
+
+#sa2-person-body {
+  overflow: auto}
+
+#view-security-audit .sa2-person-table {
+  table-layout: fixed}
+
+#view-security-audit .sa2-person-table td.audit-time {
+  white-space: nowrap}
+
+.sa2-person-table td {
+  vertical-align: middle}
+
+.sa2-person-table .sa2-person-main > td {
+  font-weight: 500}
+
+/* 列表右上角：属性显示选择 */
+.sa2-person-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0}
+
+.sa2-colpick {
+  position: relative;
+  display: flex}
+
+.sa2-colbtn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: white;
+  color: var(--color-text-secondary);
+  cursor: pointer}
+
+.sa2-colbtn:hover,
+.sa2-colbtn[aria-expanded="true"] {
+  border-color: #00695C;
+  color: #00695C}
+
+.sa2-colpanel {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  width: 148px;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(16, 42, 39, .16);
+  z-index: 20}
+
+.sa2-colpanel[hidden] {
+  display: none}
+
+.sa2-colpanel-title {
+  margin: 0 0 4px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary)}
+
+.sa2-colpanel label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 28px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  white-space: nowrap}
+
+.sa2-colpanel label:hover {
+  background: #F2F6F6}
+
+.sa2-colpanel input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #00695C}
+
+/* 收紧行距（反馈：数据展示太分散、间隙大）；仅作用于本页，不影响 20261026 版 */
+#view-security-audit .audit-table th {
+  padding: 6px 12px}
+
+#view-security-audit .audit-table td {
+  padding: 6px 12px}
+
+/* 时间列不换行 */
+#view-security-audit .sa2-host-table td.audit-time,
+#view-security-audit .sa2-link-table td.audit-time,
+#view-security-audit .sa2-seg-table td.audit-time {
+  white-space: nowrap}
+
+/* 一级：主机行 */
+.sa2-host-table td,
+.sa2-link-table td,
+.sa2-seg-table td {
+  vertical-align: middle}
+
+.sa2-host-table .sa2-host-main > td {
+  font-weight: 500}
+
+/* 主机表列均匀分摊，避免主机名列独吞剩余宽度显得过空 */
+#view-security-audit .sa2-host-table {
+  table-layout: fixed}
+
+/* 二级：链路信息列表（嵌套在主机展开行内） */
+.sa2-link-wrap {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: white;
+  overflow: hidden}
+
+.sa2-expand-row > td {
+  background: #f7fbfa;
+  padding: 6px 12px 8px 48px;
+  border-bottom: 1px solid var(--color-divider)}
+
+/* 三级：链路分段明细（嵌套在链路展开行内） */
+.sa2-seg-wrap {
+  margin-top: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: white;
+  overflow: hidden}
+
+.sa2-link-table .sa2-expand-row > td {
+  background: #f4f9f7;
+  padding: 6px 10px 8px 48px;
+  border-bottom: 1px solid var(--color-divider)}
+
+.sa2-none {
+  text-align: center;
+  color: var(--color-text-secondary)}
+
+/* Xmanager 抽屉：左侧终端列表 + 右侧操作命令表 */
+.sa2-xm-layout {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start}
+
+.sa2-xm-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 96px;
+  flex-shrink: 0}
+
+.sa2-xm-term {
+  height: 32px;
+  border: 1px solid var(--color-border);
+  background: white;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: none}
+
+.sa2-xm-term:hover {
+  border-color: #00695C;
+  color: #00695C}
+
+.sa2-xm-term.is-active {
+  background: #00695C;
+  border-color: #00695C;
+  color: white;
+  font-weight: 500}
+
+.sa2-xm-grid {
+  flex: 1;
+  min-width: 0}
+
+.sa2-xm-grid .audit-ops-table td.audit-time,
+.sa2-xm-grid .audit-ops-table td:nth-child(2) {
+  white-space: nowrap}
+
+/* 提示条：界面居中浮层（不再贴在页面最下方） */
+#sa2-notice {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, calc(-50% + 10px));
+  max-width: 520px;
+  background: rgba(16, 42, 39, .9);
+  color: white;
+  font-size: 14px;
+  line-height: 22px;
+  padding: 10px 22px;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(16, 42, 39, .24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  z-index: 500}
+
+#sa2-notice.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%)}
+
+/* 抽屉打开时（如链路主机详细信息内点操作回放），在抽屉左侧剩余区域居中，避免被抽屉遮挡 */
+#sa2-notice.is-drawer {
+  left: calc((100% - 960px) / 2)}
+
+/* ---------- Shell 操作回放弹窗 ---------- */
+/* display:flex 会压过 [hidden]，显式恢复隐藏 */
+.sa2-replay-layer[hidden] {
+  display: none}
+
+.sa2-replay-layer {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 42, 39, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500}
+
+.sa2-replay {
+  width: 1040px;
+  max-width: calc(100% - 48px);
+  height: 720px;
+  max-height: calc(100vh - 100px);
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 42, 39, .16);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden}
+
+.sa2-replay > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-divider)}
+
+.sa2-replay > header h2 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-top: 2px}
+
+.sa2-replay > header p {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
+  margin-top: 2px}
+
+.sa2-replay-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0}
+
+.sa2-replay-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary)}
+
+.sa2-replay-tools select {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-size: 13px;
+  background: white}
+
+/* 终端区（Shell 回放本质为终端界面，采用深色终端底 + 等宽字体） */
+.sa2-replay-screen {
+  flex: 1;
+  overflow: auto;
+  background: #17211f;
+  padding: 14px 18px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 21px;
+  white-space: pre-wrap;
+  word-break: break-all}
+
+.sa2-re-line {
+  display: block}
+
+.sa2-re-prompt {
+  color: #6fc2a8}
+
+.sa2-re-cmd {
+  color: #f0f5f4}
+
+.sa2-re-out {
+  color: #9fb8b1}
+
+.sa2-re-dim {
+  color: #6a827c}
+
+.sa2-replay > footer {
+  padding: 10px 20px;
+  border-top: 1px solid var(--color-divider);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary)}

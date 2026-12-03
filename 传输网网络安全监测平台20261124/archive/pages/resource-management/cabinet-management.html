@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机柜管理 - 电力通信网安全监测平台</title>
+<link rel="stylesheet" href="../../shared/design-tokens.css">
+<link rel="stylesheet" href="../../shared/prototype.css">
+<style>
+/* ---------- 本页专属样式 ---------- */
+
+/* 操作列文字链接（与通用设备管理一致） */
+.cb-link {
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--color-primary, #00695C);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cb-link:hover {
+  text-decoration: underline;
+}
+
+.cb-link.is-danger {
+  color: var(--color-error, #D64545);
+}
+
+.cb-link.is-danger:hover {
+  color: #B93838;
+}
+
+.cb-cell-actions {
+  display: inline-flex;
+  gap: var(--spacing-sm);
+}
+
+/* 投运日期区间筛选 */
+.cb-date-range {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.cb-date-range .form-control {
+  width: 148px;
+}
+
+.cb-date-range .sep {
+  font-size: var(--font-caption-size, 12px);
+  color: var(--color-on-surface-secondary);
+}
+
+/* 弹窗（新增 / 详情共用外壳） */
+.cb-modal .modal-card {
+  width: 880px;
+  max-width: calc(100% - 96px);
+}
+
+.cb-modal .cb-modal-header {
+  position: relative;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-divider);
+  text-align: center;
+}
+
+.cb-modal .cb-modal-header .cb-modal-title {
+  font-size: var(--font-section-title-size, 16px);
+  line-height: var(--font-section-title-line-height, 24px);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.cb-modal .cb-modal-header .close-btn {
+  position: absolute;
+  right: var(--spacing-md);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-on-surface-secondary);
+  cursor: pointer;
+}
+
+.cb-modal .cb-modal-header .close-btn:hover {
+  color: var(--color-error);
+  background: var(--color-surface-subtle, #F2F6F6);
+}
+
+.cb-modal .cb-modal-body {
+  padding: var(--spacing-lg) var(--spacing-xl, 32px);
+}
+
+.cb-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg) 40px;
+}
+
+.cb-form-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.cb-form-label {
+  flex: 0 0 96px;
+  padding-top: 6px;
+  font-size: var(--font-body-md-size, 14px);
+  line-height: 22px;
+  color: var(--color-on-surface);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cb-form-label .required-mark {
+  margin-left: 2px;
+  color: var(--color-error);
+  font-style: normal;
+}
+
+.cb-form-controls {
+  flex: 1;
+  min-width: 0;
+}
+
+.cb-form-controls .form-control {
+  width: 100%;
+  height: 32px;
+}
+
+.cb-form-controls .form-control.is-error {
+  border-color: var(--color-error);
+}
+
+.cb-help {
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-caption-size, 12px);
+  line-height: 20px;
+  color: var(--color-on-surface-secondary);
+}
+
+.cb-modal-footer {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
+}
+
+/* 详情键值网格 */
+.cb-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md) 48px;
+}
+
+/* 数据来源标签 */
+.cb-src {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-on-surface-secondary, #5C6B6B);
+  background: var(--color-surface-subtle, #F2F6F6);
+  border: 1px solid var(--color-divider, #DCE5E4);
+}
+.cb-src.is-nms {
+  color: var(--color-primary, #00695C);
+  background: #E1F0EE;
+  border-color: #9CC7C0;
+}
+
+/* 详情分区标题（网管同步机架属性） */
+.cb-detail-section {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-primary, #00695C);
+  background: var(--color-surface-subtle, #F2F6F6);
+  border-left: 3px solid var(--color-primary, #00695C);
+  border-radius: 2px;
+}
+
+.cb-detail-item .dt-label {
+  font-size: var(--font-caption-size, 12px);
+  line-height: 20px;
+  color: var(--color-on-surface-secondary);
+}
+
+.cb-detail-item .dt-value {
+  margin-top: 2px;
+  font-size: var(--font-body-md-size, 14px);
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+</style>
+</head>
+<body>
+
+<script>
+window.PAGE_CONFIG = {
+  pageId: "cabinet-management",
+  primaryId: "resource-management",
+  rootPrefix: "../../"
+};
+</script>
+
+<!-- 视口 -> 缩放占位层 -> 1920px 设计画布 -->
+<div class="prototype-viewport">
+  <div class="prototype-stage">
+    <div class="prototype-canvas">
+
+      <!-- 公共顶部导航（由公共脚本渲染） -->
+      <div id="shared-header"></div>
+
+      <!-- 二级功能 tab 导航（按 navigation.config.js 渲染） -->
+      <div id="sub-nav"></div>
+
+      <div class="page-body">
+
+        <!-- 页面标题 -->
+        <div class="page-title-row">
+          <h1 class="page-title">机柜管理</h1>
+        </div>
+
+        <!-- 指标区 -->
+        <div class="metric-grid" style="grid-template-columns: repeat(6, 1fr);">
+          <div class="metric-card">
+            <div class="metric-icon icon-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 9h14"/><path d="M5 15h14"/><path d="M9 6h.01"/><path d="M9 12h.01"/><path d="M9 18h.01"/></svg>
+            </div>
+            <div>
+              <div class="metric-value" id="cb-m-total">0</div>
+              <div class="metric-label">机柜总数</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon icon-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M12 12h.01"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
+            </div>
+            <div>
+              <div class="metric-value" id="cb-m-trans">0</div>
+              <div class="metric-label">传输设备柜</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon icon-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            </div>
+            <div>
+              <div class="metric-value" id="cb-m-data">0</div>
+              <div class="metric-label">数据设备柜</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon icon-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <div>
+              <div class="metric-value" id="cb-m-pwr">0</div>
+              <div class="metric-label">电源柜</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon icon-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/><path d="M8 4v16" stroke-dasharray="2 3"/><path d="M16 4v16" stroke-dasharray="2 3"/></svg>
+            </div>
+            <div>
+              <div class="metric-value" id="cb-m-odf">0</div>
+              <div class="metric-label">ODF配线柜</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon icon-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="m15 9.5 4 5h-8Z"/></svg>
+            </div>
+            <div>
+              <div class="metric-value" id="cb-m-sec">0</div>
+              <div class="metric-label">安防设备柜</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 筛选区：字段标签、查询与重置 -->
+        <form class="filter-bar" id="cb-filter-bar" autocomplete="off">
+          <div class="form-item">
+            <label class="form-label" for="cb-f-code">机柜编号</label>
+            <input class="form-control" type="text" id="cb-f-code" placeholder="如：JG-0012">
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="cb-f-name">机柜名称</label>
+            <input class="form-control" type="text" id="cb-f-name" placeholder="请输入机柜名称关键字">
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="cb-f-room">所属机房</label>
+            <input class="form-control" type="text" id="cb-f-room" placeholder="请输入机房名称关键字">
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="cb-f-site">所属站点</label>
+            <select class="form-control" id="cb-f-site">
+              <option value="">全部</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="cb-f-usage">用途</label>
+            <select class="form-control" id="cb-f-usage">
+              <option value="">全部</option>
+              <option value="传输设备">传输设备</option>
+              <option value="数据设备">数据设备</option>
+              <option value="电源设备">电源设备</option>
+              <option value="ODF配线">ODF配线</option>
+              <option value="安防设备">安防设备</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="cb-f-date-from">投运日期</label>
+            <div class="cb-date-range">
+              <input class="form-control" type="date" id="cb-f-date-from" title="投运日期（起始）">
+              <span class="sep">~</span>
+              <input class="form-control" type="date" id="cb-f-date-to" title="投运日期（截止）">
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button class="btn btn-primary" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              查询
+            </button>
+            <button class="btn btn-secondary" type="button" id="cb-filter-reset">重置</button>
+          </div>
+        </form>
+
+        <!-- 操作区 + 表格卡片 -->
+        <div class="card asset-table-card">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <button class="btn btn-primary" type="button" id="cb-add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                添加
+              </button>
+              <button class="btn btn-secondary" type="button" id="cb-remove">删除</button>
+              <button class="btn btn-secondary" type="button" id="cb-import">导入</button>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn btn-secondary" type="button" id="cb-refresh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                刷新
+              </button>
+              <button class="btn btn-secondary" type="button" id="cb-export">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                导出
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table" id="cb-table">
+              <thead>
+                <tr>
+                  <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="cb-check-all" title="全选" aria-label="全选"></th>
+                  <th style="width:56px">序号</th>
+                  <th style="width:110px">机柜编号</th>
+                  <th style="width:150px">机柜名称</th>
+                  <th style="width:140px">所属机房</th>
+                  <th style="width:220px">所属站点</th>
+                  <th style="width:76px">U数</th>
+                  <th style="width:96px">额定功率</th>
+                  <th style="width:104px">用途</th>
+                  <th style="width:110px">数据来源</th>
+                  <th style="width:110px">投运日期</th>
+                  <th style="width:150px" class="align-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="cb-tbody"></tbody>
+            </table>
+          </div>
+
+          <!-- 分页 -->
+          <div class="pagination">
+            <div class="pagination-left">
+              <span class="pagination-count" id="cb-count">共 0 条数据</span>
+              <div class="pagination-pages" id="cb-pages"></div>
+            </div>
+            <div class="pagination-right">
+              <select class="form-control" id="cb-page-size" title="每页条数">
+                <option value="10" selected>10条/页</option>
+                <option value="20">20条/页</option>
+                <option value="50">50条/页</option>
+              </select>
+              <span>跳至</span>
+              <input class="form-control num" type="text" id="cb-jump" value="1" title="跳转页码">
+              <span>页</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /.page-body -->
+
+      <!-- 新增机柜弹窗 -->
+      <div class="modal-overlay cb-modal" id="cb-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cb-modal-title">
+        <div class="modal-card">
+          <div class="cb-modal-header">
+            <span class="cb-modal-title" id="cb-modal-title">新增机柜</span>
+            <button class="close-btn" type="button" id="cb-modal-close" title="关闭" aria-label="关闭">×</button>
+          </div>
+          <div class="cb-modal-body">
+            <div class="cb-form-grid">
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-code">机柜编号<i class="required-mark">*</i></label>
+                <div class="cb-form-controls">
+                  <input class="form-control" type="text" id="cb-m-code" placeholder="如：JG-0388">
+                  <div class="cb-help">系统按录入顺序自动编号，可手工调整；全平台唯一</div>
+                </div>
+              </div>
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-name">机柜名称<i class="required-mark">*</i></label>
+                <div class="cb-form-controls">
+                  <input class="form-control" type="text" id="cb-m-name" placeholder="如：传输1号柜">
+                </div>
+              </div>
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-room">所属机房<i class="required-mark">*</i></label>
+                <div class="cb-form-controls">
+                  <select class="form-control" id="cb-m-room">
+                    <option value="">所属机房</option>
+                  </select>
+                  <div class="cb-help">机房在「机房管理」中维护，机柜必须挂接在机房之下</div>
+                </div>
+              </div>
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-u">U数<i class="required-mark">*</i></label>
+                <div class="cb-form-controls">
+                  <select class="form-control" id="cb-m-u">
+                    <option value="">U数</option>
+                    <option value="42U" selected>42U</option>
+                    <option value="46U">46U</option>
+                    <option value="52U">52U</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-usage">用途<i class="required-mark">*</i></label>
+                <div class="cb-form-controls">
+                  <select class="form-control" id="cb-m-usage">
+                    <option value="">用途</option>
+                    <option value="传输设备">传输设备</option>
+                    <option value="数据设备">数据设备</option>
+                    <option value="电源设备">电源设备</option>
+                    <option value="ODF配线">ODF配线</option>
+                    <option value="安防设备">安防设备</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-power">额定功率</label>
+                <div class="cb-form-controls">
+                  <input class="form-control num" type="text" id="cb-m-power" placeholder="如：8">
+                  <div class="cb-help">单位 kW，用于机柜容量与负载核算</div>
+                </div>
+              </div>
+
+              <div class="cb-form-item">
+                <label class="cb-form-label" for="cb-m-date">投运日期<i class="required-mark">*</i></label>
+                <div class="cb-form-controls">
+                  <input class="form-control" type="date" id="cb-m-date">
+                  <div class="cb-help">设备实际投运（或计划投运）日期，不能晚于当天</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          <div class="cb-modal-footer">
+            <button class="btn btn-primary" type="button" id="cb-modal-submit">提交</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 机柜详情弹窗 -->
+      <div class="modal-overlay cb-modal" id="cb-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cb-detail-title">
+        <div class="modal-card">
+          <div class="cb-modal-header">
+            <span class="cb-modal-title" id="cb-detail-title">机柜详情</span>
+            <button class="close-btn" type="button" id="cb-detail-close" title="关闭" aria-label="关闭">×</button>
+          </div>
+          <div class="cb-modal-body">
+            <div class="cb-detail-grid" id="cb-detail-body"></div>
+          </div>
+          <div class="cb-modal-footer">
+            <button class="btn btn-secondary" type="button" id="cb-detail-close2">关闭</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.prototype-canvas -->
+  </div>
+</div>
+
+<script src="../../shared/navigation.config.js"></script>
+<script src="../../shared/app.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toast(msg, type) {
+    if (window.App && window.App.toast) window.App.toast(msg, type);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ---------- 站点 / 机房数据（与站点、机房管理页同源） ---------- */
+
+  var SITES = [
+    { name: "1000kV南京变电站",     rooms: 3 },
+    { name: "1000kV南京(东)变电站", rooms: 2 },
+    { name: "1000kV晓庄变电站",     rooms: 2 },
+    { name: "1000kV泰州变电站",     rooms: 1 },
+    { name: "1000kV苏北变电站",     rooms: 2 },
+    { name: "500kV苏州变电站",      rooms: 3 },
+    { name: "500kV东吴变电站",      rooms: 2 },
+    { name: "500kV车坊变电站",      rooms: 1 },
+    { name: "500kV木渎变电站",      rooms: 2 },
+    { name: "500kV昆山变电站",      rooms: 1 },
+    { name: "±800kV苏州换流站",     rooms: 3 },
+    { name: "±800kV同里换流站",     rooms: 2 },
+    { name: "国调通信楼",           rooms: 3 },
+    { name: "华东分中心通信楼",     rooms: 2 },
+    { name: "南京城东通信站",       rooms: 1 },
+    { name: "泰州光纤中继站",       rooms: 1 },
+    { name: "梅山抽水蓄能电站",     rooms: 2 }
+  ];
+
+  (function fillSites() {
+    var CITIES = ["无锡", "常州", "南通", "徐州", "扬州", "盐城", "淮安", "连云港", "镇江", "宿迁", "杭州", "合肥"];
+    var VOLTS = ["500kV", "220kV", "110kV"];
+    for (var k = 0; SITES.length < 60; k++) {
+      var city = CITIES[k % 12];
+      var volt = VOLTS[Math.floor(k / 12) % 3];
+      var isComm = k % 7 === 5;
+      var name = isComm ? city + "通信站" : volt + city + "变电站";
+      if (k >= 36) name += "-2";
+      SITES.push({ name: name, rooms: 1 + (k % 2) });
+    }
+  })();
+
+  var ROOM_KINDS = ["通信机房", "电源机房", "监控机房"];
+  var ROOMS = [];
+  SITES.forEach(function (site, i) {
+    for (var j = 0; j < site.rooms; j++) {
+      var kind = ROOM_KINDS[j % (site.rooms > 1 ? 2 : 1)];
+      ROOMS.push({ name: kind, site: site.name });
+    }
+  });
+
+  /* ---------- 机柜列表数据（按机房展开；机柜编号按生成顺序全局编号） ---------- */
+
+  var CAB_NAMES = ["传输1号柜", "传输2号柜", "ODF配线柜", "电源柜", "数据设备柜", "安防设备柜"];
+
+  function usageOf(name) {
+    if (name.indexOf("ODF") === 0) return "ODF配线";
+    if (name.indexOf("传输") === 0) return "传输设备";
+    if (name.indexOf("电源") === 0) return "电源设备";
+    if (name.indexOf("数据") === 0) return "数据设备";
+    return "安防设备";
+  }
+
+  function pad2(n) {
+    return ("0" + n).slice(-2);
+  }
+
+  function pad4(n) {
+    return ("000" + n).slice(-4);
+  }
+
+  /* 投运日期：按机柜种子确定性生成，落在 2013 ~ 2023 年 */
+  function installDateOf(seed) {
+    var year = 2013 + (seed % 11);
+    var month = 1 + ((seed * 7) % 12);
+    var day = 1 + ((seed * 13) % 28);
+    return year + "-" + pad2(month) + "-" + pad2(day);
+  }
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  /* ---------- 数据来源：挂传输网元的机柜由传输网管同步（CORBA 机架属性），其余为资产台账 ---------- */
+
+  var HOSTING = {};
+  if (window.ResourceEngine && ResourceEngine.data && ResourceEngine.data.devices) {
+    ResourceEngine.data.devices.forEach(function (d) {
+      HOSTING[d.site + "|" + d.room + "|" + d.cabinet] = 1;
+    });
+  } else {
+    var transList = [];
+    ROOMS.forEach(function (room, rIdx) {
+      var cnt = 3 + (rIdx % 3);
+      for (var tk = 0; tk < cnt; tk++) {
+        var nm = CAB_NAMES[(rIdx + tk) % CAB_NAMES.length];
+        if (nm.indexOf("传输") === 0) transList.push({ site: room.site, room: room.name, name: nm });
+      }
+    });
+    for (var di = 0; di < 24; di++) {
+      var tc = transList[(di * 5) % transList.length];
+      HOSTING[tc.site + "|" + tc.room + "|" + tc.name] = 1;
+    }
+  }
+
+  var CB_DATA = [];
+  ROOMS.forEach(function (room, rIdx) {
+    var count = 3 + (rIdx % 3);
+    for (var k = 0; k < count; k++) {
+      var name = CAB_NAMES[(rIdx + k) % CAB_NAMES.length];
+      var u = rIdx % 5 === 2 ? 46 : 42;
+      CB_DATA.push({
+        code: "JG-" + pad4(CB_DATA.length + 1),
+        name: name,
+        room: room.name,
+        site: room.site,
+        u: u,
+        power: 4 + ((rIdx * 5 + k * 3) % 9),
+        usage: usageOf(name),
+        installDate: installDateOf(rIdx * 31 + k * 7),
+        source: HOSTING[room.site + "|" + room.name + "|" + name] ? "传输网管同步" : "资产台账",
+        rackNo: k + 1
+      });
+    }
+  });
+
+  /* 新增机柜时预填的机柜编号 = 现有最大编号 + 1 */
+  function nextCabCode() {
+    var max = 0;
+    CB_DATA.forEach(function (r) {
+      var m = /^JG-(\d+)$/.exec(r.code || "");
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    return "JG-" + pad4(max + 1);
+  }
+
+  /* ---------- 状态 ---------- */
+
+  var state = {
+    page: 1,
+    size: 10,
+    code: "",
+    name: "",
+    room: "",
+    site: "",
+    usage: "",
+    dateFrom: "",
+    dateTo: ""
+  };
+
+  function pagerHtml(total, page, size) {
+    var pages = Math.max(1, Math.ceil(total / size));
+    var out = '<button class="page-btn" type="button" data-page="prev"' + (page <= 1 ? " disabled" : "") + ">‹</button>";
+    for (var i = 1; i <= pages; i++) {
+      out += '<button class="page-btn' + (i === page ? " active" : "") + '" type="button" data-page="' + i + '">' + i + "</button>";
+    }
+    out += '<button class="page-btn" type="button" data-page="next"' + (page >= pages ? " disabled" : "") + ">›</button>";
+    return out;
+  }
+
+  /* ---------- 指标区 ---------- */
+
+  function updateMetrics() {
+    var count = function (fn) {
+      return CB_DATA.filter(fn).length;
+    };
+    $("cb-m-total").textContent = CB_DATA.length;
+    $("cb-m-trans").textContent = count(function (r) { return r.usage === "传输设备"; });
+    $("cb-m-data").textContent = count(function (r) { return r.usage === "数据设备"; });
+    $("cb-m-pwr").textContent = count(function (r) { return r.usage === "电源设备"; });
+    $("cb-m-odf").textContent = count(function (r) { return r.usage === "ODF配线"; });
+    $("cb-m-sec").textContent = count(function (r) { return r.usage === "安防设备"; });
+  }
+
+  /* ---------- 下拉选项 ---------- */
+
+  (function fillOptions() {
+    var fSel = $("cb-f-site");
+    SITES.forEach(function (s) {
+      var opt = document.createElement("option");
+      opt.value = s.name;
+      opt.textContent = s.name;
+      fSel.appendChild(opt);
+    });
+    var mSel = $("cb-m-room");
+    ROOMS.forEach(function (r) {
+      var opt = document.createElement("option");
+      opt.value = r.site + " " + r.name;
+      opt.textContent = r.site + " " + r.name;
+      mSel.appendChild(opt);
+    });
+  })();
+
+  /* ---------- 列表渲染 ---------- */
+
+  function filteredList() {
+    return CB_DATA.filter(function (r) {
+      if (state.code && r.code.toLowerCase().indexOf(state.code.toLowerCase()) === -1) return false;
+      if (state.name && r.name.indexOf(state.name) === -1) return false;
+      if (state.room && r.room.indexOf(state.room) === -1) return false;
+      if (state.site && r.site !== state.site) return false;
+      if (state.usage && r.usage !== state.usage) return false;
+      if (state.dateFrom && r.installDate < state.dateFrom) return false;
+      if (state.dateTo && r.installDate > state.dateTo) return false;
+      return true;
+    });
+  }
+
+  function renderTable() {
+    var list = filteredList();
+    var pages = Math.max(1, Math.ceil(list.length / state.size));
+    if (state.page > pages) state.page = pages;
+    var page = state.page;
+    var rows = list.slice((page - 1) * state.size, page * state.size);
+
+    var html = "";
+    if (!rows.length) {
+      html = '<tr><td colspan="12"><div class="empty-block" style="padding:48px 0;text-align:center;color:var(--color-on-surface-secondary)">暂无数据</div></td></tr>';
+    } else {
+      rows.forEach(function (r, i) {
+        var idx = (page - 1) * state.size + i + 1;
+        html += "<tr>" +
+          '<td class="align-center"><input class="checkbox cb-row" type="checkbox" aria-label="选择 ' + esc(r.site + " " + r.room + " " + r.name) + '"></td>' +
+          "<td>" + idx + "</td>" +
+          '<td class="num">' + esc(r.code) + "</td>" +
+          '<td class="cell-strong">' + esc(r.name) + "</td>" +
+          "<td>" + esc(r.room) + "</td>" +
+          "<td>" + esc(r.site) + "</td>" +
+          '<td class="num">' + r.u + "U</td>" +
+          '<td class="num">' + r.power + " kW</td>" +
+          "<td>" + esc(r.usage) + "</td>" +
+          '<td><span class="cb-src' + (r.source === "传输网管同步" ? " is-nms" : "") + '">' + esc(r.source) + "</span></td>" +
+          '<td class="num">' + esc(r.installDate) + "</td>" +
+          '<td class="align-center"><span class="cb-cell-actions">' +
+          '<a class="cb-link" href="javascript:void(0)" data-act="view" data-idx="' + idx + '">查看</a>' +
+          '<a class="cb-link" href="javascript:void(0)" data-act="edit" data-idx="' + idx + '">修改</a>' +
+          '<a class="cb-link is-danger" href="javascript:void(0)" data-act="remove" data-idx="' + idx + '">删除</a>' +
+          "</span></td></tr>";
+      });
+    }
+    $("cb-tbody").innerHTML = html;
+    $("cb-count").textContent = "共 " + list.length + " 条数据";
+    $("cb-pages").innerHTML = pagerHtml(list.length, page, state.size);
+    $("cb-jump").value = String(page);
+    syncCheckAll();
+  }
+
+  function syncCheckAll() {
+    var all = document.querySelectorAll("#cb-tbody .cb-row");
+    var checked = document.querySelectorAll("#cb-tbody .cb-row:checked");
+    var head = $("cb-check-all");
+    head.checked = all.length > 0 && checked.length === all.length;
+    head.indeterminate = checked.length > 0 && checked.length < all.length;
+  }
+
+  /* ---------- 工具栏事件 ---------- */
+
+  $("cb-check-all").addEventListener("change", function () {
+    var on = this.checked;
+    Array.prototype.forEach.call(document.querySelectorAll("#cb-tbody .cb-row"), function (cb) { cb.checked = on; });
+    syncCheckAll();
+  });
+
+  $("cb-tbody").addEventListener("change", function (e) {
+    if (e.target.classList && e.target.classList.contains("cb-row")) syncCheckAll();
+  });
+
+  $("cb-tbody").addEventListener("click", function (e) {
+    var link = e.target.closest ? e.target.closest(".cb-link[data-act]") : null;
+    if (!link) return;
+    var row = filteredList()[(parseInt(link.getAttribute("data-idx"), 10) || 1) - 1];
+    if (!row) return;
+    var act = link.getAttribute("data-act");
+    if (act === "view") openDetail(row);
+    else if (act === "edit") toast("修改机柜：" + row.room + " " + row.name + "（演示）", "success");
+    else toast("已删除机柜：" + row.room + " " + row.name + "（演示）", "success");
+  });
+
+  $("cb-filter-bar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    state.code = $("cb-f-code").value.trim();
+    state.name = $("cb-f-name").value.trim();
+    state.room = $("cb-f-room").value.trim();
+    state.site = $("cb-f-site").value;
+    state.usage = $("cb-f-usage").value;
+    state.dateFrom = $("cb-f-date-from").value;
+    state.dateTo = $("cb-f-date-to").value;
+    state.page = 1;
+    renderTable();
+    toast("查询完成，共 " + filteredList().length + " 条记录", "success");
+  });
+
+  $("cb-filter-reset").addEventListener("click", function () {
+    $("cb-f-code").value = "";
+    $("cb-f-name").value = "";
+    $("cb-f-room").value = "";
+    $("cb-f-site").value = "";
+    $("cb-f-usage").value = "";
+    $("cb-f-date-from").value = "";
+    $("cb-f-date-to").value = "";
+    state.code = state.name = state.room = state.site = state.usage = state.dateFrom = state.dateTo = "";
+    state.page = 1;
+    renderTable();
+    toast("筛选条件已重置", "success");
+  });
+
+  $("cb-refresh").addEventListener("click", function () {
+    renderTable();
+    toast("数据已刷新", "success");
+  });
+
+  function pickRows() {
+    return Array.prototype.filter.call(
+      document.querySelectorAll("#cb-tbody .cb-row"),
+      function (cb) { return cb.checked; }
+    );
+  }
+
+  $("cb-add").addEventListener("click", openModal);
+
+  $("cb-remove").addEventListener("click", function () {
+    var n = pickRows().length;
+    if (!n) { toast("请先勾选需要删除的机柜", "error"); return; }
+    toast("已删除 " + n + " 台机柜（演示）", "success");
+  });
+
+  $("cb-import").addEventListener("click", function () {
+    toast("请选择待导入的机柜 Excel 文件（演示）", "success");
+  });
+
+  $("cb-export").addEventListener("click", function () {
+    toast("机柜列表导出中，共 " + filteredList().length + " 条", "success");
+  });
+
+  /* ---------- 新增机柜弹窗 ---------- */
+
+  function openModal() {
+    $("cb-m-code").value = nextCabCode();
+    $("cb-m-name").value = "";
+    $("cb-m-room").value = "";
+    $("cb-m-u").value = "42U";
+    $("cb-m-usage").value = "";
+    $("cb-m-power").value = "";
+    $("cb-m-date").value = todayStr();
+    ["cb-m-code", "cb-m-name", "cb-m-room", "cb-m-u", "cb-m-usage", "cb-m-date"].forEach(function (id) {
+      $(id).classList.remove("is-error");
+    });
+    $("cb-modal").hidden = false;
+    $("cb-m-name").focus();
+  }
+
+  function closeModal() {
+    $("cb-modal").hidden = true;
+  }
+
+  $("cb-modal-close").addEventListener("click", closeModal);
+
+  $("cb-modal").addEventListener("click", function (e) {
+    if (e.target === this) closeModal();
+  });
+
+  $("cb-modal-submit").addEventListener("click", function () {
+    var code = $("cb-m-code");
+    var name = $("cb-m-name");
+    var room = $("cb-m-room");
+    var u = $("cb-m-u");
+    var usage = $("cb-m-usage");
+    var date = $("cb-m-date");
+    [code, name, room, u, usage, date].forEach(function (el) { el.classList.remove("is-error"); });
+
+    var bad = null;
+    var msg = "请填写必填项";
+    var codeVal = code.value.trim();
+    if (!codeVal) { bad = code; msg = "请填写机柜编号"; }
+    else if (!/^[A-Za-z0-9-]{2,20}$/.test(codeVal)) { bad = code; msg = "机柜编号仅支持字母、数字与连字符（2~20 位）"; }
+    else if (codeTaken(codeVal)) { bad = code; msg = "机柜编号「" + codeVal + "」已存在，请更换"; }
+    if (!bad && !name.value.trim()) bad = name;
+    if (!bad && !room.value) bad = room;
+    if (!bad && !u.value) bad = u;
+    if (!bad && !usage.value) bad = usage;
+    if (!bad && !dateValid(date.value)) { bad = date; msg = "请填写有效的投运日期（不晚于当天）"; }
+
+    if (bad) {
+      bad.classList.add("is-error");
+      bad.focus();
+      toast(msg, "error");
+      return;
+    }
+    closeModal();
+    toast("机柜「" + codeVal + " " + room.value + " " + name.value.trim() + "」已提交，等待系统确认", "success");
+  });
+
+  /* 机柜编号唯一性校验 */
+  function codeTaken(v) {
+    return CB_DATA.some(function (r) { return r.code === v; });
+  }
+
+  /* 投运日期校验：YYYY-MM-DD + 真实日期 + 不晚于当天 */
+  function dateValid(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    var p = s.split("-");
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10) - 1;
+    var day = parseInt(p[2], 10);
+    var d = new Date(y, m, day);
+    if (d.getFullYear() !== y || d.getMonth() !== m || d.getDate() !== day) return false;
+    var today = new Date();
+    today.setHours(23, 59, 59, 999);
+    return d.getTime() <= today.getTime();
+  }
+
+  /* ---------- 机柜详情弹窗 ---------- */
+
+  function detailItem(label, value) {
+    return '<div class="cb-detail-item"><div class="dt-label">' + label + '</div><div class="dt-value">' + value + "</div></div>";
+  }
+
+  function openDetail(row) {
+    var html =
+      detailItem("机柜编号", esc(row.code)) +
+      detailItem("机柜名称", esc(row.name)) +
+      detailItem("所属机房", esc(row.room)) +
+      detailItem("所属站点", esc(row.site)) +
+      detailItem("U数", row.u + "U") +
+      detailItem("额定功率", row.power + " kW") +
+      detailItem("用途", esc(row.usage)) +
+      detailItem("数据来源", esc(row.source)) +
+      detailItem("投运日期", esc(row.installDate));
+    if (row.source === "传输网管同步") {
+      var rackAlarm = parseInt(row.code.replace(/\D/g, ""), 10) % 6 === 2 ? "已屏蔽" : "上报中";
+      html += '<div class="cb-detail-section">网管同步（传输机架属性 · CORBA 北向接口）</div>' +
+        detailItem("机架标识（RackHolder）", esc(row.site + " / " + row.room + " / " + row.name + " /rack=" + row.rackNo)) +
+        detailItem("机架类型", "标准传输机架（" + row.u + "U）") +
+        detailItem("机架服务状态", "配置匹配正常") +
+        detailItem("机架告警上报状态", rackAlarm) +
+        detailItem("机架友好名称", esc(row.site + " " + row.name)) +
+        detailItem("可接受设备类型", "SDH / OTN 传输设备（含子架）");
+    }
+    $("cb-detail-body").innerHTML = html;
+    $("cb-detail-title").textContent = "机柜详情 - " + row.code + " " + row.name;
+    $("cb-detail-modal").hidden = false;
+  }
+
+  function closeDetail() {
+    $("cb-detail-modal").hidden = true;
+  }
+
+  $("cb-detail-close").addEventListener("click", closeDetail);
+  $("cb-detail-close2").addEventListener("click", closeDetail);
+
+  $("cb-detail-modal").addEventListener("click", function (e) {
+    if (e.target === this) closeDetail();
+  });
+
+  /* ---------- 分页事件 ---------- */
+
+  $("cb-pages").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("[data-page]") : null;
+    if (!btn || btn.disabled) return;
+    var v = btn.getAttribute("data-page");
+    var pages = Math.max(1, Math.ceil(filteredList().length / state.size));
+    if (v === "prev") state.page = Math.max(1, state.page - 1);
+    else if (v === "next") state.page = Math.min(pages, state.page + 1);
+    else state.page = parseInt(v, 10);
+    renderTable();
+  });
+
+  $("cb-page-size").addEventListener("change", function () {
+    state.size = parseInt(this.value, 10) || 20;
+    state.page = 1;
+    renderTable();
+  });
+
+  $("cb-jump").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var pages = Math.max(1, Math.ceil(filteredList().length / state.size));
+    var v = parseInt(this.value, 10);
+    state.page = isNaN(v) ? 1 : Math.min(pages, Math.max(1, v));
+    renderTable();
+  });
+
+  /* ---------- 初始化 ---------- */
+
+  updateMetrics();
+  renderTable();
+
+  window.__cabinetModule = {
+    data: CB_DATA,
+    filteredList: filteredList,
+    state: state
+  };
+})();
+</script>
+</body>
+</html>

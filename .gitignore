@@ -24,3 +24,7 @@ node_modules/
 *.key
 *.p12
 *.pfx
+
+# 本地测试与输出目录不纳入版本控制
+/test/
+/outputs/

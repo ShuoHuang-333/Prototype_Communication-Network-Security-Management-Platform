@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="JhPeQtYVMrO3XFPjSEKiGs">
+<head data-page-node-id="dPVmn9ra7kg25Co8AkoFZ6">
+<meta charset="UTF-8" data-page-node-id="3w3xtDA34FXetqpVGycPtM">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="w7JNKciLnQYsazCN4cXNY7">
+<title>资产管理控制台</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  background: linear-gradient(180deg, #0a2a5e 0%, #0d3a7a 50%, #0a2a5e 100%);
+  min-height: 100vh;
+  color: #e6f1ff;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.app-container {
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* Top Navigation */
+.top-nav {
+  background: linear-gradient(180deg, rgba(15, 60, 130, 0.9), rgba(10, 40, 100, 0.95));
+  border-bottom: 1px solid rgba(0, 200, 255, 0.2);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  height: 50px;
+  position: relative;
+  box-shadow: 0 2px 20px rgba(0, 100, 200, 0.3);
+}
+
+.url-bar {
+  background: linear-gradient(180deg, #0e3a7a, #0a2a5e);
+  padding: 8px 20px;
+  color: #00d4ff;
+  font-size: 13px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  height: 100%;
+}
+
+.url-bar::before {
+  content: "🔒";
+  font-size: 12px;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0 20px;
+  height: 100%;
+  align-items: center;
+}
+
+.nav-tab {
+  padding: 8px 25px;
+  cursor: pointer;
+  color: #b0d4f1;
+  font-size: 14px;
+  border-right: 1px solid rgba(0, 200, 255, 0.15);
+  transition: all 0.3s;
+}
+
+.nav-tab.active {
+  background: linear-gradient(180deg, #1a5fb4, #0d4a9e);
+  color: #fff;
+  box-shadow: inset 0 0 10px rgba(0, 200, 255, 0.3);
+}
+
+.nav-tab:hover {
+  color: #00d4ff;
+}
+
+.alerts-container {
+  display: flex;
+  gap: 20px;
+  padding: 0 25px;
+  align-items: center;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.alert-badge {
+  color: #ff4757;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.alert-badge::before {
+  content: "⚠";
+  display: inline-block;
+}
+
+.datetime {
+  color: #00d4ff;
+  font-size: 13px;
+  padding: 0 25px;
+  text-align: right;
+  font-family: "Consolas", monospace;
+  line-height: 1.4;
+  background: rgba(0, 0, 0, 0.3);
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+/* Main Content */
+.main-content {
+  padding: 20px;
+}
+
+.breadcrumb {
+  color: #7eb6f0;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.breadcrumb .separator {
+  margin: 0 8px;
+  color: rgba(126, 182, 240, 0.5);
+}
+
+/* Stats Card */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.stats-card {
+  background: linear-gradient(135deg, rgba(20, 80, 160, 0.6), rgba(10, 50, 120, 0.7));
+  border: 1px solid rgba(0, 200, 255, 0.25);
+  border-radius: 8px;
+  padding: 20px 25px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 0 20px rgba(0, 150, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.stats-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, #00d4ff, #0080ff);
+}
+
+.stats-icon {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #00d4ff, #0080ff);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: white;
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+  flex-shrink: 0;
+}
+
+.stats-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.stats-value {
+  font-size: 32px;
+  font-weight: bold;
+  color: #00d4ff;
+  line-height: 1.2;
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+  font-family: "Consolas", monospace;
+}
+
+.stats-label {
+  font-size: 13px;
+  color: #b0d4f1;
+  margin-top: 4px;
+}
+
+/* Action Bar */
+.action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.btn {
+  padding: 10px 22px;
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  background: linear-gradient(180deg, rgba(20, 80, 160, 0.6), rgba(10, 50, 120, 0.8));
+  color: #b0d4f1;
+  cursor: pointer;
+  font-size: 14px;
+  border-right: none;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:last-child {
+  border-right: 1px solid rgba(0, 200, 255, 0.3);
+}
+
+.btn:hover {
+  background: linear-gradient(180deg, rgba(30, 110, 200, 0.7), rgba(20, 80, 160, 0.9));
+  color: #00d4ff;
+}
+
+.right-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-icon {
+  padding: 8px 16px;
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  background: linear-gradient(180deg, rgba(20, 80, 160, 0.5), rgba(10, 50, 120, 0.7));
+  color: #b0d4f1;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-icon:hover {
+  background: linear-gradient(180deg, rgba(30, 110, 200, 0.6), rgba(20, 80, 160, 0.8));
+  color: #00d4ff;
+}
+
+/* Table */
+.table-container {
+  background: linear-gradient(180deg, rgba(10, 50, 120, 0.5), rgba(8, 30, 80, 0.7));
+  border: 1px solid rgba(0, 200, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(0, 100, 200, 0.15);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead {
+  background: linear-gradient(180deg, rgba(30, 100, 200, 0.7), rgba(20, 70, 160, 0.8));
+}
+
+thead th {
+  padding: 14px 12px;
+  text-align: left;
+  color: #b0d4f1;
+  font-weight: 500;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(0, 200, 255, 0.3);
+  white-space: nowrap;
+  position: relative;
+}
+
+thead th .search-icon {
+  margin-left: 6px;
+  color: rgba(176, 212, 241, 0.5);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+thead th .filter-icon {
+  margin-left: 4px;
+  color: rgba(176, 212, 241, 0.5);
+  font-size: 11px;
+}
+
+thead th .sort-arrows {
+  display: inline-flex;
+  flex-direction: column;
+  margin-left: 6px;
+  font-size: 8px;
+  line-height: 1;
+  color: rgba(176, 212, 241, 0.4);
+  vertical-align: middle;
+}
+
+tbody tr {
+  border-bottom: 1px solid rgba(0, 200, 255, 0.08);
+  transition: background 0.2s;
+}
+
+tbody tr:hover {
+  background: rgba(0, 200, 255, 0.06);
+}
+
+tbody td {
+  padding: 14px 12px;
+  color: #e6f1ff;
+  vertical-align: middle;
+}
+
+tbody td.center {
+  text-align: center;
+}
+
+tbody td.right {
+  text-align: right;
+}
+
+/* Checkbox */
+.checkbox {
+  width: 16px;
+  height: 16px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 200, 255, 0.4);
+  border-radius: 3px;
+  display: inline-block;
+  vertical-align: middle;
+  cursor: pointer;
+  position: relative;
+}
+
+.checkbox.checked {
+  background: #00d4ff;
+  border-color: #00d4ff;
+}
+
+.checkbox.checked::after {
+  content: "✓";
+  position: absolute;
+  color: #001a3d;
+  font-size: 12px;
+  font-weight: bold;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Toggle Switch */
+.toggle {
+  width: 50px;
+  height: 24px;
+  border-radius: 12px;
+  background: rgba(60, 80, 110, 0.8);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.3s;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.toggle::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  top: 2px;
+  left: 2px;
+  transition: left 0.3s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.toggle.on {
+  background: linear-gradient(90deg, #00d4ff, #0080ff);
+}
+
+.toggle.on::after {
+  left: 28px;
+}
+
+.toggle-label {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.toggle-label.on {
+  color: #00d4ff;
+}
+
+.toggle-label.off {
+  color: #ff4757;
+}
+
+/* Status badge */
+.status-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.status-success {
+  background: rgba(0, 212, 130, 0.15);
+  color: #00d482;
+  border: 1px solid rgba(0, 212, 130, 0.3);
+}
+
+.status-warning {
+  background: rgba(255, 170, 50, 0.15);
+  color: #ffaa32;
+  border: 1px solid rgba(255, 170, 50, 0.3);
+}
+
+/* Pagination */
+.pagination {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(0, 200, 255, 0.15);
+  font-size: 13px;
+  color: #b0d4f1;
+}
+
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-btn {
+  background: rgba(20, 80, 160, 0.6);
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  color: #b0d4f1;
+  padding: 5px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  margin: 0 2px;
+  font-size: 13px;
+}
+
+.page-btn.active {
+  background: linear-gradient(180deg, #1a5fb4, #0d4a9e);
+  color: #fff;
+  border-color: #00d4ff;
+}
+
+.page-btn:hover {
+  color: #00d4ff;
+}
+
+.page-input {
+  width: 45px;
+  padding: 5px 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  color: #00d4ff;
+  border-radius: 3px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.page-select {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  color: #b0d4f1;
+  padding: 5px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.right-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Decorative scan lines */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 200, 255, 0.015) 3px,
+    transparent 4px
+  );
+  z-index: 100;
+}
+
+/* Selection */
+::selection {
+  background: rgba(0, 212, 255, 0.3);
+  color: #fff;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .stats-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-row {
+    grid-template-columns: 1fr;
+  }
+  .action-buttons {
+    flex-wrap: wrap;
+  }
+  .top-nav {
+    flex-direction: column;
+    height: auto;
+  }
+  .url-bar,
+  .datetime {
+    width: 100%;
+    justify-content: center;
+  }
+}
+</style>
+</head>
+<body data-page-node-id="UBAvGFPfM4ic7e7PTnxABM">
+<div class="app-container" data-page-node-id="l7KZCScQ4eY9ex63cEuKUb">
+
+  <!-- Top Navigation -->
+  <div class="top-nav" data-page-node-id="uGUKGBGOiYu2h8cEs9aAIF">
+    <div class="nav-tabs" data-page-node-id="cIhLi7zl7VZ8oWXW0OQaB5">
+      <div class="nav-tab" data-page-node-id="syK5xPzI1HcpiL2vNgok6S">态势态势</div>
+      <div class="nav-tab active" data-page-node-id="sdWYlB6rkSNjMqoL6gAaTG">资产管理</div>
+    </div>
+    <div class="url-bar" data-page-node-id="wDvjospC0RZO0t1dt62nY1">11.133/south_fire打码隔离主机系统</div>
+    <div class="alerts-container" data-page-node-id="aCrdvWt34Clfly1dE6IuPA">
+      <div class="alert-badge" data-page-node-id="am0DIKL35eA6tWred6kobH">【工south_fire打码隔离主机系统】</div>
+      <div class="alert-badge" data-page-node-id="7iO2BcO03nFrvBzO33fFyq">【警告】sensor_area1未注册隔离主机系统</div>
+    </div>
+    <div class="datetime" data-page-node-id="CDe131lHyyVN4Lw6qPWlxg">
+      2026-09-01<br data-page-node-id="prEBx1ZpoEtF6RmtuUpDYL">13:08:35
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" data-page-node-id="zW3ul9PRDWXymZhovAbGVj">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb" data-page-node-id="sK08jGymVO0bCdUeXEekII">
+      <span data-page-node-id="O0bDu5pH82AYCbxufKq1oc">态势态势</span>
+      <span class="separator" data-page-node-id="8q86CTuYbtbeAsyxW5kxJP">/</span>
+      <span data-page-node-id="PGTgOuamLDhUBWdc7jDa1t">资产管理</span>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-row" data-page-node-id="btGf2yuhCPwbfSFdfz3WSG">
+      <div class="stats-card" data-page-node-id="d09Z2377vcJehkAovNre74">
+        <div class="stats-icon" data-page-node-id="e4FdvjQ5cCaV7DDqpx7ous">🌐</div>
+        <div class="stats-info" data-page-node-id="ItUy9OcAjxvBFRGayyjQf5">
+          <div class="stats-value" data-page-node-id="hnLXwTWF4e2LEPUmHP4nuU">12</div>
+          <div class="stats-label" data-page-node-id="wqBP69jbnbYiVBEk7DvKHT">总数</div>
+        </div>
+      </div>
+      <div class="stats-card" data-page-node-id="cV0AZRGPwXs6VXAOyLnYWI">
+        <div class="stats-icon" data-page-node-id="0l6gS3M7mk6ksdqDWEhYc6">📡</div>
+        <div class="stats-info" data-page-node-id="3TirrSmxnf4qKUzXmRDXJI">
+          <div class="stats-value" data-page-node-id="yfWwlAfDSAvvdj6TlAra08">5</div>
+          <div class="stats-label" data-page-node-id="FimiWeGCuniapdk3eTJOPU">已巡检</div>
+        </div>
+      </div>
+      <div class="stats-card" data-page-node-id="Fk3Qd108Kagaq9D1NQ0BHJ">
+        <div class="stats-icon" data-page-node-id="qms3jlDj982g7cI5YbJD5i">🖥️</div>
+        <div class="stats-info" data-page-node-id="3sWl9EnWv1yTnoDaNglNpa">
+          <div class="stats-value" data-page-node-id="lsQSWaRqH0ug61YExHbPXw">5</div>
+          <div class="stats-label" data-page-node-id="Bb7q8d9GzQEykkU1NdymHR">未巡检</div>
+        </div>
+      </div>
+      <div class="stats-card" data-page-node-id="WvcmUCGjHVgw0wQDzlnr5r">
+        <div class="stats-icon" data-page-node-id="WBvoybBtfkzNklm00FdFm6">⚠️</div>
+        <div class="stats-info" data-page-node-id="qDInSGotqRBw3bdy2JZXaQ">
+          <div class="stats-value" data-page-node-id="mhPAF3BPCCCDIySL6idqNX">2</div>
+          <div class="stats-label" data-page-node-id="o0Jj1xJiYpYUzOmvwGDskJ">异常资产</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar" data-page-node-id="Q82dkaM6SStijIWzMZoenF">
+      <div class="action-buttons" data-page-node-id="UnstrOepKEWGwW8vzx6mkt">
+        <div class="btn" data-page-node-id="WPVGmnUZmBA4OLgPo9OlBl">+ 添加</div>
+        <div class="btn" data-page-node-id="Z7ZKuR1FzowF0YOerCVWCI">资产感知</div>
+        <div class="btn" data-page-node-id="Lye97hAHeFJa0LZn7kzSJz">模型转换</div>
+        <div class="btn" data-page-node-id="xia5lUunXOc8i4AOdSxnbW">检修</div>
+        <div class="btn" data-page-node-id="cyWgBQlWdoB8X2WaIuz352">检修计划</div>
+        <div class="btn" data-page-node-id="KNWmJ1DQ5O0g7WRIlyYv6B">变更记录</div>
+        <div class="btn" data-page-node-id="hiFBoO6MB0sE3xOBJHOx1h">采集开关</div>
+      </div>
+      <div class="right-actions" data-page-node-id="LPo1Cy6iefjIkM13i5emGv">
+        <div class="btn-icon" data-page-node-id="zNAif1CvYcHvO9bjfF5bDq">↻ 刷新</div>
+        <div class="btn-icon" data-page-node-id="9eDlsytDQjhLQv9TWK2HRS">⟲ 重置</div>
+        <div class="btn-icon" data-page-node-id="YYqp3DeGUYMm5Vcv6Wdaqy">⊟ 筛选</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container" data-page-node-id="4Pf8oErAMF3Axy9ziqASNg">
+      <table data-page-node-id="6eDFuNQOkVj1yvllael7Lg">
+        <thead data-page-node-id="JZVIX8ANval1Fq0COsJb4o">
+          <tr data-page-node-id="AzwdezLdY2pYIAeyV1xBdl">
+            <th data-page-node-id="r85CV2YsgVyCBgXKpWP6Xv"><span class="checkbox" data-page-node-id="ZJo7UJ24iTNI3zsrCnspDx"></span></th>
+            <th data-page-node-id="AQwyAdQ7d7EwuIID3A3Aeq">序号</th>
+            <th data-page-node-id="f34FCk5H4RiXCaeqB9B4Ub">巡检开关</th>
+            <th data-page-node-id="uAy0qP9DHrt1d1EXe0wVEb">资产ID <span class="search-icon" data-page-node-id="tyBkYhxrrmitp8hiqKBigg">🔍</span></th>
+            <th data-page-node-id="QmQIqytbQuLSDDmcGoJ5iT">资产SN <span class="search-icon" data-page-node-id="d5QBU1HdaCAGYOLvRmTntP">🔍</span></th>
+            <th data-page-node-id="sPrcasOivHSlU9i8TRQYuy">确认状态 <span class="filter-icon" data-page-node-id="bZDOKwCj4TMEfibsJKdRsS">▼</span></th>
+            <th data-page-node-id="qoQKE5acv1jadJH4LGTrxD">资产简称 <span class="search-icon" data-page-node-id="3Sqs5FfHamrPR28JzgDjv3">🔍</span></th>
+            <th data-page-node-id="RoZqE8WKXjGd3wt1lKqUhm">资产名称 <span class="search-icon" data-page-node-id="jnAEHa4LFNyC9VQstxH45l">🔍</span></th>
+            <th data-page-node-id="mo2XnWCPDvoMSZW9YwnnYy">管理IP <span class="search-icon" data-page-node-id="gWbG1UHfzrffI9jHkC6I5t">🔍</span></th>
+            <th data-page-node-id="oX0vEw6sXhshMfgKLLaqf7">MAC地址</th>
+            <th data-page-node-id="mNBvLnW9KkUAC8DkQYy98O">资产类型 <span class="sort-arrows" data-page-node-id="oPrwi2mpS2qr6D1MNzdDCF">▲<br data-page-node-id="S4sKficpPHStgRZnGzaBJP">▼</span></th>
+          </tr>
+        </thead>
+        <tbody data-page-node-id="bDvNo0HYgq73Db9Lw37X8e">
+          <tr data-page-node-id="pSFVe3BlA8FuFwS0rWIM5D">
+            <td data-page-node-id="cVDjDRw19H0sjVgGOFp4L0"><span class="checkbox" data-page-node-id="n7xuZ4k7FVha78AAjCweJ0"></span></td>
+            <td data-page-node-id="PsP1zJmcALh5mY3SWH40jG">1</td>
+            <td data-page-node-id="3rHMskuVpuk2ii5s1t1y9d"><span class="toggle on" data-page-node-id="kpFftTZiR8FxvzZ2ZQorUU"></span><span class="toggle-label on" data-page-node-id="zPrpylNijYRJkgAzhUgqj0">开启</span></td>
+            <td data-page-node-id="Exq78QE3Kr9ImXRb1HVk9H">ABCDEFGHIJKLMNOPQR</td>
+            <td data-page-node-id="z3qxmylnrXB7tD1fJBvRgH"></td>
+            <td data-page-node-id="YHLGnOOCaorPgMFnCGUUQl"><span class="status-tag status-success" data-page-node-id="lhlqL171wGF8jlO8wQkiE7">注册完成</span></td>
+            <td data-page-node-id="IBMWt6V0aQiPQwtI0sxbGK">226dcd</td>
+            <td data-page-node-id="sChBMY09GbtyDQpascmLVL">局域网wer_国调中心_网络安全监测装置_226dcd</td>
+            <td data-page-node-id="pAPqHNSQwT0AQgQ5j4cgr2"></td>
+            <td data-page-node-id="f76zxuPg131JDfDPIsImnP">10.200.111.226</td>
+            <td data-page-node-id="0JnU0FfFM94AmSOCCCDPHi">网络安全监测</td>
+          </tr>
+          <tr data-page-node-id="4RzaW9cZdUqPi5wIRQeuQW">
+            <td data-page-node-id="CbKtynQ8rTXylEjTVCE5AZ"><span class="checkbox" data-page-node-id="5y1cFwkF5rVAG9e8QlY3yp"></span></td>
+            <td data-page-node-id="BCAzQbddFeGlVFY6E6bY4z">2</td>
+            <td data-page-node-id="WQeMmrL56Ov11DdgrMULAE"><span class="toggle on" data-page-node-id="986U8bJylkX13ssZq47XpF"></span><span class="toggle-label on" data-page-node-id="ToN3CJyo2F3HVOgV5AgEvD">开启</span></td>
+            <td data-page-node-id="zIRL64tOlOi8rYoJRKoJEI">710100214170104439</td>
+            <td data-page-node-id="tBdLHlGrEXtCnYPgcDG9zC"></td>
+            <td data-page-node-id="jdlhNr5xRZUdrDqzjU60nX"><span class="status-tag status-success" data-page-node-id="UoxLIfF7fGR81MKoZRaEIW">注册完成</span></td>
+            <td data-page-node-id="gJgEwFLfzfaadmkxJps5hH">qy22</td>
+            <td data-page-node-id="wnqHgHaxeAXlEmFuLBJHod">局域网wer_国调中心_服务器_qy22</td>
+            <td data-page-node-id="FgLccVMzsU9OoBeF9rKyP7">192.168.100.21</td>
+            <td data-page-node-id="7cgtyLLES2E34raL5spwhr">02:00:64:00:00:01</td>
+            <td data-page-node-id="cogi8glQqPL1oPgB3AT6kn">服务器</td>
+          </tr>
+          <tr data-page-node-id="TKdVAaPIHtal5LVZY6kvZp">
+            <td data-page-node-id="nd742PbDBhjUVHFkRRJnD6"><span class="checkbox" data-page-node-id="66zD2FazL6VYw2TObCDKcI"></span></td>
+            <td data-page-node-id="EcbbVSBWL55UiYCDB3DqBp">3</td>
+            <td data-page-node-id="peAGku3QfJ0QxiLIccmHRH"><span class="toggle on" data-page-node-id="FXYBdaBYYbqZadu2Alq5Pi"></span><span class="toggle-label on" data-page-node-id="GBzmtCM4RjeUGuFyKH3Qli">开启</span></td>
+            <td data-page-node-id="UJK8UipH1AA44ayMTxBAGQ">710100214170105336</td>
+            <td data-page-node-id="Hdn1ABXMsHIpu298AOvJZT"></td>
+            <td data-page-node-id="gNBXWf0zg72Xs3hsuc6mBt"><span class="status-tag status-success" data-page-node-id="ykoNuHd7uEHwUAQljeL89J">注册完成</span></td>
+            <td data-page-node-id="GCT8Jv1lk4t6cxrRnRTMJ0">qymockdevice</td>
+            <td data-page-node-id="8R6kDe4ZcZ7VPPyz8uXweT">局域网wer_国调中心_服务器_qymockdevice</td>
+            <td data-page-node-id="yjvjGs6RotOuXtShnRghZL">10.200.101.46</td>
+            <td data-page-node-id="X8i9qmJj89F2wPFdSdXaX8"></td>
+            <td data-page-node-id="bAnIT6uAbcIngB2pbnjzVU">服务器</td>
+          </tr>
+          <tr data-page-node-id="GPUCmxBFVKtE2BGiGlG50e">
+            <td data-page-node-id="uHzbPKeOFf3pu2gNI1GTzW"><span class="checkbox" data-page-node-id="R08hswHeb9myoZKHQiq5kV"></span></td>
+            <td data-page-node-id="yBCHrHAe8dh2ovnftDy0bX">4</td>
+            <td data-page-node-id="IwtMPRuYezayp5qRkbZ7uE"><span class="toggle on" data-page-node-id="Mqb8IU2JNSKmtB7QRI8wHi"></span><span class="toggle-label on" data-page-node-id="0geY3kzpmOBXOCAzYRfY9N">开启</span></td>
+            <td data-page-node-id="mwWKbfCPOWZmdYwHG3Leg6">710100214170104438</td>
+            <td data-page-node-id="TKAEyJpZIzHHy4oGgAyoHc"></td>
+            <td data-page-node-id="nE4TN0Q8QcLA4qUgQgEKe1"><span class="status-tag status-success" data-page-node-id="gX7WMQDN3RgrskxCwL52e6">注册完成</span></td>
+            <td data-page-node-id="l1psUU3hCAEDidZPgT4dIm">qy1</td>
+            <td data-page-node-id="3Tbt4TBL6WErDTrFDHnQnT">局域网wer_国调中心_服务器_qy1</td>
+            <td data-page-node-id="gBg1wlAxYRGL4ViOskeVyO">192.168.100.20</td>
+            <td data-page-node-id="Nr5tcDNS6GqF0FtGuacjrT">02:00:64:00:00:00</td>
+            <td data-page-node-id="Aw9khjFCpwTyE31VwVzrOq">服务器</td>
+          </tr>
+          <tr data-page-node-id="d4E2lOeobnhoOVIBCcbg1M">
+            <td data-page-node-id="Vs9hrDdDSUj0NEfPSlmAam"><span class="checkbox" data-page-node-id="UIqWTrVAwzsp8XQht0Khri"></span></td>
+            <td data-page-node-id="ze9HMxmtefm1f7PUOot4v3">5</td>
+            <td data-page-node-id="NJMirOSuVpKpxGIvOU9ZHN"><span class="toggle on" data-page-node-id="9qY8XOAvbIBSiEz9Dno40t"></span><span class="toggle-label on" data-page-node-id="8iBRg9B9Nyho4eV4xGBX36">开启</span></td>
+            <td data-page-node-id="KVIa4PhmRFFUjdfL5dfYta">710100214170105336</td>
+            <td data-page-node-id="6pHLJf1PeEZQt44cXc1iDS"></td>
+            <td data-page-node-id="4DRr3v7ryftvJgOlUuaddz"><span class="status-tag status-success" data-page-node-id="WkAsBl2OXjIFACGOUxSL4f">注册完成</span></td>
+            <td data-page-node-id="uJz5gOrncvs1Zi91nmfm6w">qymockdevice</td>
+            <td data-page-node-id="cu2N8pdRlQgk0synFOSeo8">局域网wer_国调中心_网络安全监测装置_qymockdevice</td>
+            <td data-page-node-id="WFzExtAzUZjG6PMCrEWKK9">10.200.101.46</td>
+            <td data-page-node-id="I0uIOKi2KA4qxbwfQqU3H5"></td>
+            <td data-page-node-id="AVNH7bZSVX1DB5zkPRzRmT">网络安全监测</td>
+          </tr>
+          <tr data-page-node-id="RWnfA6H5FAqdjlQfpYVcdq">
+            <td data-page-node-id="Pg9R9DmpjT8NHaFAYp0yB1"><span class="checkbox" data-page-node-id="i68YSKelQWQbAt1qfqyYTt"></span></td>
+            <td data-page-node-id="TTm2x1J0XfNUDOkkR8DWMH">6</td>
+            <td data-page-node-id="EDR0A9vGG14xJxz7G8Wd9G"><span class="toggle" data-page-node-id="8JUoEU96HhbZBRi3UU0RbB"></span><span class="toggle-label off" data-page-node-id="IvgmlYJw7eTZKS0M9xOo7i">关闭</span></td>
+            <td data-page-node-id="GwT1YpontAmQ2pnrzsZNFd">710100214170104430</td>
+            <td data-page-node-id="qzmOI5TbfBkD5gL9wBa1MH"></td>
+            <td data-page-node-id="XmiOwLsaOr9L4A5EU0YT52"><span class="status-tag status-success" data-page-node-id="FRV1xpA4CMO1dBGJCC1Bda">注册完成</span></td>
+            <td data-page-node-id="cAximzxq4CP8D07FStSbgq">啊啊啊啊</td>
+            <td data-page-node-id="iMRvQhiJyWOkx0Voi6shEI">局域网wer_国调中心_服务器_啊啊啊啊</td>
+            <td data-page-node-id="DNnnAtUVeA9uUCVHqhTyUC">5.2.7.9</td>
+            <td data-page-node-id="mAZFINx5GVDbYV0mP1P0Dk"></td>
+            <td data-page-node-id="lFPnV6kCAUjQ25U79hjoDN">服务器</td>
+          </tr>
+          <tr data-page-node-id="s0w4JfMrUUgUPsTrPBvDCj">
+            <td data-page-node-id="PhKb5OmRu2PVNF73oKM3MF"><span class="checkbox" data-page-node-id="G6MlgoBK1jS7P8thn8Qo0A"></span></td>
+            <td data-page-node-id="AgDZUD0BP205gIQ42S5tJn">7</td>
+            <td data-page-node-id="oHmkD4wHnLVzRTRYi5Xzkr"><span class="toggle" data-page-node-id="kzYk33nwcvIAUJd0CHXWro"></span><span class="toggle-label off" data-page-node-id="cfDqPPo5dCxls5mKJCnIi1">关闭</span></td>
+            <td data-page-node-id="doocstKlXsK4ADbURhDazI">710100214170104394</td>
+            <td data-page-node-id="oJd4DHlbyIA0BAjYVxhFIw"></td>
+            <td data-page-node-id="cAjgB3OJc8rVvxmTJ0VogS"><span class="status-tag status-warning" data-page-node-id="Rvn13iDDOCT27IBPHPdF8s">未确认</span></td>
+            <td data-page-node-id="NXBKK2E81QPjH5oJA7Iajm">awegaweg</td>
+            <td data-page-node-id="ozIiZOZncSwauIaG5kt34J">局域网wer_国调中心_服务器_aweg</td>
+            <td data-page-node-id="4dKd04uP8pc5WEWlkw0VAj">20.26.07.30</td>
+            <td data-page-node-id="mfvA3FAQ3P4kKIgoRLOX9z"></td>
+            <td data-page-node-id="HVRajMXNoScg8S4hJ4qlZO">服务器</td>
+          </tr>
+          <tr data-page-node-id="e1GBZCKzzD70RLnRzq67Mo">
+            <td data-page-node-id="p2zxTB7OGVIkJ39IlpajAS"><span class="checkbox" data-page-node-id="NLwqs2Cg5ZcldzHvsutPh0"></span></td>
+            <td data-page-node-id="D9AiY4v7ddZM7pxcm6haJ7">8</td>
+            <td data-page-node-id="Co990XHlpLLd7R9Lk9jrBA"><span class="toggle" data-page-node-id="iLyiRpJC8CkBXKQLTMBBp5"></span><span class="toggle-label off" data-page-node-id="tKf6bTTvqMsHQhHJ0DYTdx">关闭</span></td>
+            <td data-page-node-id="nGpwYLCI4qIBt1wvr3pXat">710100214170104393</td>
+            <td data-page-node-id="wFLBVBiL4oxaNbdwfi4Ns4"></td>
+            <td data-page-node-id="gtHgpGO7iTFzShaHuhMJ3Z"><span class="status-tag status-warning" data-page-node-id="YkhotCX8N0s94KOrIKb5J4">未确认</span></td>
+            <td data-page-node-id="Av8n1115X8QvYpcAtBP0hX">190swr</td>
+            <td data-page-node-id="vgJIrSpFMar9SqLipemG5s">局域网wer_国调中心_服务器_190swr</td>
+            <td data-page-node-id="GcZeJEWRGRgw8nejuBDlep">10.200.101.190</td>
+            <td data-page-node-id="OmNDGGmPUB7AKByIGPfR6O"></td>
+            <td data-page-node-id="q3hqhOBGVxbql7VT2iecB4">服务器</td>
+          </tr>
+          <tr data-page-node-id="CD3TFJSm03wGMAv1RiEP7N">
+            <td data-page-node-id="vJSOeUPf7BjsgmrADbkMgV"><span class="checkbox" data-page-node-id="2dsrzDMWqDHs7TU3wjPP7y"></span></td>
+            <td data-page-node-id="XhmuT4ny6y14kGhNQScV3u">9</td>
+            <td data-page-node-id="eH4C2mRCdP02ekRsIwYHVI"><span class="toggle" data-page-node-id="HDm23o9JCrb5QFJQ4H8PJd"></span><span class="toggle-label off" data-page-node-id="ZSWKEEpMCEpJbEcQfctERY">关闭</span></td>
+            <td data-page-node-id="nv9TFxxEzUbxpXxXRSwNpU">730500214170104406</td>
+            <td data-page-node-id="OaES6bGsSbT8p17s8AD68J"></td>
+            <td data-page-node-id="KwNdwmJok17iXuld40PbWx"><span class="status-tag status-warning" data-page-node-id="CrGWWhni5JniyvKqtx2UJJ">未确认</span></td>
+            <td data-page-node-id="5wvTKasfASBXt0Eutb1quF">20.26.8.3</td>
+            <td data-page-node-id="Gx3tTDfkWb18Q720ZgsLQt">局域网wer_华北分中心_网络安全监测装置_20.26.8.3</td>
+            <td data-page-node-id="w6qWNTc8xbS5IfDGI5c2ce">20.26.8.3</td>
+            <td data-page-node-id="zOSoaB269iXKThrGdRiAH0"></td>
+            <td data-page-node-id="ZH09mlGn5IOgovSCxwYcaF">网络安全监测</td>
+          </tr>
+          <tr data-page-node-id="3BPU6dHsraf7YgE2Hh3Trf">
+            <td data-page-node-id="dizYA4atFIGrDdYN8nPaEF"><span class="checkbox" data-page-node-id="fvAgiYqqs6QEhy5J8xo5UH"></span></td>
+            <td data-page-node-id="l4Az01NjVTav8rMf7dRkVk">10</td>
+            <td data-page-node-id="ZFvn7eInUkzphY6AjP7uMB"><span class="toggle" data-page-node-id="eHYrIquprVAdz7pUYcIPYU"></span><span class="toggle-label off" data-page-node-id="FeQIqfYvtTwpMIMYowB2I8">关闭</span></td>
+            <td data-page-node-id="ZMKj5YmkCFi5U2Ufr6laX3">710100214170104422</td>
+            <td data-page-node-id="7AAWDw5lWcOv8PI2rBJi7y"></td>
+            <td data-page-node-id="u4zJH8Fr9yfYwz9f9kEvsh"><span class="status-tag status-warning" data-page-node-id="qcZoDDr0fdGqE6TAFRRhSH">未确认</span></td>
+            <td data-page-node-id="DZPt4N8B1sRmannTOCeBQK">181SWR</td>
+            <td data-page-node-id="GPbI7M0luVo2So0YileQYB">局域网wer_国调中心_服务器_181SWR</td>
+            <td data-page-node-id="dDyxhRAf5zDD67bY0cSHP2">10.200.102.181</td>
+            <td data-page-node-id="zMV2OA6Rkl4tCuHS8zrax3"></td>
+            <td data-page-node-id="7wQEkNTUbQNvs6YVsHtR3j">服务器</td>
+          </tr>
+          <tr data-page-node-id="4zEhWxIRJNFti4Pvk86hzU">
+            <td data-page-node-id="4LSfk7HzMwTnKqZrzbnrZf"><span class="checkbox" data-page-node-id="nRswxwj1AmBwEFh5C7EVc8"></span></td>
+            <td data-page-node-id="THAMy0QPfKwVDi3GqvvXB3">11</td>
+            <td data-page-node-id="NNf8YL40cOFqepCiNWBN6V"><span class="toggle on" data-page-node-id="4kTroTw1GMpEw7rNj6n1Ow"></span><span class="toggle-label on" data-page-node-id="Sp54oT8opOfVyXVCk2je1m">开启</span></td>
+            <td data-page-node-id="YU1Vo7RChVdF6NXfeglHMz">710100214170104336</td>
+            <td data-page-node-id="Odg5GeRSoPtsaVpqJ4o1nI">1</td>
+            <td data-page-node-id="lFr56aWxaCg10ApCB1TemY"><span class="status-tag status-warning" data-page-node-id="qwqmyAUzbPW5GsUOfiHBAG">未确认</span></td>
+            <td data-page-node-id="ka4eE4cMBl2emrAzlxd5dR">srg</td>
+            <td data-page-node-id="1q3fFNx7LzDKL1HHjsuHUH">局域网wer_国调中心_服务器_srg</td>
+            <td data-page-node-id="afUvIiuts0qTMhjaGEBz9P">10.200.102.187</td>
+            <td data-page-node-id="Drna69VUnl6smH9W7kwfsZ"></td>
+            <td data-page-node-id="Y9Nj5YJsXb3cKYMJokRFvc">服务器</td>
+          </tr>
+          <tr data-page-node-id="377bltjE41ZoZ4oVye17Xe">
+            <td data-page-node-id="jrDOOebjA6fOP5Lk63yxkl"><span class="checkbox" data-page-node-id="GMICxDadCFcXD69q41oxcR"></span></td>
+            <td data-page-node-id="UDG4x9P2HkDXHeOjS3txsI">12</td>
+            <td data-page-node-id="dLZyqueipvE0OD2vZHu26l"><span class="toggle on" data-page-node-id="6OTQbbnk87OSZA0h25aX4w"></span><span class="toggle-label on" data-page-node-id="uW7P1D5MeKTDfZU73HjCqD">开启</span></td>
+            <td data-page-node-id="GLzTzmTOzNE1nA40qezQ0D">710100214170104335</td>
+            <td data-page-node-id="xUVXRaCIVfUQsuUOkJF5iS"></td>
+            <td data-page-node-id="mhyFasDg1H2FJC99wDeLjQ"><span class="status-tag status-warning" data-page-node-id="UuwH4KxAjFvmwd7GXihgGu">未确认</span></td>
+            <td data-page-node-id="nFfmj7N1d9unVABukmzVUO"></td>
+            <td data-page-node-id="NZ6bB0QJ30WcipNRGpcBWV"></td>
+            <td data-page-node-id="3FARz8x0NpWqS7mpcZDib6"></td>
+            <td data-page-node-id="uoeBkjeDjknFWcfPs3LhQh"></td>
+            <td data-page-node-id="uzR6qa1TEemI0NzJY2ODx5"></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      <div class="pagination" data-page-node-id="XVtuX13Y97a72OWcDMD5sr">
+        <div class="pagination-info" data-page-node-id="UZ2hLBv153d3Aq9FFHm5Wm">
+          共 12 条数据
+          <button class="page-btn" data-page-node-id="9v4hTFZHZeu1L6c6S2MZdt">&lt;</button>
+          <button class="page-btn active" data-page-node-id="TMlRjYDTtYWXzPgHUvcmH8">1</button>
+          <button class="page-btn" data-page-node-id="0GqMfl9dlMBO8zzLnXHQgX">&gt;</button>
+        </div>
+        <div class="right-pagination" data-page-node-id="LnAf9CQST8ASVsikU88ON9">
+          <select class="page-select" data-page-node-id="CZEAAaINUaAI4MDSBwmi7q">
+            <option data-page-node-id="SpopDzZjcWTOQLBHHhCiZU">20条/页</option>
+            <option data-page-node-id="8Ugt6pmZBP9ln1ucSqzIbf">50条/页</option>
+            <option data-page-node-id="XzVSyD1cCe0MLBlyApdvKl">100条/页</option>
+          </select>
+          <span data-page-node-id="9zwB535cCDbVdimPnV2KTj">跳至</span>
+          <input type="text" class="page-input" value="1" data-page-node-id="RYhJfXlI5zLfRInfLT1IPo">
+          <span data-page-node-id="S5TndLRLq3F5BxFqlCvAy2">页</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Toggle switch interaction
+document.querySelectorAll('.toggle').forEach(toggle => {
+  toggle.addEventListener('click', function() {
+    this.classList.toggle('on');
+    const label = this.nextElementSibling;
+    if (this.classList.contains('on')) {
+      label.textContent = '开启';
+      label.classList.add('on');
+      label.classList.remove('off');
+    } else {
+      label.textContent = '关闭';
+      label.classList.add('off');
+      label.classList.remove('on');
+    }
+  });
+});
+
+// Checkbox interaction
+document.querySelectorAll('.checkbox').forEach(cb => {
+  cb.addEventListener('click', function(e) {
+    e.stopPropagation();
+    this.classList.toggle('checked');
+  });
+});
+
+// Update datetime to current time
+function updateDateTime() {
+  const now = new Date();
+  const dateStr = now.getFullYear() + '-' +
+    String(now.getMonth() + 1).padStart(2, '0') + '-' +
+    String(now.getDate()).padStart(2, '0');
+  const timeStr = String(now.getHours()).padStart(2, '0') + ':' +
+    String(now.getMinutes()).padStart(2, '0') + ':' +
+    String(now.getSeconds()).padStart(2, '0');
+  const dtEl = document.querySelector('.datetime');
+  if (dtEl) dtEl.innerHTML = dateStr + '<br>' + timeStr;
+}
+updateDateTime();
+setInterval(updateDateTime, 1000);
+
+// Button interactions
+document.querySelectorAll('.btn, .btn-icon, .page-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    if (this.classList.contains('page-btn') && !isNaN(parseInt(this.textContent))) {
+      document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    }
+  });
+});
+</script>
+</body>
+</html>

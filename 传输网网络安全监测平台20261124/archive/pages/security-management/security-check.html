@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>安全核查 - 电力通信网安全监测平台</title>
+<link rel="stylesheet" href="../../shared/design-tokens.css">
+<link rel="stylesheet" href="../../shared/prototype.css">
+</head>
+<body>
+
+<script>
+window.PAGE_CONFIG = {
+  pageId: "security-check",
+  primaryId: "security-management",
+  rootPrefix: "../../"
+};
+</script>
+
+<!-- 视口 -> 缩放占位层 -> 1920px 设计画布 -->
+<div class="prototype-viewport">
+  <div class="prototype-stage">
+    <div class="prototype-canvas">
+
+      <!-- 公共顶部导航（由 shared/app.js 渲染） -->
+      <div id="shared-header"></div>
+
+      <!-- 二级功能 tab 导航（由 shared/app.js 按 navigation.config.js 渲染） -->
+      <div id="sub-nav"></div>
+
+      <div class="page-body">
+
+        <!-- 页面标题 -->
+        <div class="page-title-row">
+          <h1 class="page-title">安全核查</h1>
+        </div>
+
+        <!-- 原型占位：骨架已就绪，业务内容待填充 -->
+        <div class="dev-placeholder">
+          <div class="ph-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <div class="ph-title">安全核查</div>
+          <div class="ph-desc">本页已接入平台公共骨架（顶部导航、一级菜单与 tab 页二级导航均可用），
+            可点击顶部一级菜单或下方 tab 跳转到任意二级功能页；本页业务原型内容待按设计稿填充。</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../shared/navigation.config.js"></script>
+<script src="../../shared/app.js"></script>
+</body>
+</html>

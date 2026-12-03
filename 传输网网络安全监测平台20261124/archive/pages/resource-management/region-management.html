@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>区域管理 - 电力通信网安全监测平台</title>
+<link rel="stylesheet" href="../../shared/design-tokens.css">
+<link rel="stylesheet" href="../../shared/prototype.css">
+<style>
+/* ---------- 本页专属样式 ---------- */
+
+/* 左树 + 右表 布局 */
+.rg-layout {
+  display: flex;
+  align-items: stretch;
+  gap: var(--card-gap);
+}
+
+.rg-tree-card {
+  flex: 0 0 264px;
+  width: 264px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  min-height: 640px;
+}
+
+.rg-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-surface-subtle, #F2F6F6);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.rg-tree-title {
+  font-size: var(--font-section-title-size, 16px);
+  line-height: var(--font-section-title-line-height, 24px);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.rg-tree-toggle {
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  font-size: var(--font-caption-size, 12px);
+  color: var(--color-on-surface-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rg-tree-toggle:hover {
+  color: var(--color-primary);
+}
+
+.rg-tree-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-md);
+}
+
+/* 树节点 */
+.rg-node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-body-md-size, 14px);
+  line-height: 22px;
+  color: var(--color-on-surface);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rg-node:hover {
+  background: var(--color-surface-subtle, #F2F6F6);
+}
+
+.rg-node.active {
+  background: rgba(0, 105, 92, 0.08);
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.rg-node-caret {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface-secondary);
+}
+
+.rg-node-caret svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s ease;
+}
+
+.rg-node.is-open .rg-node-caret svg {
+  transform: rotate(90deg);
+}
+
+.rg-node-caret.is-leaf {
+  visibility: hidden;
+}
+
+.rg-node-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface-secondary);
+}
+
+.rg-node.active .rg-node-icon {
+  color: var(--color-primary);
+}
+
+.rg-node-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rg-node-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rg-children {
+  margin-left: 18px;
+}
+
+.rg-children[hidden] {
+  display: none;
+}
+
+/* 右侧主区 */
+.rg-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rg-main .card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.rg-main .table-wrapper {
+  flex: 1;
+}
+
+/* 表头筛选图标 */
+.rg-card .data-table thead th .th-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 4px;
+  width: 14px;
+  height: 14px;
+  color: var(--color-on-surface-disabled);
+  cursor: pointer;
+}
+
+.rg-card .data-table thead th .th-icon:hover {
+  color: var(--color-primary);
+}
+
+/* 操作列图标按钮 */
+.rg-actions {
+  display: inline-flex;
+  gap: var(--spacing-xs);
+}
+
+.rg-actions .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-on-surface-secondary);
+  cursor: pointer;
+}
+
+.rg-actions .icon-btn:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-surface-subtle, #F2F6F6);
+}
+
+.rg-actions .icon-btn.is-danger:hover {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.rg-actions .icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 工具行右侧筛选项 */
+.rg-toolbar-selects {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+  flex-wrap: wrap;
+}
+
+.rg-toolbar-selects select.form-control {
+  width: 128px;
+}
+
+.rg-toolbar-selects input.form-control {
+  width: 170px;
+}
+
+/* 空态 */
+.rg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 48px 0;
+  color: var(--color-on-surface-secondary);
+}
+
+.rg-empty svg {
+  width: 32px;
+  height: 32px;
+  color: var(--color-on-surface-disabled);
+}
+
+/* ---------- 新增区域弹窗 ---------- */
+
+.rg-modal .modal-card {
+  width: 880px;
+  max-width: calc(100% - 96px);
+}
+
+.rg-modal .rg-modal-header {
+  position: relative;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-divider);
+  text-align: center;
+}
+
+.rg-modal .rg-modal-header .rg-modal-title {
+  font-size: var(--font-section-title-size, 16px);
+  line-height: var(--font-section-title-line-height, 24px);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.rg-modal .rg-modal-header .close-btn {
+  position: absolute;
+  right: var(--spacing-md);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-on-surface-secondary);
+  cursor: pointer;
+}
+
+.rg-modal .rg-modal-header .close-btn:hover {
+  color: var(--color-error);
+  background: var(--color-surface-subtle, #F2F6F6);
+}
+
+.rg-modal .rg-modal-body {
+  padding: var(--spacing-lg) var(--spacing-xl, 32px);
+}
+
+.rg-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg) 40px;
+}
+
+.rg-form-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.rg-form-label {
+  flex: 0 0 96px;
+  padding-top: 6px;
+  font-size: var(--font-body-md-size, 14px);
+  line-height: 22px;
+  color: var(--color-on-surface);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rg-form-label .required-mark {
+  margin-left: 2px;
+  color: var(--color-error);
+  font-style: normal;
+}
+
+.rg-form-controls {
+  flex: 1;
+  min-width: 0;
+}
+
+.rg-form-controls .form-control {
+  width: 100%;
+  height: 32px;
+}
+
+.rg-form-controls .form-control.is-error {
+  border-color: var(--color-error);
+}
+
+.rg-form-controls .form-control:disabled {
+  background: var(--color-surface-subtle, #F2F6F6);
+  color: var(--color-on-surface-disabled);
+  cursor: not-allowed;
+}
+
+/* 帮助说明（术语用警示色，选中项高亮） */
+.rg-help {
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-caption-size, 12px);
+  line-height: 20px;
+  color: var(--color-on-surface-secondary);
+}
+
+.rg-help-item {
+  padding: 1px 0;
+}
+
+.rg-help-term {
+  color: var(--color-warning);
+}
+
+.rg-help-item.is-active .rg-help-term {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.rg-check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 32px;
+}
+
+.rg-check-row .checkbox {
+  width: 14px;
+  height: 14px;
+}
+
+.rg-modal-footer {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
+}
+</style>
+</head>
+<body>
+
+<script>
+window.PAGE_CONFIG = {
+  pageId: "region-management",
+  primaryId: "resource-management",
+  rootPrefix: "../../"
+};
+</script>
+
+<!-- 视口 -> 缩放占位层 -> 1920px 设计画布 -->
+<div class="prototype-viewport">
+  <div class="prototype-stage">
+    <div class="prototype-canvas">
+
+      <!-- 公共顶部导航（由公共脚本渲染） -->
+      <div id="shared-header"></div>
+
+      <!-- 二级功能 tab 导航（按 navigation.config.js 渲染） -->
+      <div id="sub-nav"></div>
+
+      <div class="page-body">
+
+        <!-- 页面标题 -->
+        <div class="page-title-row">
+          <h1 class="page-title">区域管理</h1>
+        </div>
+
+        <div class="rg-layout">
+
+          <!-- ============ 左侧区域树 ============ -->
+          <div class="rg-tree-card">
+            <div class="rg-tree-header">
+              <span class="rg-tree-title">区域树</span>
+              <button class="rg-tree-toggle" type="button" id="rg-tree-expand-all">全部展开</button>
+            </div>
+            <div class="rg-tree-body" id="rg-tree"></div>
+          </div>
+
+          <!-- ============ 右侧区域列表 ============ -->
+          <div class="rg-main">
+            <div class="card rg-card">
+
+              <!-- 操作区：左侧业务操作，右侧筛选项 -->
+              <div class="toolbar">
+                <div class="toolbar-group">
+                  <button class="btn btn-primary" type="button" id="rg-add">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    新增
+                  </button>
+                  <button class="btn btn-secondary" type="button" id="rg-remove">删除</button>
+                  <button class="btn btn-secondary" type="button" id="rg-import">导入</button>
+                </div>
+                <div class="toolbar-group rg-toolbar-selects">
+                  <select class="form-control" id="rg-f-voltage" title="电压等级">
+                    <option value="">电压等级：全部</option>
+                    <option value="1000kV">1000kV</option>
+                    <option value="±800kV">±800kV</option>
+                    <option value="500kV">500kV</option>
+                    <option value="330kV">330kV</option>
+                    <option value="220kV">220kV</option>
+                    <option value="110kV">110kV</option>
+                  </select>
+                  <select class="form-control" id="rg-f-station" title="厂站类型">
+                    <option value="">厂站类型：全部</option>
+                    <option value="变电站">变电站</option>
+                    <option value="换流站">换流站</option>
+                    <option value="风电">风电</option>
+                    <option value="其他">其他</option>
+                  </select>
+                  <input class="form-control" type="text" id="rg-f-key" placeholder="搜索区域名称 / 简称">
+                  <button class="btn btn-primary" type="button" id="rg-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    搜索
+                  </button>
+                  <button class="btn btn-secondary" type="button" id="rg-refresh" title="刷新" aria-label="刷新">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                    刷新
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-wrapper">
+                <table class="data-table" id="rg-table">
+                  <thead>
+                    <tr>
+                      <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="rg-check-all" title="全选" aria-label="全选"></th>
+                      <th style="width:56px">序号</th>
+                      <th style="width:220px">区域名称</th>
+                      <th style="width:140px">区域简称</th>
+                      <th style="width:200px">父节点名称</th>
+                      <th style="width:100px">节点级别</th>
+                      <th style="width:100px">节点类型</th>
+                      <th style="width:96px">电压等级</th>
+                      <th style="width:88px">厂站类型</th>
+                      <th style="width:116px">站点类型属性</th>
+                      <th style="width:96px" class="align-center">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rg-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="pagination">
+                <div class="pagination-left">
+                  <span class="pagination-count" id="rg-count">共 0 条数据</span>
+                  <div class="pagination-pages" id="rg-pages"></div>
+                </div>
+                <div class="pagination-right">
+                  <select class="form-control" id="rg-page-size" title="每页条数">
+                    <option value="10" selected>10条/页</option>
+                    <option value="34">34条/页</option>
+                    <option value="50">50条/页</option>
+                  </select>
+                  <span>跳至</span>
+                  <input class="form-control num" type="text" id="rg-jump" value="1" title="跳转页码">
+                  <span>页</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /.rg-layout -->
+
+      </div><!-- /.page-body -->
+
+      <!-- 新增区域弹窗 -->
+      <div class="modal-overlay rg-modal" id="rg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rg-modal-title">
+        <div class="modal-card">
+          <div class="rg-modal-header">
+            <span class="rg-modal-title" id="rg-modal-title">新增区域</span>
+            <button class="close-btn" type="button" id="rg-modal-close" title="关闭" aria-label="关闭">×</button>
+          </div>
+          <div class="rg-modal-body">
+            <div class="rg-form-grid">
+
+              <div class="rg-form-item">
+                <label class="rg-form-label" for="rg-m-name">区域名称<i class="required-mark">*</i></label>
+                <div class="rg-form-controls">
+                  <input class="form-control" type="text" id="rg-m-name" placeholder="区域名称">
+                </div>
+              </div>
+
+              <div class="rg-form-item">
+                <label class="rg-form-label" for="rg-m-short">区域简称</label>
+                <div class="rg-form-controls">
+                  <input class="form-control" type="text" id="rg-m-short" placeholder="区域简称">
+                </div>
+              </div>
+
+              <div class="rg-form-item">
+                <label class="rg-form-label" for="rg-m-level">节点级别<i class="required-mark">*</i></label>
+                <div class="rg-form-controls">
+                  <select class="form-control" id="rg-m-level">
+                    <option value="">节点级别</option>
+                    <option value="本级节点">本级节点</option>
+                    <option value="下级节点">下级节点</option>
+                  </select>
+                  <div class="rg-help" id="rg-help-level">
+                    <div class="rg-help-item" data-level="本级节点"><span class="rg-help-term">本级节点：</span>本级管辖平台，可选择添加本级、下级子节点</div>
+                    <div class="rg-help-item" data-level="下级节点"><span class="rg-help-term">下级节点：</span>下级的下级平台，只能添加下级子节点</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rg-form-item">
+                <label class="rg-form-label" for="rg-m-type">节点种类<i class="required-mark">*</i></label>
+                <div class="rg-form-controls">
+                  <select class="form-control" id="rg-m-type">
+                    <option value="终端节点" selected>终端节点</option>
+                    <option value="分组节点">分组节点</option>
+                  </select>
+                  <div class="rg-help" id="rg-help-type">
+                    <div class="rg-help-item is-active" data-type="终端节点"><span class="rg-help-term">终端节点：</span>区域树里不能添加节点的节点。必须配置电压等级，资源添加类型节点上</div>
+                    <div class="rg-help-item" data-type="分组节点"><span class="rg-help-term">分组节点：</span>区域树里能添加节点的节点。不能配置电压等级，不可添加资产</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rg-form-item">
+                <label class="rg-form-label" for="rg-m-relate">是否关联同级行政区域</label>
+                <div class="rg-form-controls">
+                  <div class="rg-check-row">
+                    <input class="checkbox" type="checkbox" id="rg-m-relate" aria-label="是否关联同级行政区域">
+                  </div>
+                </div>
+              </div>
+
+              <div class="rg-form-item">
+                <label class="rg-form-label" for="rg-m-voltage">电压等级<i class="required-mark" id="rg-m-voltage-required">*</i></label>
+                <div class="rg-form-controls">
+                  <select class="form-control" id="rg-m-voltage">
+                    <option value="">电压等级</option>
+                    <option value="1000kV">1000kV</option>
+                    <option value="±800kV">±800kV</option>
+                    <option value="500kV">500kV</option>
+                    <option value="330kV">330kV</option>
+                    <option value="220kV">220kV</option>
+                    <option value="110kV">110kV</option>
+                    <option value="35kV">35kV</option>
+                    <option value="10kV">10kV</option>
+                  </select>
+                  <div class="rg-help">电压等级：该区域下所有资产厂站的电压等级</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          <div class="rg-modal-footer">
+            <button class="btn btn-primary" type="button" id="rg-modal-submit">提交</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.prototype-canvas -->
+  </div>
+</div>
+
+<script src="../../shared/navigation.config.js"></script>
+<script src="../../shared/app.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toast(msg, type) {
+    if (window.App && window.App.toast) window.App.toast(msg, type);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ---------- 区域树数据 ---------- */
+
+  var TREE = [
+    { name: "1000kV", children: [] },
+    { name: "500kV", children: [] },
+    { name: "±800kV", children: [] },
+    { name: "330kV", children: [] },
+    { name: "国调中心", children: [] },
+    { name: "华北分中心", open: true, children: ["北京", "天津", "河北", "山西", "山东"] },
+    { name: "华中分中心", children: ["河南", "湖北", "湖南", "江西"] },
+    { name: "华东分中心", children: ["上海", "江苏", "浙江", "安徽", "福建"] }
+  ];
+
+  var ICON_FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.2 3.9a2 2 0 0 0-1.7-.9H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+  var ICON_CARET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  var ICON_GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg>';
+
+  /* ---------- 区域列表数据 ---------- */
+
+  /* 手工整理的调度中心 / 厂站示例（对应列表第一页） */
+  var RG_DATA = [
+    { name: "国调中心",              short: "国调",       parent: "国家电力调度中心",     level: "本级节点", nodeType: "分组节点", voltage: "—",      station: "其他", siteAttr: "—" },
+    { name: "国网分调中心",          short: "国网分调",   parent: "国家电力调度中心",     level: "本级节点", nodeType: "分组节点", voltage: "—",      station: "其他", siteAttr: "—" },
+    { name: "国网华东分中心",        short: "华东分调",   parent: "国家电力调度分中心",   level: "本级节点", nodeType: "分组节点", voltage: "—",      station: "其他", siteAttr: "—" },
+    { name: "succomss电话中心-S001", short: "succomss-S001", parent: "succomss电话中心-s001", level: "下级节点", nodeType: "终端节点", voltage: "±800kV", station: "风电", siteAttr: "一类站" },
+    { name: "东山站",                short: "东山",       parent: "国家电力调度通信中心", level: "下级节点", nodeType: "终端节点", voltage: "110kV",  station: "风电", siteAttr: "二类站" },
+    { name: "1000kV南京变电站",      short: "南京",       parent: "1000kV南京变电站",     level: "下级节点", nodeType: "终端节点", voltage: "1000kV", station: "—",    siteAttr: "一类站" },
+    { name: "1000kV南京(东)变电站",  short: "南京东",     parent: "1000kV南京东变电站",   level: "下级节点", nodeType: "终端节点", voltage: "1000kV", station: "—",    siteAttr: "一类站" },
+    { name: "1000kV晓庄变电站",      short: "晓庄",       parent: "1000kV晓庄变电站",     level: "下级节点", nodeType: "终端节点", voltage: "1000kV", station: "—",    siteAttr: "一类站" },
+    { name: "1000kV泰州变电站",      short: "泰州",       parent: "1000kV泰州变电站",     level: "下级节点", nodeType: "终端节点", voltage: "1000kV", station: "—",    siteAttr: "一类站" },
+    { name: "1000kV苏北变电站",      short: "苏北",       parent: "1000kV苏北变电站",     level: "下级节点", nodeType: "终端节点", voltage: "1000kV", station: "—",    siteAttr: "二类站" },
+    { name: "500kV苏州变电站",       short: "苏州",       parent: "500kV苏州变电站",      level: "下级节点", nodeType: "终端节点", voltage: "500kV",  station: "—",    siteAttr: "一类站" },
+    { name: "500kV东吴变电站",       short: "东吴",       parent: "500kV东吴变电站",      level: "下级节点", nodeType: "终端节点", voltage: "500kV",  station: "—",    siteAttr: "二类站" },
+    { name: "500kV车坊变电站",       short: "车坊",       parent: "500kV车坊变电站",      level: "下级节点", nodeType: "终端节点", voltage: "500kV",  station: "—",    siteAttr: "二类站" },
+    { name: "500kV木渎变电站",       short: "木渎",       parent: "500kV木渎变电站",      level: "下级节点", nodeType: "终端节点", voltage: "500kV",  station: "—",    siteAttr: "三类站" },
+    { name: "±800kV苏州换流站",      short: "苏州换流",   parent: "±800kV苏州换流站",     level: "下级节点", nodeType: "终端节点", voltage: "±800kV", station: "—",    siteAttr: "一类站" },
+    { name: "±800kV同里换流站",      short: "同里换流",   parent: "±800kV同里换流站",     level: "下级节点", nodeType: "终端节点", voltage: "±800kV", station: "—",    siteAttr: "二类站" },
+    { name: "500kV昆山变电站",       short: "昆山",       parent: "500kV昆山变电站",      level: "下级节点", nodeType: "终端节点", voltage: "500kV",  station: "—",    siteAttr: "三类站" }
+  ];
+
+  /* 补齐示例数据至 138 条（与真实系统量级一致） */
+  (function fillRows() {
+    var CITIES = ["无锡", "常州", "南通", "徐州", "扬州", "盐城", "淮安", "连云港", "镇江", "泰州", "宿迁", "南京"];
+    var VOLTS = ["500kV", "220kV", "±800kV"];
+    var ATTRS = ["一类站", "二类站", "三类站"];
+    for (var k = 0; RG_DATA.length < 138; k++) {
+      var volt = VOLTS[k % 3];
+      var city = CITIES[k % CITIES.length];
+      var conv = volt === "±800kV";
+      var suffix = conv ? "换流站" : "变电站";
+      var group = Math.floor(k / 36);
+      var name = volt + city + suffix + (group > 0 ? "-" + (group + 1) + "" : "");
+      RG_DATA.push({
+        name: name,
+        short: city + (conv ? "换" : ""),
+        parent: volt + city + "片区",
+        level: "下级节点",
+        nodeType: "终端节点",
+        voltage: volt,
+        station: "—",
+        siteAttr: ATTRS[k % 3]
+      });
+    }
+  })();
+
+  /* ---------- 状态 ---------- */
+
+  var state = {
+    page: 1,
+    size: 10,
+    treeNode: "",     // 树节点过滤关键字（空 = 全网）
+    voltage: "",
+    station: "",
+    keyword: ""
+  };
+
+  function pagerHtml(total, page, size) {
+    var pages = Math.max(1, Math.ceil(total / size));
+    var out = '<button class="page-btn" type="button" data-page="prev"' + (page <= 1 ? " disabled" : "") + ">‹</button>";
+    for (var i = 1; i <= pages; i++) {
+      out += '<button class="page-btn' + (i === page ? " active" : "") + '" type="button" data-page="' + i + '">' + i + "</button>";
+    }
+    out += '<button class="page-btn" type="button" data-page="next"' + (page >= pages ? " disabled" : "") + ">›</button>";
+    return out;
+  }
+
+  /* ---------- 区域树渲染 ---------- */
+
+  function nodeHtml(node, isRoot) {
+    var hasKids = node.children && node.children.length > 0;
+    var html = '<button class="rg-node' + (isRoot ? " active" : "") + (node.open ? " is-open" : "") + '" type="button"' +
+      ' data-node="' + esc(isRoot ? "" : node.name) + '">' +
+      '<span class="rg-node-caret' + (hasKids ? "" : " is-leaf") + '">' + ICON_CARET + "</span>" +
+      '<span class="rg-node-icon">' + (isRoot ? ICON_GLOBE : ICON_FOLDER) + "</span>" +
+      '<span class="rg-node-label">' + esc(isRoot ? "全网" : node.name) + "</span></button>";
+    if (hasKids) {
+      html += '<div class="rg-children" data-parent="' + esc(node.name) + '"' + (node.open ? "" : " hidden") + ">";
+      node.children.forEach(function (c) {
+        var child = typeof c === "string" ? { name: c, children: [] } : c;
+        html += nodeHtml(child, false);
+      });
+      html += "</div>";
+    }
+    return html;
+  }
+
+  function renderTree() {
+    var html = nodeHtml({ name: "全网", children: TREE, open: true }, true);
+    $("rg-tree").innerHTML = html;
+  }
+
+  function setNodeOpen(nodeBtn, open) {
+    nodeBtn.classList.toggle("is-open", open);
+    var kids = nodeBtn.nextElementSibling;
+    while (kids && !kids.classList.contains("rg-children")) kids = kids.nextElementSibling;
+    if (kids) kids.hidden = !open;
+  }
+
+  $("rg-tree").addEventListener("click", function (e) {
+    var node = e.target.closest ? e.target.closest(".rg-node") : null;
+    if (!node) return;
+    var caret = e.target.closest(".rg-node-caret");
+    var hasKids = !caret || !caret.classList.contains("is-leaf");
+    /* 点箭头：仅展开/收起；点名称：选中并过滤列表 */
+    if (caret && !caret.classList.contains("is-leaf") && !node.classList.contains("active")) {
+      setNodeOpen(node, !node.classList.contains("is-open"));
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#rg-tree .rg-node"), function (n) {
+      n.classList.remove("active");
+    });
+    node.classList.add("active");
+    state.treeNode = node.getAttribute("data-node") || "";
+    state.page = 1;
+    renderTable();
+    if (hasKids && caret && e.target === caret) setNodeOpen(node, !node.classList.contains("is-open"));
+    toast(state.treeNode ? "已按「" + state.treeNode + "」过滤区域列表" : "已展示全网区域", "success");
+  });
+
+  $("rg-tree-expand-all").addEventListener("click", function () {
+    var opening = this.textContent === "全部展开";
+    Array.prototype.forEach.call(document.querySelectorAll("#rg-tree .rg-node"), function (n) {
+      if (!n.querySelector(".rg-node-caret.is-leaf")) setNodeOpen(n, opening);
+    });
+    this.textContent = opening ? "全部收起" : "全部展开";
+  });
+
+  /* ---------- 列表渲染 ---------- */
+
+  function filteredList() {
+    return RG_DATA.filter(function (r) {
+      if (state.treeNode && r.name.indexOf(state.treeNode) === -1 && r.parent.indexOf(state.treeNode) === -1) return false;
+      if (state.voltage && r.voltage !== state.voltage) return false;
+      if (state.station && r.station !== state.station) return false;
+      if (state.keyword && (r.name.indexOf(state.keyword) === -1 && r.short.indexOf(state.keyword) === -1)) return false;
+      return true;
+    });
+  }
+
+  function renderTable() {
+    var list = filteredList();
+    var pages = Math.max(1, Math.ceil(list.length / state.size));
+    if (state.page > pages) state.page = pages;
+    var page = state.page;
+    var rows = list.slice((page - 1) * state.size, page * state.size);
+
+    var html = "";
+    if (!rows.length) {
+      html = '<tr><td colspan="11"><div class="rg-empty">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>' +
+        "<span>暂无数据</span></div></td></tr>";
+    } else {
+      rows.forEach(function (r, i) {
+        var idx = (page - 1) * state.size + i + 1;
+        html += "<tr>" +
+          '<td class="align-center"><input class="checkbox rg-row" type="checkbox" aria-label="选择 ' + esc(r.name) + '"></td>' +
+          "<td>" + idx + "</td>" +
+          '<td class="cell-strong">' + esc(r.name) + "</td>" +
+          "<td>" + esc(r.short) + "</td>" +
+          "<td>" + esc(r.parent) + "</td>" +
+          "<td>" + esc(r.level) + "</td>" +
+          "<td>" + esc(r.nodeType) + "</td>" +
+          '<td class="num">' + esc(r.voltage) + "</td>" +
+          "<td>" + esc(r.station) + "</td>" +
+          "<td>" + esc(r.siteAttr) + "</td>" +
+          '<td class="align-center"><span class="rg-actions">' +
+          '<button class="icon-btn" type="button" data-act="edit" data-idx="' + idx + '" title="编辑" aria-label="编辑">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>' +
+          '<button class="icon-btn is-danger" type="button" data-act="remove" data-idx="' + idx + '" title="删除" aria-label="删除">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>' +
+          "</span></td></tr>";
+      });
+    }
+    $("rg-tbody").innerHTML = html;
+    $("rg-count").textContent = "共 " + list.length + " 条数据";
+    $("rg-pages").innerHTML = pagerHtml(list.length, page, state.size);
+    $("rg-jump").value = String(page);
+    syncCheckAll();
+  }
+
+  function syncCheckAll() {
+    var all = document.querySelectorAll("#rg-tbody .rg-row");
+    var checked = document.querySelectorAll("#rg-tbody .rg-row:checked");
+    var head = $("rg-check-all");
+    head.checked = all.length > 0 && checked.length === all.length;
+    head.indeterminate = checked.length > 0 && checked.length < all.length;
+  }
+
+  /* ---------- 工具栏事件 ---------- */
+
+  $("rg-check-all").addEventListener("change", function () {
+    var on = this.checked;
+    Array.prototype.forEach.call(document.querySelectorAll("#rg-tbody .rg-row"), function (cb) { cb.checked = on; });
+    syncCheckAll();
+  });
+
+  $("rg-tbody").addEventListener("change", function (e) {
+    if (e.target.classList && e.target.classList.contains("rg-row")) syncCheckAll();
+  });
+
+  $("rg-tbody").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button[data-act]") : null;
+    if (!btn) return;
+    var row = filteredList()[(parseInt(btn.getAttribute("data-idx"), 10) || 1) - 1];
+    if (!row) return;
+    if (btn.getAttribute("data-act") === "edit") {
+      toast("编辑区域：" + row.name + "（演示）", "success");
+    } else {
+      toast("已删除区域：" + row.name + "（演示）", "success");
+    }
+  });
+
+  $("rg-search").addEventListener("click", function () {
+    state.keyword = $("rg-f-key").value.trim();
+    state.voltage = $("rg-f-voltage").value;
+    state.station = $("rg-f-station").value;
+    state.page = 1;
+    renderTable();
+    toast("查询完成，共 " + filteredList().length + " 条记录", "success");
+  });
+
+  $("rg-f-key").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") $("rg-search").click();
+  });
+
+  $("rg-f-voltage").addEventListener("change", function () {
+    state.voltage = this.value;
+    state.page = 1;
+    renderTable();
+  });
+
+  $("rg-f-station").addEventListener("change", function () {
+    state.station = this.value;
+    state.page = 1;
+    renderTable();
+  });
+
+  $("rg-refresh").addEventListener("click", function () {
+    renderTable();
+    toast("数据已刷新", "success");
+  });
+
+  function pickRows() {
+    return Array.prototype.filter.call(
+      document.querySelectorAll("#rg-tbody .rg-row"),
+      function (cb) { return cb.checked; }
+    );
+  }
+
+  $("rg-add").addEventListener("click", openModal);
+
+  $("rg-remove").addEventListener("click", function () {
+    var n = pickRows().length;
+    if (!n) { toast("请先勾选需要删除的区域", "error"); return; }
+    toast("已删除 " + n + " 个区域（演示）", "success");
+  });
+
+  $("rg-import").addEventListener("click", function () {
+    toast("请选择待导入的区域 Excel 文件（演示）", "success");
+  });
+
+  /* ---------- 新增区域弹窗 ---------- */
+
+  function setNodeKindUi() {
+    var kind = $("rg-m-type").value;
+    var isGroup = kind === "分组节点";
+    var voltage = $("rg-m-voltage");
+    voltage.disabled = isGroup;
+    if (isGroup) voltage.value = "";
+    $("rg-m-voltage-required").style.display = isGroup ? "none" : "";
+    Array.prototype.forEach.call(document.querySelectorAll("#rg-help-type .rg-help-item"), function (item) {
+      item.classList.toggle("is-active", item.getAttribute("data-type") === kind);
+    });
+  }
+
+  function setLevelHelp() {
+    var level = $("rg-m-level").value;
+    Array.prototype.forEach.call(document.querySelectorAll("#rg-help-level .rg-help-item"), function (item) {
+      item.classList.toggle("is-active", item.getAttribute("data-level") === level);
+    });
+  }
+
+  function openModal() {
+    $("rg-m-name").value = "";
+    $("rg-m-short").value = "";
+    $("rg-m-level").value = "";
+    $("rg-m-type").value = "终端节点";
+    $("rg-m-relate").checked = false;
+    $("rg-m-voltage").value = "";
+    [$("rg-m-name"), $("rg-m-level"), $("rg-m-voltage")].forEach(function (el) {
+      el.classList.remove("is-error");
+    });
+    setNodeKindUi();
+    setLevelHelp();
+    $("rg-modal").hidden = false;
+    $("rg-m-name").focus();
+  }
+
+  function closeModal() {
+    $("rg-modal").hidden = true;
+  }
+
+  $("rg-modal-close").addEventListener("click", closeModal);
+
+  $("rg-m-type").addEventListener("change", setNodeKindUi);
+  $("rg-m-level").addEventListener("change", setLevelHelp);
+
+  $("rg-modal").addEventListener("click", function (e) {
+    if (e.target === this) closeModal();
+  });
+
+  $("rg-modal-submit").addEventListener("click", function () {
+    var name = $("rg-m-name");
+    var level = $("rg-m-level");
+    var voltage = $("rg-m-voltage");
+    var bad = null;
+    [name, level, voltage].forEach(function (el) { el.classList.remove("is-error"); });
+    if (!name.value.trim()) bad = bad || name;
+    if (!level.value) bad = bad || level;
+    if (!voltage.disabled && !voltage.value) bad = bad || voltage;
+    if (bad) {
+      bad.classList.add("is-error");
+      bad.focus();
+      toast(bad === voltage ? "终端节点必须配置电压等级" : "请填写必填项", "error");
+      return;
+    }
+    closeModal();
+    toast("区域「" + name.value.trim() + "」已提交，等待系统确认", "success");
+  });
+
+  /* ---------- 分页事件 ---------- */
+
+  $("rg-pages").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("[data-page]") : null;
+    if (!btn || btn.disabled) return;
+    var v = btn.getAttribute("data-page");
+    var pages = Math.max(1, Math.ceil(filteredList().length / state.size));
+    if (v === "prev") state.page = Math.max(1, state.page - 1);
+    else if (v === "next") state.page = Math.min(pages, state.page + 1);
+    else state.page = parseInt(v, 10);
+    renderTable();
+  });
+
+  $("rg-page-size").addEventListener("change", function () {
+    state.size = parseInt(this.value, 10) || 17;
+    state.page = 1;
+    renderTable();
+  });
+
+  $("rg-jump").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var pages = Math.max(1, Math.ceil(filteredList().length / state.size));
+    var v = parseInt(this.value, 10);
+    state.page = isNaN(v) ? 1 : Math.min(pages, Math.max(1, v));
+    renderTable();
+  });
+
+  /* ---------- 初始化 ---------- */
+
+  renderTree();
+  renderTable();
+
+  window.__regionModule = {
+    data: RG_DATA,
+    filteredList: filteredList,
+    state: state
+  };
+})();
+</script>
+</body>
+</html>
