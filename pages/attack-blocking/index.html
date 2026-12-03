@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>攻击阻断 - 电力通信网网络安全监测平台</title>
+  <link rel="stylesheet" href="../../styles/common.css">
+  <link rel="stylesheet" href="../security-overview/monitoring-pages.css">
+  <link rel="stylesheet" href="../../styles/content-layers.css">
+  <link rel="stylesheet" href="../../styles/table-header-controls.css">
+  <link rel="stylesheet" href="attack-blocking.css">
+</head>
+<body data-page-id="attack-blocking.home">
+  <div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
+    <header id="app-header"></header>
+    <main class="page-content monitor-page blocking-page" aria-label="攻击阻断">
+      <div class="blocking-overview">
+        <section class="panel-card blocking-card">
+          <h2>设备级阻断</h2>
+          <div class="blocking-tile-grid">
+            <div><strong>39 <small>台</small></strong><span>主机阻断方式</span></div>
+            <div><strong>5 <small>台</small></strong><span>交换机阻断方式</span></div>
+            <div><strong>5 <small>台</small></strong><span>防火墙阻断方式</span></div>
+            <div><strong>10 <small>台</small></strong><span>主机不具备能力</span></div>
+            <div><strong>3 <small>台</small></strong><span>交换机不具备能力</span></div>
+            <div><strong>3 <small>台</small></strong><span>防火墙不具备能力</span></div>
+          </div>
+        </section>
+        <section class="panel-card blocking-card">
+          <h2>分区级阻断</h2>
+          <div class="blocking-tile-grid blocking-tile-stack">
+            <div class="blocking-region"><div><strong>56 <small>区域</small></strong><span>具备能力</span></div>
+              <dl><div><dt>纵向阻断方式</dt><dd>48 台</dd></div><div><dt>核心交换阻断方式</dt><dd>38 台</dd></div><div><dt>防火墙阻断方式</dt><dd>44 台</dd></div></dl>
+            </div>
+            <div><strong>8 <small>区域</small></strong><span>不具备能力</span></div>
+          </div>
+        </section>
+        <section class="panel-card blocking-card">
+          <h2>整站级阻断</h2>
+          <div class="blocking-tile-grid blocking-tile-stack">
+            <div><strong>64 <small>站</small></strong><span>具备整站阻断能力</span></div>
+            <div><strong>0 <small>站</small></strong><span>不具备能力</span></div>
+          </div>
+        </section>
+        <section class="panel-card blocking-card">
+          <h2>阻断记录</h2>
+          <ul class="blocking-records">
+            <li><time>2026-07-22 01:23:12</time><span>郑州地调主站 · 整站阻断</span></li>
+            <li><time>2026-07-21 02:23:12</time><span>新郑站 · 整站阻断</span></li>
+            <li><time>2026-07-20 03:23:12</time><span>新密站 · 整站阻断</span></li>
+            <li><time>2026-07-19 04:23:12</time><span>新乡站 · 整站阻断</span></li>
+            <li><time>2026-07-18 05:23:12</time><span>金水站 · 整站阻断</span></li>
+          </ul>
+        </section>
+      </div>
+      <section class="panel-card blocking-list" aria-label="多级阻断设备">
+        <div class="blocking-toolbar">
+          <span data-blocking-status role="status"></span>
+          <button class="button-secondary" type="button" data-blocking-refresh>刷新</button>
+          <button class="button-secondary" type="button" data-blocking-reset>重置</button>
+          <button class="button-secondary" type="button" data-blocking-filter aria-expanded="false">筛选</button>
+        </div>
+        <div class="monitor-table-scroll blocking-table-wrap" tabindex="0" aria-label="多级阻断设备表，可横向滚动">
+          <table class="monitor-table blocking-table" data-blocking-table>
+            <thead></thead>
+            <tbody><tr data-content-empty><td colspan="12">
+              <div class="blocking-empty">
+                <img src="../../assets/images/illustrations/space-portrait-empty.svg" alt="" width="76" height="66">
+                <span>暂无多级阻断设备数据</span>
+              </div>
+            </td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div></div></div>
+  <script defer src="../../shared/navigation.config.js?v=20261203-attack-blocking"></script>
+  <script defer src="../../shared/navigation-shell.js?v=20261203-attack-blocking"></script>
+  <script defer src="../../shared/shanghai-site-inventory.js?v=20261201-asset-classes"></script>
+  <script defer src="../../shared/site-inventory-demo.js?v=20261130-shanghai"></script>
+  <script defer src="../security-overview/monitoring-demo.js"></script>
+  <script defer src="../../shared/content-layers.js"></script>
+  <script defer src="../../shared/table-filter-popover.js"></script>
+  <script defer src="../../shared/table-column-controls.js"></script>
+  <script defer src="attack-blocking.js"></script>
+</body>
+</html>

@@ -27,17 +27,16 @@
     sanming: ["terminal-01", "terminal-02", "terminal-03"]
   };
   const isHostAsset = asset => core.supportFor(asset).category === "host";
-  const supportsConfigurationCheck = asset => {
-    const { category, supported } = core.supportFor(asset);
-    return supported && (category === "host" || category === "switch");
-  };
+  const supportsConfigurationCheck = core.supportsConfigurationCheck;
   const assets = inventory.sites.flatMap(site => inventory.getSiteAssets(site));
   const taskUI = window.PlatformBaselineTaskUI;
+  /* 自动核查计划暂时停用。
   const scheduleTypes = ["baseline", "vulnerability"];
   const dayMs = 24 * 60 * 60 * 1000;
   let scheduleTimer;
-  let resultTimer;
   let pendingSchedule = null;
+  */
+  let resultTimer;
   let records = [];
   let active = null;
   let vulnerabilityRecords = [];
@@ -377,6 +376,7 @@
     layers.paginate(document.querySelector('.vulnerability-table'), { label: "漏洞扫描结果分页" }).update(reset !== false);
   }
 
+  /* 自动核查计划的编辑、保存及到期执行暂时停用。
   function syncScheduleControl(kind) {
     const select = document.querySelector('[data-schedule-select="' + kind + '"]');
     const unit = document.querySelector('[data-schedule-custom-unit="' + kind + '"]');
@@ -524,6 +524,8 @@
       scheduleTimer = window.setTimeout(checkScheduledPlans, Math.min(2_147_483_647, Math.max(0, wakeAt - Date.now())));
     }
   }
+
+  */
 
   function refreshScanResults() {
     rebuildBaselineRecords();
@@ -748,8 +750,9 @@
     renderBaselineHeaders();
     renderSites();
     refreshScanResults();
-    checkScheduledPlans();
     showView("baseline");
+    /* 自动核查计划初始化与事件绑定暂时停用。
+    checkScheduledPlans();
     document.querySelector("[data-schedule-open]").addEventListener("click", () => openScheduleEditor());
     document.querySelectorAll("[data-schedule-editor-close]").forEach(node => node.addEventListener("click", closeScheduleEditor));
     document.querySelector("[data-schedule-form]").addEventListener("submit", reviewSchedule);
@@ -757,6 +760,7 @@
     document.querySelectorAll("[data-schedule-cancel]").forEach(node => node.addEventListener("click", returnToScheduleEditor));
     document.querySelector("[data-schedule-confirm-save]").addEventListener("click", confirmSchedule);
     document.querySelectorAll("[data-schedule-select]").forEach(select => select.addEventListener("change", function () { syncScheduleControl(select.dataset.scheduleSelect); }));
+    */
     document.querySelectorAll("[data-baseline-view]").forEach(button => button.addEventListener("click", function () { closeVulnerabilityDetail(); showView(button.dataset.baselineView); }));
     document.querySelector(".baseline-view-tabs").addEventListener("keydown", function (event) {
       const tabs = Array.from(document.querySelectorAll("[data-baseline-view]"));
@@ -841,11 +845,14 @@
 
     window.addEventListener("storage", event => {
       if ([governanceStore.storageKey, scanTasks.storageKey, taskUI.storageKey, null].includes(event.key)) refreshScanResults();
-      if (event.key === governanceStore.storageKey || event.key === null) checkScheduledPlans();
+      // 自动核查计划停用期间，存储变化只刷新现有结果。
+      // if (event.key === governanceStore.storageKey || event.key === null) checkScheduledPlans();
     });
+    /* 自动核查计划恢复前不检查到期周期。
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) checkScheduledPlans();
     });
+    */
   });
   window.PlatformBaselineMonitoring = Object.freeze({ openTaskResult });
 }());

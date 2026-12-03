@@ -133,6 +133,10 @@
     if (family === 'encryption' || family === 'firewall') return { supported: true, reason: '', category: family };
     return { supported: false, reason: '该设备类型暂不支持基线核查', category: 'unsupported' };
   }
+  function supportsConfigurationCheck(asset) {
+    const { supported, category } = supportFor(asset);
+    return supported && (category === "host" || category === "switch");
+  }
   function getRuleCatalog() {
     const catalog = new Map();
     Object.entries(rulesByFamily).forEach(function ([family, rules]) {
@@ -276,5 +280,5 @@
     });
     return Array.from(catalog.values());
   }
-  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, taskDeviceResult, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels, getDetailColumnDefinitions, detailStatusLabel, detailCellValues, supportFor, supportedSwitchModels, switchIdentity });
+  window.PlatformBaselineChecks = Object.freeze({ checkAsset, scanAsset, taskDeviceResult, rulesFor, getRuleCatalog, getVulnerabilityCatalog, sortRecords, sortModes, resultLabels, getDetailColumnDefinitions, detailStatusLabel, detailCellValues, supportFor, supportsConfigurationCheck, supportedSwitchModels, switchIdentity });
 }());

@@ -4,7 +4,7 @@
   const ui = window.SystemManagementUI, esc = ui.esc, data = window.PermissionManagementData;
   const usersModel = window.SystemManagementUsers;
   const panel = document.querySelector('[data-permission-panel]');
-  const pageLabels = new Map(window.PlatformNavigation.navigation.flatMap(group => group.children).map(item => [item.pageId, item.label]));
+  const pageLabels = new Map(window.PlatformNavigation.navigation.flatMap(group => group.pageId && !group.children.length ? [group] : group.children).map(item => [item.pageId, item.label]));
   const state = { tab:'role', role:'system-admin', category:null, user:'user-1', application:'gateway', userSearch:'', applicationSearch:'', groups:new Set(['system','security','audit']) };
   let users = usersModel.list();
   if (!users.some(row => row.id === state.user)) state.user = null;

@@ -10,11 +10,11 @@
   ];
   const categories = [
     {id:'space-mapping',label:'空间测绘',pages:['security-overview.network-architecture','resource-management.asset-management']},
-    {id:'threat-awareness',label:'威胁感知',pages:['security-overview.network-attack','security-overview.alarm-monitoring','situation-analysis.network-attack-trend']},
-    {id:'defense-monitoring',label:'防线监控',pages:['security-overview.baseline-security','security-overview.operation-security','security-overview.operation-management-security','situation-analysis.operation-security-trend']},
-    {id:'weakness-assessment',label:'弱点评估',pages:['situation-analysis.compliance-analysis','security-management.security-check','security-management.hidden-danger-inspection','resource-management.baseline-management']},
-    {id:'attack-blocking',label:'攻击阻断',pages:['security-disposal.security-rectification','security-disposal.attack-traceback','security-disposal.attack-blocking','security-disposal.joint-defense']},
-    {id:'behavior-audit',label:'行为审计',pages:['security-management.security-audit','situation-analysis.operation-management-anomaly']},
+    {id:'threat-awareness',label:'威胁感知',pages:['security-overview.network-attack','security-overview.alarm-monitoring']},
+    {id:'defense-monitoring',label:'防线监控',pages:['security-overview.operation-security','security-overview.operation-management-security','security-management.vertical-control']},
+    {id:'weakness-assessment',label:'弱点评估',pages:['security-management.security-assessment','security-management.hidden-danger-inspection','resource-management.baseline-management']},
+    {id:'attack-blocking',label:'攻击阻断',pages:['attack-blocking.home']},
+    {id:'behavior-audit',label:'行为审计',pages:['security-management.security-audit']},
     {id:'platform-management',label:'平台管理',pages:['system-management.user-management','system-management.parameter-management','system-management.permission-management','system-management.platform-monitoring','system-management.platform-audit']}
   ];
   const applications = [

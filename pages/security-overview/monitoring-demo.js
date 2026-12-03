@@ -41,9 +41,9 @@
 
   function syncNavigationSite(siteId) {
     document.querySelectorAll('.primary-dropdown__item[href]').forEach(function (link) {
-      if (!/\/(baseline-security|operation-security|network-attack)\//.test(link.pathname)) return;
+      if (!/\/(security-assessment|operation-security|network-attack)\//.test(link.pathname)) return;
       const url = new URL(link.href);
-      if (/\/(baseline-security|operation-security)\//.test(url.pathname)) url.searchParams.delete("site");
+      if (/\/(security-assessment|operation-security)\//.test(url.pathname)) url.searchParams.delete("site");
       else url.searchParams.set("site", siteId);
       link.href = url.href;
     });

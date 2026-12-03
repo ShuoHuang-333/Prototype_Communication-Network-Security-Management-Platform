@@ -4,8 +4,8 @@
   const inventory = window.PlatformSiteInventory;
   const isShanghai = inventory.region === 'shanghai';
   const categories = Object.freeze([
-    { code: 'architecture', label: '网络架构安全', functionLabel: '网络架构安全监测' },
-    { code: 'baseline', label: '基线安全', functionLabel: '基线安全监测' },
+    { code: 'architecture', label: '网络架构安全', functionLabel: '网络空间监测' },
+    { code: 'baseline', label: '基线安全', functionLabel: '安全评估' },
     { code: 'operation', label: '运行安全', functionLabel: '运行安全监测' },
     { code: 'maintenance', label: '运维管理安全', functionLabel: '运维管理安全监测' },
     { code: 'network_attack', label: '网络攻击', functionLabel: '网络攻击监测' }

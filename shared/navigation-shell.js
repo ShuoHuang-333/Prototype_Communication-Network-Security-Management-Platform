@@ -89,13 +89,17 @@
     });
   }
   
-  const secondaryPages = navigation.flatMap(group => group.children).filter(item => item.ready);
-  const pagesById = new Map(secondaryPages.map(item => [item.pageId, item]));
+  const workspacePages = navigation.flatMap(group => {
+    if (!group.children.length && group.href && group.pageId) return [group];
+    return group.children.filter(item => item.ready && item.showInNavigation !== false);
+  });
+  const pagesById = new Map(workspacePages.map(item => [item.pageId, item]));
+  const previousPageIds = new Map(workspacePages.filter(item => item.previousPageId).map(item => [item.previousPageId, item.pageId]));
   const tabsStorageKey = 'platform-open-functions-v1:' + projectRootUrl.pathname;
   let openPages = [];
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(tabsStorageKey) || '[]');
-    if (Array.isArray(saved)) openPages = [...new Set(saved)].filter(id => pagesById.has(id));
+    if (Array.isArray(saved)) openPages = [...new Set(saved.map(id => previousPageIds.get(id) || id))].filter(id => pagesById.has(id));
   } catch (_) { /* Navigation remains available when storage is denied. */ }
   if (pagesById.has(currentPageId) && !openPages.includes(currentPageId)) openPages.push(currentPageId);
 
@@ -108,7 +112,7 @@
       'security-overview': '<path d="M12 2.5 21 6v6c0 5-5.2 8-9 9.5C8.2 20 3 17 3 12V6z"/><path d="M6 13h3l2-5 3 8 2-4h2"/>',
       'situation-analysis': '<path d="M4 3v17h17"/><path d="m7 14 4-5 4 3 5-7"/><path d="M16 5h4v4"/><circle cx="7" cy="14" r="1"/><circle cx="11" cy="9" r="1"/>',
       'security-management': '<path d="M6 4h12a1 1 0 0 1 1 1v16H5V5a1 1 0 0 1 1-1Z"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 12 2 2 5-5M8 18h8"/>',
-      'security-disposal': '<path d="M12 2.5 21 6v6c0 5-5.2 8-9 9.5C8.2 20 3 17 3 12V6z"/><path d="m13 6-5 7h4l-1 5 6-8h-4z"/>',
+      'attack-blocking': '<path d="M12 2.5 21 6v6c0 5-5.2 8-9 9.5C8.2 20 3 17 3 12V6z"/><path d="m13 6-5 7h4l-1 5 6-8h-4z"/>',
       'resource-management': '<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/><path d="M12 13v8"/>',
       'system-management': '<path d="m9 3-1 3-3 1-2 4 2 3 1 3 4 3 3-1 3-1 3-4-1-3-1-3-4-2z"/><circle cx="12" cy="11.5" r="3.5"/>',
       bell: '<path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4M12 2v2"/>',
@@ -162,8 +166,14 @@
     const activeClass = currentContext && group.id === currentContext.group.id ? " is-active" : "";
     const id = escapeHtml(group.id);
     const label = escapeHtml(group.label);
-    const dropdownItems = group.children.map(renderDropdownItem).join("");
+    const dropdownItems = group.children.filter(item => item.showInNavigation !== false).map(renderDropdownItem).join("");
     const caption = '<span class="primary-menu-icon" aria-hidden="true">' + icon(group.id) + '</span><span>' + label + '</span>';
+    if (!group.children.length && group.href) {
+      const current = activeClass ? ' aria-current="page"' : '';
+      return '<div class="primary-menu-item" data-primary-menu="' + id + '">' +
+        '<a class="primary-menu-button' + activeClass + '"' + current + ' href="' +
+        escapeHtml(resolvePageUrl(group.href)) + '">' + caption + '</a></div>';
+    }
     const toggle = ' type="button" data-primary-toggle="' + id + '" aria-expanded="false" aria-haspopup="true"';
     const primary = group.primaryHref
       ? '<a class="primary-menu-button' + activeClass + '" href="' + escapeHtml(resolveProjectUrl(group.primaryHref)) + '">' + caption + '</a>' +
@@ -197,9 +207,9 @@
       '<span class="brand-copy"><strong>国家电网</strong><small>STATE GRID</small></span>' +
       "</a>" +
       '<nav class="primary-menu primary-menu--left" aria-label="一级功能菜单（左侧）">' +
-      navigation.slice(0, 4).map(renderPrimaryGroup).join('') + '</nav>' +
+      navigation.slice(0, -2).map(renderPrimaryGroup).join('') + '</nav>' +
       '<nav class="primary-menu primary-menu--right" aria-label="一级功能菜单（右侧）">' +
-      navigation.slice(4).map(renderPrimaryGroup).join('') + '</nav>' +
+      navigation.slice(-2).map(renderPrimaryGroup).join('') + '</nav>' +
       '<div class="app-header__utilities" aria-label="平台辅助操作">' +
       '<button class="header-utility-button header-utility-button--compact" type="button" aria-label="消息通知" ' +
       'data-header-notifications>' + icon('bell') + '</button>' +

@@ -180,7 +180,6 @@
   // Functional navigation is independent of deployment form and confirmed runtime models.
   const assetViews = [
     { id:"host", title:"工作站/服务器", section:"主机", types:["主机","服务器","网管服务器","工作站","终端","网管终端"] },
-    { id:"kvm", title:"KVM", section:"主机", types:["KVM"], optional:true },
     { id:"switch", title:"交换机", section:"网络设备", types:["交换机"] },
     { id:"router", title:"路由器", section:"网络设备", types:["路由器"] },
     { id:"firewall", title:"防火墙", section:"安防设备", types:["防火墙"] },

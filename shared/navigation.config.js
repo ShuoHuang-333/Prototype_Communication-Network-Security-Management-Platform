@@ -28,21 +28,12 @@
         {
           id: "network-architecture",
           pageId: "security-overview.network-architecture",
-          label: "网络架构安全监测",
+          label: "网络空间监测",
           icon: "▦",
           href: "pages/security-overview/network-architecture/network-architecture-security-monitoring.html",
           spec: {
             document: "docs/安全全景监测/网络架构安全监测/网络架构安全监测需求规范.docx"
           },
-          ready: true
-        },
-        {
-          id: "baseline-security",
-          pageId: "security-overview.baseline-security",
-          label: "基线安全监测",
-          icon: "▤",
-          href: "pages/security-overview/baseline-security/baseline-security-monitoring.html",
-          spec: { document: "docs/安全全景监测/基线安全监测/基线安全监测页需求规范.docx" },
           ready: true
         },
         {
@@ -60,13 +51,13 @@
           label: "运维管理安全监测",
           icon: "▧",
           href: "pages/security-overview/operation-management-security/operation-management-security-monitoring.html",
-          spec: {},
           ready: true
         },
         {
           id: "network-attack",
           pageId: "security-overview.network-attack",
           label: "网络攻击监测",
+          showInNavigation: false,
           icon: "◇",
           href: "pages/security-overview/network-attack/network-attack-monitoring.html",
           spec: { document: "docs/安全全景监测/网络攻击监测/网络攻击监测页需求规范.docx" },
@@ -83,6 +74,7 @@
         }
       ]
     },
+    /* 安全态势分析暂时停用。
     {
       id: "situation-analysis",
       label: "安全态势分析",
@@ -122,18 +114,21 @@
         }
       ]
     },
+    */
     {
       id: "security-management",
       label: "安全管理",
       icon: "▣",
       children: [
         {
-          id: "security-check",
-          pageId: "security-management.security-check",
-          label: "安全核查",
+          id: "security-assessment",
+          pageId: "security-management.security-assessment",
+          previousPageId: "security-overview.baseline-security",
+          label: "安全评估",
           icon: "✓",
-          href: "pages/security-management/security-check/security-check.html",
-          ready: false
+          href: "pages/security-management/security-assessment/security-assessment.html",
+          spec: { document: "docs/安全全景监测/基线安全监测/基线安全监测页需求规范.docx" },
+          ready: true
         },
         {
           id: "hidden-danger-inspection",
@@ -142,6 +137,14 @@
           icon: "!",
           href: "pages/security-management/hidden-danger-inspection/hidden-danger-inspection.html",
           ready: false
+        },
+        {
+          id: "vertical-control",
+          pageId: "security-management.vertical-control",
+          label: "纵向管控",
+          icon: "⇅",
+          href: "pages/security-management/vertical-control/vertical-control.html",
+          ready: true
         },
         {
           id: "security-audit",
@@ -154,43 +157,11 @@
       ]
     },
     {
-      id: "security-disposal",
-      label: "安全处置",
-      icon: "◆",
-      children: [
-        {
-          id: "security-rectification",
-          pageId: "security-disposal.security-rectification",
-          label: "安全整改",
-          icon: "✓",
-          href: "pages/security-disposal/security-rectification/security-rectification.html",
-          ready: false
-        },
-        {
-          id: "attack-traceback",
-          pageId: "security-disposal.attack-traceback",
-          label: "攻击溯源",
-          icon: "⌕",
-          href: "pages/security-disposal/attack-traceback/attack-traceback.html",
-          ready: false
-        },
-        {
-          id: "attack-blocking",
-          pageId: "security-disposal.attack-blocking",
-          label: "攻击阻断",
-          icon: "⊘",
-          href: "pages/security-disposal/attack-blocking/attack-blocking.html",
-          ready: false
-        },
-        {
-          id: "joint-defense",
-          pageId: "security-disposal.joint-defense",
-          label: "联防联控",
-          icon: "⌘",
-          href: "pages/security-disposal/joint-defense/joint-defense.html",
-          ready: false
-        }
-      ]
+      id: "attack-blocking",
+      pageId: "attack-blocking.home",
+      label: "攻击阻断",
+      href: "pages/attack-blocking/index.html",
+      children: []
     },
     {
       id: "resource-management",

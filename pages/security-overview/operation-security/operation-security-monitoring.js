@@ -836,12 +836,17 @@
     if (!expiries.length) return;
     expiryTimer = window.setTimeout(() => { renderKpis(); renderRows(); renderDetail(); scheduleExpiryRefresh(); }, Math.min(Math.min(...expiries) - now + 20, 2147483647));
   }
+  function readProvinceRecords() {
+    return inventory.sites.flatMap(region => inventory.getSiteAssets(region))
+      .filter(asset => asset.type !== "KVM")
+      .map(makeRecord);
+  }
   function loadProvince() {
     closeDetail(false);
     listViews.forEach(state => state.controls.close(false));
     listViews.clear();
     paging.list.page = 1;
-    records = inventory.sites.flatMap(region => inventory.getSiteAssets(region)).map(makeRecord);
+    records = readProvinceRecords();
     renderAssetViews(); renderKpis(); renderRows(); scheduleExpiryRefresh();
   }
   document.addEventListener("DOMContentLoaded", function () {
@@ -924,7 +929,7 @@
     });
     // An explicit runtime snapshot can replace the page-local preview fixture.
     window.addEventListener("operation-runtime-updated", () => {
-      records = inventory.sites.flatMap(region => inventory.getSiteAssets(region)).map(makeRecord);
+      records = readProvinceRecords();
       if (detailAssetId && !records.some(record => record.asset.id===detailAssetId)) closeDetail(false);
       renderAssetViews(); renderKpis(); renderRows(); renderDetail(); scheduleExpiryRefresh();
     });

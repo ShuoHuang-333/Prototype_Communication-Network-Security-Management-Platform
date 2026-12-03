@@ -1105,7 +1105,6 @@
     page.dataset.region = isShanghai ? "shanghai" : "fujian";
     page.setAttribute("aria-label", title);
     document.getElementById("architecture-title").textContent = title;
-    document.title = title + " - 电力通信网网络安全监测平台";
     document.querySelector("[data-overview-view]").setAttribute("aria-label", regionName + "传输网管网架构工作区");
 
     controlCenterRow.innerHTML = "";
@@ -1792,7 +1791,7 @@
     const detailStatus = document.querySelector("[data-detail-status]");
 
     document.querySelectorAll('.primary-dropdown__item[href]').forEach(function (link) {
-      if (!/\/(baseline-security|operation-security|network-attack)\//.test(link.pathname)) return;
+      if (!/\/(security-assessment|operation-security|network-attack)\//.test(link.pathname)) return;
       const url = new URL(link.href);
       url.searchParams.delete("site");
       link.href = url.href;
