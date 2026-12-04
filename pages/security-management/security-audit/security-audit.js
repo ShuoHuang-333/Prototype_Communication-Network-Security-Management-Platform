@@ -1,213 +1,630 @@
 (function () {
   'use strict';
-  const data = window.SecurityAuditData;
-  const inventory = window.PlatformSiteInventory;
-  const $ = id => document.getElementById(id);
-  const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const resultNames = ['成功', '失败', '未知'];
-  const analysisNames = { matched: '已匹配标签', unmatched: '未匹配标签' };
-  const labelName = code => data.labels[code]?.name || '未找到标签名称';
-  const labelStateText = event => analysisNames[data.analysisState(event)] || '—';
-  const state = { mode: 'asset', selected: '', view: 'table', page: 1, pageSize: 20, objectQuery: '', eventQuery: '', sort: 'desc', day: '', drill: '', filters: {} };
-  let dataset, site, modalEvent, restoreFocus, noticeTimer;
-  const assetFor = id => dataset.assets.find(a => a.id === id);
-  const shortName = id => assetFor(id)?.name.split(' · ').slice(1).join(' · ') || id;
-  const accountKey = record => record.actor ? record.actor.assetId + '::' + record.actor.user : '';
-  const formatTime = time => time.slice(0, 19).replace('T', ' ');
-  const analysisPill = e => data.analysisState(e) === 'matched' ? '<button class="audit-pill matched audit-label-button" data-label-detail="' + escape(e.id) + '" aria-label="查看 ' + escape(formatTime(e.time)) + ' 匹配的标签" title="查看匹配标签">已匹配标签</button>' : '<span class="audit-pill"' + (data.analysisState(e) === null ? ' title="行为结果未提供安全标签集合，不能判断标签匹配情况"' : '') + '>' + labelStateText(e) + '</span>';
-  const resultPill = e => '<span class="audit-pill ' + (e.result === 0 ? 'success' : e.result === 1 ? 'fail' : '') + '">' + resultNames[e.result] + '</span>';
-  const empty = (title, note = '') => '<div class="audit-empty">' + escape(title) + (note ? '<small>' + escape(note) + '</small>' : '') + '</div>';
-  function notify(text) { $('audit-notice').textContent = text; clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { $('audit-notice').textContent = ''; }, 4000); }
-  function withinTime(e) { const day = e.time.slice(0, 10); return day >= state.filters.start && day <= state.filters.end; }
-  function baseRecords() {
-    return dataset.records.filter(e => withinTime(e) &&
-      (state.mode === 'asset' || (e.actor && data.isHost(assetFor(e.actor.assetId)))) &&
-      (!state.filters.type || data.catalog[e.model].category === state.filters.type) &&
-      (state.filters.result === '' || e.result === Number(state.filters.result)) &&
-      (!state.filters.analysis || data.analysisState(e) === state.filters.analysis));
+  const SD = window.SecurityAuditData;
+  const layers = window.PlatformContentLayers;
+  const sites = new Map(SD.sites.map(site => [site.id, site]));
+  const selectedSite = sites.get(new URLSearchParams(window.location.search).get('site'));
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const BASE = SD.referenceEnd;
+  const fmtTime = (iso) => (iso ? iso.slice(0, 10) + ' ' + iso.slice(11, 19) : '');
+  const shortName = (full) => { const i = String(full).indexOf(' · '); return i > -1 ? String(full).slice(i + 3) : String(full); };
+  // 墙钟时间平移（会话时间带 +08:00，直接在字面墙钟上加分钟，避免 UTC 偏移）
+  const wallAdd = (iso, mins) => new Date(Date.parse(iso.slice(0, 19) + 'Z') + mins * 60000).toISOString().slice(0, 19).replace('T', ' ');
+
+  const state = {
+    site: selectedSite, login: 'SSH登录', start: '', end: BASE,
+    hostSort: { key: 'last', dir: 'desc' }, linkSort: { key: 'end', dir: 'desc' },
+    expandHost: '', expandLink: '', drawerOpen: false,
+    // 人员审计
+    psite: selectedSite, plogin: 'SSH登录', pstart: '', pend: BASE,
+    pSort: { key: 'start', dir: 'desc' }, pExpand: '',
+    pCols: { user: true, host: true, start: true, end: true, chain: true }
+  };
+
+  const datasets = new Map(SD.sites.map(site => [site, SD.forSite(site)]));
+  const sessionRecords = new Map();
+  datasets.forEach((data, site) => data.sessions.forEach(session => {
+    const asset = data.assets.find(item => item.id === session.assetId);
+    sessionRecords.set(session.id, { s: session, asset, ds: data });
+  }));
+
+  function querySessions({ site, login, start, end }) {
+    return (site ? [site] : SD.sites).flatMap(region => datasets.get(region).sessions.filter(session => {
+      const day = session.login.slice(0, 10);
+      return session.loginType === login && day >= start && day <= end;
+    }));
   }
-  function involves(e, id) { return e.assetId === id || (e.relatedAssetIds || []).includes(id); }
-  function scopedRecords() { return baseRecords().filter(e => !state.selected || (state.mode === 'asset' ? involves(e, state.selected) : accountKey(e) === state.selected)); }
-  function visibleRecords() {
-    return scopedRecords().filter(e => (!state.day || e.time.startsWith(state.day)) && (!state.drill || data.matchedLabels(e).some(label => label.L === state.drill)) &&
-      (!state.eventQuery || [e.content, e.target, e.actor?.user, e.session?.sourceIp, shortName(e.assetId), ...Object.values(e.details), ...data.matchedLabels(e).flatMap(label => [label.L, labelName(label.L)])].join(' ').toLowerCase().includes(state.eventQuery)))
-      .sort((a, b) => (state.sort === 'desc' ? -1 : 1) * a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
-  }
-  function objects() {
-    if (state.mode === 'asset') return dataset.assets.map(a => ({ key: a.id, name: shortName(a.id), sub: a.type, match: a.name + a.type, asset: a }));
-    const map = new Map();
-    dataset.records.filter(e => e.actor && data.isHost(assetFor(e.actor.assetId))).forEach(e => {
-      map.set(accountKey(e), { key: accountKey(e), name: e.actor.user, sub: shortName(e.actor.assetId), match: e.actor.user + assetFor(e.actor.assetId).name, asset: assetFor(e.actor.assetId) });
+
+  function sessionById(id) { return sessionRecords.get(id); }
+
+  function hostRows() {
+    const ipQuery = $('sa2-host-ip').value.trim();
+    const hosts = new Map();
+    querySessions(state).forEach(session => {
+      const { asset, ds } = sessionById(session.id);
+      const ip = ds.ipFor(asset);
+      if (ipQuery && !ip.includes(ipQuery)) return;
+      if (!hosts.has(asset.id)) hosts.set(asset.id, { asset, ip, region: asset.site, sessions: [], last: '' });
+      const host = hosts.get(asset.id);
+      host.sessions.push(session);
+      if (session.login > host.last) host.last = session.login;
     });
-    return [...map.values()];
+    return [...hosts.values()];
   }
-  function renderObjects() {
-    const rows = baseRecords();
-    const all = objects();
-    const filtered = all.filter(o => o.match.toLowerCase().includes(state.objectQuery));
-    $('audit-objects-title').textContent = state.mode === 'asset' ? '审计资产' : '主机账户';
-    $('audit-object-count').textContent = all.length + (state.mode === 'asset' ? ' 项资产' : ' 个账户');
-    $('audit-search-label').textContent = state.mode === 'asset' ? '查找资产' : '查找账户 / 所属主机';
-    $('audit-object-search').placeholder = state.mode === 'asset' ? '资产名称 / 类型' : '账户名 / 主机名';
-    $('audit-object-footer').textContent = state.mode === 'asset' ? '保留无记录资产；无记录不代表无风险。' : '账户按所属主机区分，不合并同名账户，不推定实名人员。';
-    $('audit-search-note').textContent = state.mode === 'asset' ? '资产记录数随查询条件联动' : '仅列出有账户归属证据的主机操作';
-    function objectButton(key, name, sub, count) { return '<button class="audit-object ' + (state.selected === key ? 'is-selected' : '') + '" data-object="' + escape(key) + '" aria-pressed="' + (state.selected === key) + '"><span class="audit-object-name"><b>' + escape(name) + '</b><span class="audit-object-count">' + count + '</span></span><small>' + escape(sub) + '</small></button>'; }
-    $('audit-object-list').innerHTML = objectButton('', state.mode === 'asset' ? '全部资产' : '全部主机账户', inventory.getSiteLabel(site) + ' · 当前查询范围', rows.length) +
-      (filtered.map(o => { const events = rows.filter(e => state.mode === 'asset' ? involves(e, o.key) : accountKey(e) === o.key); const matched = events.filter(e => data.analysisState(e) === 'matched').length;
-        return objectButton(o.key, o.name, o.sub + (matched ? ' · ' + matched + ' 条已匹配标签' : !events.length ? ' · 当前条件无记录' : ''), events.length); }).join('') || empty('未找到匹配对象', '请调整名称或类型关键词'));
+
+  function createPager(id, render) {
+    const control = $(id);
+    const previous = control.querySelector('[data-page-action="prev"]');
+    const next = control.querySelector('[data-page-action="next"]');
+    const size = control.querySelector('[data-page-size]');
+    const jump = control.querySelector('[data-page-jump]');
+    let page = 1, count = 1;
+    const move = requested => { page = Math.min(count, Math.max(1, Math.trunc(Number(requested)) || 1)); render(); };
+    previous.addEventListener('click', () => move(page - 1));
+    next.addEventListener('click', () => move(page + 1));
+    size.addEventListener('change', () => move(1));
+    jump.addEventListener('change', () => move(jump.value));
+    jump.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); move(jump.value); }
+    });
+    return {
+      reset() { page = 1; },
+      slice(rows) {
+        const width = Number(size.value);
+        count = Math.max(1, Math.ceil(rows.length / width));
+        page = Math.min(count, page);
+        previous.disabled = page === 1;
+        next.disabled = page === count;
+        jump.value = page;
+        jump.max = count;
+        jump.disabled = !rows.length;
+        control.querySelector('[data-total]').textContent = '总共 ' + rows.length + ' 条数据';
+        control.querySelector('[data-page-number]').textContent = String(page);
+        return rows.slice((page - 1) * width, page * width);
+      }
+    };
   }
-  function renderSummary() {
-    const selected = objects().find(o => o.key === state.selected);
-    $('audit-selection-title').textContent = selected ? selected.name + (state.mode === 'account' ? ' @ ' + selected.sub : '') : state.mode === 'asset' ? '全部资产' : '全部主机账户';
-    $('audit-selection-description').textContent = inventory.getSiteLabel(site) + (selected && state.mode === 'asset' ? ' · ' + selected.sub : '') + ' · 概览按查询条件与所选对象统计';
-    const rows = scopedRecords();
-    const matched = rows.filter(e => data.analysisState(e) === 'matched');
-    const unmatched = rows.filter(e => data.analysisState(e) === 'unmatched');
-    const entities = new Set(matched.map(e => state.mode === 'asset' ? e.assetId : accountKey(e)));
-    $('audit-kpis').innerHTML = [ ['历史行为', rows.length, '条', ''], ['已匹配标签', matched.length, '条', 'attention'], ['未匹配标签', unmatched.length, '条', ''], [state.mode === 'asset' ? '涉及标签的资产' : '涉及标签的账户', entities.size, '个', 'attention'] ].map(k => '<div class="audit-kpi ' + k[3] + '"><span>' + k[0] + '</span><strong>' + k[1] + '<small>' + k[2] + '</small></strong></div>').join('');
-    const dayCounts = new Map();
-    for (let t = Date.parse(state.filters.start + 'T00:00:00Z'); t <= Date.parse(state.filters.end + 'T00:00:00Z'); t += 86400000) dayCounts.set(new Date(t).toISOString().slice(0, 10), 0);
-    rows.forEach(e => dayCounts.set(e.time.slice(0, 10), dayCounts.get(e.time.slice(0, 10)) + 1));
-    const max = Math.max(1, ...dayCounts.values());
-    $('audit-chart-caption').textContent = rows.length ? '按日统计 · 点击下钻明细' : '当前条件无记录';
-    $('audit-chart').innerHTML = !rows.length ? empty('暂无行为分布', '请调整时间或筛选条件') : [...dayCounts].map(([day, count], i) => '<button class="audit-chart-col ' + (state.day === day ? 'is-active' : '') + '" data-day="' + day + '" aria-label="' + day + '，' + count + '条行为" title="' + day + '：' + count + ' 条"><span>' + count + '</span><span class="audit-chart-bar" style="height:' + Math.round(count / max * 56) + 'px"></span><span>' + (dayCounts.size <= 10 || i % 5 === 0 || i === dayCounts.size - 1 ? day.slice(5) : '·') + '</span></button>').join('');
-    const counts = new Map();
-    matched.forEach(event => new Set(data.matchedLabels(event).map(label => label.L)).forEach(code => counts.set(code, (counts.get(code) || 0) + 1)));
-    $('audit-findings').innerHTML = counts.size ? [...counts].map(([code, count]) => '<button class="audit-finding" data-drill="' + escape(code) + '"><span>' + escape(labelName(code)) + '<small>' + escape(code) + ' · ' + escape(data.labels[code]?.tactic || '') + '</small></span><span>' + count + ' 条 →</span></button>').join('') : '<div class="audit-finding"><span>当前条件下无已匹配标签的行为</span></div>';
+
+  const hostsPager = createPager('sa2-host-pagination', renderHosts);
+  const personnelPager = createPager('sa2-person-pagination', renderPersonnel);
+
+  function sortRows(rows, sort, keys) {
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    return rows.slice().sort((a, b) => {
+      const va = keys[sort.key](a), vb = keys[sort.key](b);
+      return va === vb ? 0 : (va < vb ? -dir : dir);
+    });
   }
-  function renderHistory() {
-    const rows = visibleRecords();
-    const pageSize = state.pageSize;
-    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-    state.page = Math.min(state.page, pages);
-    const pageRows = rows.slice((state.page - 1) * pageSize, state.page * pageSize);
-    $('audit-row-count').textContent = rows.length + ' 条' + (state.day ? ' · ' + state.day : '') + (state.drill ? ' · ' + state.drill : '');
-    $('audit-clear-drill').hidden = !state.day && !state.drill;
-    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
-    function actorText(e) { return e.actor ? escape(e.actor.user) + '<small>' + escape(e.actor.basis) + '</small>' : '未关联账户<small>仅追溯资产行为</small>'; }
-    if (!rows.length) $('audit-history-body').innerHTML = empty('当前条件下无行为记录', '可放宽日期、标签匹配或内容检索条件；无记录不代表未发生行为。');
-    else if (state.view === 'table') $('audit-history-body').innerHTML = '<table class="audit-table"><colgroup><col style="width:154px"><col style="width:198px"><col style="width:132px"><col style="width:144px"><col><col style="width:80px"><col style="width:112px"><col style="width:64px"></colgroup><thead><tr><th>发生时间</th><th>所属资产</th><th>操作账户</th><th>行为类型 / 具体行为</th><th>行为内容 / 作用对象</th><th>结果</th><th>标签匹配</th><th>操作</th></tr></thead><tbody>' + pageRows.map(e => '<tr><td>' + e.time.slice(0, 10) + '<small>' + e.time.slice(11, 19) + '</small></td><td>' + escape(shortName(e.assetId)) + '<small>' + escape(assetFor(e.assetId).type) + '</small></td><td>' + actorText(e) + '</td><td>' + data.categories[data.catalog[e.model].category] + '<small>' + data.catalog[e.model].name + ' · ' + data.catalog[e.model].actions[e.type] + '</small></td><td>' + escape(e.content) + '</td><td>' + resultPill(e) + '</td><td>' + analysisPill(e) + '</td><td><button class="audit-link" data-detail="' + e.id + '" aria-label="查看 ' + escape(formatTime(e.time) + ' ' + e.content) + '">详情</button></td></tr>').join('') + '</tbody></table>';
-    else $('audit-history-body').innerHTML = '<div class="audit-timeline">' + pageRows.map(e => '<article><header><time>' + formatTime(e.time) + '</time><button class="audit-link" data-detail="' + e.id + '">' + escape(e.content) + '</button>' + resultPill(e) + analysisPill(e) + '</header><p>' + escape(shortName(e.assetId)) + ' · ' + escape(e.actor?.user || '未关联账户') + ' · ' + data.categories[data.catalog[e.model].category] + ' · ' + data.catalog[e.model].name + '</p></article>').join('') + '</div>';
-    $('audit-page-info').textContent = '总共 ' + rows.length + ' 条数据';
-    $('audit-page-number').textContent = state.page;
-    $('audit-page-number').setAttribute('aria-label', '第 ' + state.page + ' 页，共 ' + pages + ' 页');
-    $('audit-page-number').title = '第 ' + state.page + ' 页，共 ' + pages + ' 页';
-    $('audit-page-jump').max = pages;
-    $('audit-page-jump').value = state.page;
-    $('audit-page-jump').disabled = !rows.length;
-    $('audit-prev').disabled = state.page <= 1;
-    $('audit-next').disabled = state.page >= pages;
-    $('audit-export').disabled = !rows.length;
-    $('audit-history-body').scrollTop = 0;
+
+  const HOST_KEYS = { name: (h) => h.asset.name, ip: (h) => h.ip, region: (h) => h.region, last: (h) => h.last };
+  const LINK_KEYS = { start: (s) => s.login, end: (s) => s.end || s.login };
+
+  function sortBtn(kind, key, label, sort) {
+    const on = sort.key === key;
+    return '<th aria-sort="' + (on ? (sort.dir === 'desc' ? 'descending' : 'ascending') : 'none') + '"><button class="audit-sort' + (on ? ' is-active' : '') + '" data-' + kind + 'sort="' + key + '" title="按' + label + '排序">' + label + (on ? '<span class="audit-sort-arrow">' + (sort.dir === 'desc' ? '↓' : '↑') + '</span>' : '') + '</button></th>';
   }
-  function render() { renderObjects(); renderSummary(); renderHistory(); }
-  function jumpToPage() {
-    const pages = Math.max(1, Math.ceil(visibleRecords().length / state.pageSize));
-    const page = Number($('audit-page-jump').value);
-    if (!Number.isSafeInteger(page) || page < 1 || page > pages) {
-      $('audit-page-jump').value = state.page;
-      notify('请输入 1 至 ' + pages + ' 之间的整数页码。');
+
+  function chainText(s) {
+    const hops = s.hops && s.hops.length ? s.hops : [{ src: s.sourceIp, dst: s.destIp, user: s.user }];
+    const parts = [esc(hops[0].src)];
+    hops.forEach((hp) => parts.push(esc(hp.dst) + (hp.user && hp.user !== '—' ? '(' + esc(hp.user) + ')' : '')));
+    return parts.join(' &gt;&gt;&gt; ');
+  }
+
+  function renderHosts() {
+    const rows = sortRows(hostRows(), state.hostSort, HOST_KEYS);
+    const hostPage = hostsPager.slice(rows);
+    $('sa2-host-title').textContent = state.login + '行为';
+    $('sa2-host-count').textContent = rows.length + ' 台主机';
+    const head = '<tr><th aria-label="展开"></th>' + sortBtn('h', 'name', '主机名', state.hostSort) + sortBtn('h', 'ip', '主机IP', state.hostSort) + sortBtn('h', 'region', '区域', state.hostSort) + sortBtn('h', 'last', '最新一次登录时间', state.hostSort) + '</tr>';
+    const body = rows.length ? hostPage.map((h) => {
+      const open = state.expandHost === h.asset.id;
+      return '<tr class="sa2-host-main"><td><button class="audit-expand" data-host="' + esc(h.asset.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? '收起' : '展开') + '链路信息列表">' + (open ? '−' : '＋') + '</button></td><td>' + esc(shortName(h.asset.name)) + '</td><td>' + esc(h.ip) + '</td><td>' + esc(h.region) + '</td><td class="audit-time">' + esc(fmtTime(h.last)) + '</td></tr>' + (open ? linkTable(h) : '');
+    }).join('') : '<tr><td colspan="5" class="sa2-none">当前条件下无' + esc(state.login) + '行为记录</td></tr>';
+    $('sa2-host-body').innerHTML = '<table class="audit-table sa2-host-table"><colgroup><col style="width:48px"><col><col><col><col></colgroup><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  }
+
+  function linkTable(h) {
+    if (state.login === '本机登录') return localLinkTable(h); // 本机：源与目的同为本机，只列本机IP
+    if (state.login === 'Xmanager登录') return xmLinkTable(h);
+    const rows = sortRows(h.sessions, state.linkSort, LINK_KEYS);
+    const body = rows.map((s) => {
+      const open = state.expandLink === s.id;
+      return '<tr class="sa2-link-main"><td><button class="audit-expand" data-link="' + esc(s.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? '收起' : '展开') + '链路分段信息">' + (open ? '−' : '＋') + '</button></td><td class="audit-time">' + esc(fmtTime(s.login)) + '</td><td class="audit-time">' + (s.end ? esc(fmtTime(s.end)) : '<span class="audit-chain-active">链路连接中</span>') + '</td><td>' + chainText(s) + '</td></tr>' + (open ? segTable(s) : '');
+    }).join('');
+    const lhead = '<tr><th aria-label="展开"></th>' + sortBtn('l', 'start', '开始时间', state.linkSort) + sortBtn('l', 'end', '结束时间', state.linkSort) + '<th>链路信息</th></tr>';
+    return '<tr class="sa2-expand-row"><td colspan="5"><div class="sa2-link-wrap"><table class="audit-table sa2-link-table"><colgroup><col style="width:48px"><col style="width:195px"><col style="width:195px"><col></colgroup><thead>' + lhead + '</thead><tbody>' + (rows.length ? body : '<tr><td colspan="4" class="sa2-none">该主机在查询范围内无' + esc(state.login) + '会话</td></tr>') + '</tbody></table></div></td></tr>';
+  }
+
+  /* 本机 模式链路列表：本机登录的源与目的同为该主机，只列本机IP，无源IP/目的IP 两列 */
+  function localLinkTable(h) {
+    const rows = sortRows(h.sessions, state.linkSort, LINK_KEYS);
+    const body = rows.map((s) => '<tr class="sa2-link-main"><td>' + esc(s.user) + '</td><td>' + esc(s.destIp) + '</td><td class="audit-time">' + esc(fmtTime(s.login)) + '</td><td class="audit-time">' + (s.end ? esc(fmtTime(s.end)) : '<span class="audit-chain-active">链路连接中</span>') + '</td><td><button class="audit-link" data-ops="' + esc(s.id) + '">操作记录</button></td></tr>').join('');
+    const lhead = '<tr><th>用户名</th><th>本机IP</th>' + sortBtn('l', 'start', '开始时间', state.linkSort) + sortBtn('l', 'end', '结束时间', state.linkSort) + '<th>操作</th></tr>';
+    return '<tr class="sa2-expand-row"><td colspan="5"><div class="sa2-link-wrap"><table class="audit-table sa2-link-table"><colgroup><col style="width:110px"><col style="width:200px"><col style="width:190px"><col style="width:195px"><col></colgroup><thead>' + lhead + '</thead><tbody>' + (rows.length ? body : '<tr><td colspan="5" class="sa2-none">该主机在查询范围内无本机登录会话</td></tr>') + '</tbody></table></div></td></tr>';
+  }
+
+  /* Xmanager 模式链路列表：用户名/源IP/目的IP/开始/结束/操作，无分段展开，行内直接操作记录 */
+  function xmLinkTable(h) {
+    const rows = sortRows(h.sessions, state.linkSort, LINK_KEYS);
+    const body = rows.map((s) => '<tr class="sa2-link-main"><td>' + esc(s.user) + '</td><td>' + esc(s.sourceIp) + '</td><td>' + esc(s.destIp) + '</td><td class="audit-time">' + esc(fmtTime(s.login)) + '</td><td class="audit-time">' + (s.end ? esc(fmtTime(s.end)) : '<span class="audit-chain-active">链路连接中</span>') + '</td><td><button class="audit-link" data-ops="' + esc(s.id) + '">操作记录</button></td></tr>').join('');
+    const lhead = '<tr><th>用户名</th><th>源IP</th><th>目的IP</th>' + sortBtn('l', 'start', '开始时间', state.linkSort) + sortBtn('l', 'end', '结束时间', state.linkSort) + '<th>操作</th></tr>';
+    return '<tr class="sa2-expand-row"><td colspan="5"><div class="sa2-link-wrap"><table class="audit-table sa2-link-table"><colgroup><col style="width:110px"><col style="width:170px"><col style="width:170px"><col style="width:190px"><col style="width:195px"><col></colgroup><thead>' + lhead + '</thead><tbody>' + (rows.length ? body : '<tr><td colspan="6" class="sa2-none">该主机在查询范围内无Xmanager会话</td></tr>') + '</tbody></table></div></td></tr>';
+  }
+
+  function segTable(s, colspan) {
+    const hops = s.hops && s.hops.length ? s.hops : [{ src: s.sourceIp, dst: s.destIp, user: s.user, login: s.login, end: s.end }];
+    const rows = hops.map((hp, i) => '<tr><td>' + esc(hp.src) + '</td><td>' + esc(hp.dst) + '</td><td class="audit-time">' + esc(fmtTime(hp.login || s.login)) + '</td><td class="audit-time">' + (hp.end ? esc(fmtTime(hp.end)) : '<span class="audit-chain-active">链路连接中</span>') + '</td><td>' + esc(hp.user || s.user) + '</td><td><button class="audit-link" data-ops="' + esc(s.id) + '">操作记录</button></td></tr>').join('');
+    return '<tr class="sa2-expand-row"><td colspan="' + (colspan || 4) + '"><div class="sa2-seg-wrap"><table class="audit-table sa2-seg-table"><colgroup><col style="width:200px"><col style="width:200px"><col style="width:190px"><col style="width:195px"><col style="width:110px"><col></colgroup><thead><tr><th>源IP</th><th>目的IP</th><th>开始时间</th><th>结束时间</th><th>系统用户</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div></td></tr>';
+  }
+
+  /* ---------- 人员审计（用户维度）：SSH登录用户列表 → 链路具体行为 ---------- */
+  /* SSH登录：用户名/主机名/开始/结束/链路信息（IP >>> IP(用户) 单条路径），点击＋展开链路具体行为；
+     Xmanager登录：与参考界面一致 —— 用户名/源IP/目的IP/开始/结束/链路信息（源 >>> 目的(用户)）/操作，行内操作记录，无分段展开；
+     本机登录：与行为审计本机链路列表一致 —— 用户名/本机IP/开始/结束/操作（本机IP与主机IP一致），行内操作记录，无分段展开 */
+  const P_BASE = [
+    { key: 'user', label: '用户名', width: 110, sort: 'user' },
+    { key: 'host', label: '主机名', width: 210, sort: 'host' }
+  ];
+  const P_TIME = [
+    { key: 'start', label: '开始时间', width: 190, sort: 'start' },
+    { key: 'end', label: '结束时间', width: 195, sort: 'end' }
+  ];
+  const P_CHAIN = { key: 'chain', label: '链路信息', width: 0, pick: 'chain' };
+  const P_PICKS = ['user', 'host', 'start', 'end', 'chain'];
+  function pIsXm() { return state.plogin === 'Xmanager登录'; }
+  function pIsLocal() { return state.plogin === '本机登录'; }
+  function pInline() { return pIsXm() || pIsLocal(); }
+  function pColDefs() {
+    let all;
+    if (pIsXm()) {
+      all = [P_BASE[0],
+             { key: 'src', label: '源IP', width: 150 },
+             { key: 'dst', label: '目的IP', width: 150 }]
+            .concat(P_TIME, [P_CHAIN], [{ key: 'op', label: '操作', width: 110 }]);
+    } else if (pIsLocal()) {
+      all = [P_BASE[0],
+             { key: 'local', label: '本机IP', width: 200 }]
+            .concat(P_TIME, [{ key: 'op', label: '操作', width: 110 }]);
+    } else {
+      all = P_BASE.concat(P_TIME, [P_CHAIN]);
+    }
+    return all.filter((c) => state.pCols[c.pick || c.key] !== false);
+  }
+  const P_KEYS = {
+    user: (r) => r.user, host: (r) => r.host,
+    start: (r) => r.s.login, end: (r) => (r.s.end || '9999-12-31T23:59:59')
+  };
+
+  function personRows() {
+    const username = $('sa2-p-user').value.trim().toLowerCase();
+    return querySessions({ site: state.psite, login: state.plogin, start: state.pstart, end: state.pend })
+      .filter(session => !username || session.user.toLowerCase().includes(username))
+      .map(session => {
+        const { asset } = sessionById(session.id);
+        return { s: session, asset, host: shortName(asset.name), user: session.user };
+      });
+  }
+
+  function renderPersonnel() {
+    const xm = pIsXm();
+    const inline = pInline();
+    const rows = sortRows(personRows(), state.pSort, P_KEYS);
+    const personnelPage = personnelPager.slice(rows);
+    const cols = pColDefs();
+    const colspan = cols.length + (inline ? 0 : 1);
+    $('sa2-person-title').textContent = state.plogin + '用户列表';
+    $('sa2-person-count').textContent = rows.length + ' 条链路';
+    $('sa2-person-hint').textContent = pIsLocal()
+      ? '默认按最新一次登录时间倒序；本机IP与主机IP一致，行内「操作记录」查看本机终端操作'
+      : xm
+        ? '默认按最新一次登录时间倒序；点击列头切换排序，行内「操作记录」查看终端操作'
+        : '默认按最新一次登录时间倒序；点击列头切换排序，点击＋展开链路具体行为';
+    // 属性列选择面板：Xmanager 无主机名列，本机模式无主机名与链路信息列，隐藏对应勾选框
+    const panel = $('sa2-colpanel');
+    const hostPick = panel.querySelector('input[data-pcol="host"]');
+    if (hostPick) hostPick.parentNode.style.display = xm || pIsLocal() ? 'none' : '';
+    const chainPick = panel.querySelector('input[data-pcol="chain"]');
+    if (chainPick) chainPick.parentNode.style.display = pIsLocal() ? 'none' : '';
+    const cg = '<colgroup>' + (inline ? '' : '<col style="width:48px">') + cols.map((c) => '<col' + (c.width ? ' style="width:' + c.width + 'px"' : '') + '>').join('') + '</colgroup>';
+    const head = '<tr>' + (inline ? '' : '<th aria-label="展开"></th>') + cols.map((c) => (c.sort ? sortBtn('p', c.sort, c.label, state.pSort) : '<th>' + c.label + '</th>')).join('') + '</tr>';
+    const body = rows.length ? personnelPage.map((r) => {
+      const open = state.pExpand === r.s.id;
+      const cells = cols.map((c) => {
+        if (c.key === 'user') return '<td>' + esc(r.user) + '</td>';
+        if (c.key === 'host') return '<td>' + esc(r.host) + '</td>';
+        if (c.key === 'start') return '<td class="audit-time">' + esc(fmtTime(r.s.login)) + '</td>';
+        if (c.key === 'end') return '<td class="audit-time">' + (r.s.end ? esc(fmtTime(r.s.end)) : '<span class="audit-chain-active">链路连接中</span>') + '</td>';
+        if (c.key === 'src') return '<td>' + esc(r.s.sourceIp) + '</td>';
+        if (c.key === 'dst') return '<td>' + esc(r.s.destIp) + '</td>';
+        if (c.key === 'local') return '<td>' + esc(r.s.sourceIp) + '</td>';
+        if (c.key === 'op') return '<td><button class="audit-link" data-ops="' + esc(r.s.id) + '">操作记录</button></td>';
+        return '<td class="sa2-chain-cell">' + chainText(r.s) + '</td>';
+      }).join('');
+      const lead = inline ? '' : '<td><button class="audit-expand" data-pexpand="' + esc(r.s.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? '收起' : '展开') + '链路具体行为列表">' + (open ? '−' : '＋') + '</button></td>';
+      return '<tr class="sa2-person-main">' + lead + cells + '</tr>' + (!inline && open ? segTable(r.s, colspan) : '');
+    }).join('') : '<tr><td colspan="' + colspan + '" class="sa2-none">当前条件下无' + esc(state.plogin) + '用户行为记录</td></tr>';
+    $('sa2-person-body').innerHTML = '<table class="audit-table sa2-person-table">' + cg + '<thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  }
+
+  /* ---------- 主机详细信息抽屉 ---------- */
+  const CMD_POOL = [
+    ['cat /etc/passwd', '/root'],
+    ['systemctl status nce-agent', '/opt/nce/bin'],
+    ['df -h', '/root'],
+    ['ls -l /var/log', '/var/log'],
+    ['tail -n 20 /var/log/messages', '/var/log'],
+    ['cd /opt/nce/conf && ls', '/opt/nce/conf'],
+    ['who', '/root'],
+    ['free -m', '/root']
+  ];
+  const seedOf = (str) => { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function commandsFor(s) {
+    const seed = seedOf(s.id);
+    const count = 4 + (seed % 2);
+    const cmds = [];
+    for (let k = 0; k < count; k++) {
+      const last = k === count - 1;
+      const tpl = last ? ['exit', '/root'] : CMD_POOL[(seed + k * 3) % CMD_POOL.length];
+      cmds.push({ cmd: tpl[0], path: tpl[1], time: wallAdd(s.login, 2 + k * 3) });
+    }
+    return cmds;
+  }
+
+  /* ---------- Shell 操作回放 ---------- */
+  const OUT_POOL = {
+    'cat /etc/passwd': ['root:x:0:0:root:/root:/bin/bash', 'bin:x:1:1:bin:/bin:/sbin/nologin', 'nceadm:x:1000:1000:NCE Oper User:/home/nceadm:/bin/bash'],
+    'systemctl status nce-agent': ['\u25cf nce-agent.service - NCE Monitor Agent', '   Loaded: loaded (/usr/lib/systemd/system/nce-agent.service; enabled)', '   Active: active (running) since Thu 2026-09-24 09:12:05 CST', ' Main PID: 2317 (nce-agent)'],
+    'df -h': ['Filesystem      Size  Used Avail Use% Mounted on', '/dev/sda2        99G   37G   57G  40% /', 'tmpfs            16G     0   16G   0% /dev/shm'],
+    'ls -l /var/log': ['total 512', '-rw------- 1 root root   18K Oct  1 03:34 messages', '-rw------- 1 root root   42K Oct  1 03:34 secure', 'drwxr-xr-x 2 root root  4.0K Sep 24 09:12 audit'],
+    'tail -n 20 /var/log/messages': ['Oct  1 03:34:01 p2000 systemd: Starting Daily Cleanup of Temporary Directories...', 'Oct  1 03:34:02 p2000 nce-agent: \u94fe\u8def\u540c\u6b65\u5b8c\u6210\uff0c\u4e0a\u4f20 128 \u6761\u8bb0\u5f55', 'Oct  1 03:34:05 p2000 sshd: Accepted publickey for nceadm from 10.30.20.24'],
+    'cd /opt/nce/conf && ls': ['agent.conf  log4j.properties  quota.conf  ssl.properties'],
+    'who': ['nceadm   pts/0        2026-10-02 12:10 (10.30.20.24)'],
+    'free -m': ['              total        used        free      shared', 'Mem:          32108       9876      22232        312', 'Swap:          8063          0       8063'],
+    'ls -vl': ['total 24', 'drwxr-xr-x 4 nceadm nceadm 4096 Oct  1 03:34 conf', '-rw-r--r-- 1 nceadm nceadm  512 Oct  1 03:34 readme.txt'],
+    'cd ..': [],
+    'cat agent.conf': ['agent.enable=true', 'agent.interval=30', 'server.addr=10.30.10.9:8443'],
+    'pwd': ['/opt/nce'],
+    'date': ['2026\u5e74 10\u6708 02\u65e5 \u661f\u671f\u4e94 12:13:25 CST']
+  };
+  const utf8 = new TextEncoder();
+  const gbk = new TextDecoder('gbk');
+  const applyEnc = (text, enc) => enc === 'GBK' ? gbk.decode(utf8.encode(text)) : text;
+
+  state.replay = { run: false, token: 0, sessionId: '', lines: [], shown: 0 };
+
+  function replayTag() { return 'p2000-' + String(state.replay.ip || '').replace(/\./g, '-'); }
+
+  /* 会话级回显：同一命令的输出按会话/序号确定性变化，并带入该会话的用户、主机与时间，
+     使回放内容与抽屉操作记录（同一份会话日志）一一对应 —— 回放的是"那一次"的执行结果 */
+  function outFor(cmd, s, k) {
+    const seed = seedOf(s.id + '#' + k);
+    const user = s.user || 'root';
+    if (cmd === 'who') return [user + '    ' + (s.tty || 'pts/0') + '    ' + fmtTime(s.login) + ' (' + (s.sourceIp || '—') + ')'];
+    if (cmd === 'date') return [fmtTime(s.login) + ' CST'];
+    const pool = (OUT_POOL[cmd] || []).slice();
+    if (cmd === 'cat /etc/passwd' && s.user && s.user !== 'root') pool.push(user + ':x:1001:1001::/home/' + user + ':/bin/bash');
+    if (cmd === 'df -h' && pool[1]) pool[1] = pool[1].replace(/(\d+G\s+\d+G\s+)\d+G/, '$1' + (30 + seed % 25) + 'G');
+    if (cmd === 'free -m' && pool[1]) pool[1] = pool[1].replace(/\b9876\b/, String(9000 + seed % 2500));
+    return pool;
+  }
+  function buildReplayLines(s, cmds) {
+    const lines = [
+      { type: 'out', text: 'Last login: ' + fmtTime(s.login) + ' from ' + s.sourceIp },
+    ];
+    cmds.forEach((c, i) => {
+      const last = i === cmds.length - 1;
+      lines.push({ type: 'dim', text: '# ' + fmtTime(c.time) }); // 该命令的会话记录时间，与抽屉操作时间列对应
+      lines.push({ type: 'cmd', text: c.cmd, path: c.path, last });
+      outFor(c.cmd, s, i).forEach((o) => lines.push({ type: 'out', text: o }));
+      if (last) { lines.push({ type: 'dim', text: 'logout' }); lines.push({ type: 'dim', text: 'Connection to ' + replayTag() + ' closed.' }); }
+    });
+    return lines;
+  }
+
+  /* Xmanager/本机：回放当前选中终端的历史操作 */
+  function currentXmTerminal(s) {
+    return s.terminals && s.terminals.length ? (s.terminals[state.xmTerm] || s.terminals[0]) : null;
+  }
+
+  function buildXmReplayLines(s) {
+    const cur = currentXmTerminal(s);
+    const lines = [
+      { type: 'out', text: 'Last login: ' + fmtTime(s.login) + ' from ' + s.sourceIp },
+    ];
+    cur.cmds.forEach((c, i) => {
+      const last = i === cur.cmds.length - 1;
+      lines.push({ type: 'dim', text: '# ' + fmtTime(c.time) }); // 该命令的会话记录时间，与抽屉操作时间列对应
+      lines.push({ type: 'cmd', text: c.cmd, path: c.path, last });
+      outFor(c.cmd, s, i).forEach((o) => lines.push({ type: 'out', text: o }));
+      if (last) { lines.push({ type: 'dim', text: 'logout' }); lines.push({ type: 'dim', text: 'Connection to ' + replayTag() + ' closed.' }); }
+    });
+    return lines;
+  }
+
+  function promptHtml(line) {
+    return '<span class="sa2-re-prompt">[' + esc(state.replay.user) + '@' + esc(replayTag()) + (line.path && line.path !== '/root' ? ' ' + esc(line.path) : ' ~') + ']$</span> <span class="sa2-re-cmd">' + esc(applyEnc(line.text, $('sa2-replay-encoding').value)) + '</span>';
+  }
+
+  function lineHtml(line) {
+    if (line.type === 'cmd') return '<span class="sa2-re-line">' + promptHtml(line) + '</span>';
+    const cls = line.type === 'dim' ? 'sa2-re-dim' : 'sa2-re-out';
+    return '<span class="sa2-re-line ' + cls + '">' + esc(applyEnc(line.text, $('sa2-replay-encoding').value)) + '</span>';
+  }
+
+  function repaintReplay() {
+    $('sa2-replay-screen').innerHTML = state.replay.lines.slice(0, state.replay.shown).map(lineHtml).join('');
+    $('sa2-replay-screen').scrollTop = $('sa2-replay-screen').scrollHeight;
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function runReplay() {
+    const st = state.replay;
+    const token = ++st.token; // 令牌中断旧轮回放
+    st.run = true;
+    st.shown = 0;
+    repaintReplay();
+    for (let i = 0; i < st.lines.length; i++) {
+      if (st.token !== token) return;
+      st.shown = i + 1;
+      repaintReplay();
+      const sp = Math.max(1, Number($('sa2-replay-speed').value) || 1);
+      const d = 640 / sp;
+      await sleep(st.lines[i].type === 'cmd' ? d * 2 : d);
+    }
+    if (st.token === token) $('sa2-replay-status').textContent = '回放结束 · 共 ' + st.lines.length + ' 行 · 编码格式 ' + $('sa2-replay-encoding').value + ' · 回放速度 ' + $('sa2-replay-speed').value;
+  }
+
+  function syncEncSpeed(fromId, toId) {
+    $(toId).value = $(fromId).value;
+  }
+
+  function openReplay() {
+    const st = state.replay;
+    const host = st.host, s = findSession(st.sessionId);
+    if (!host || !s) return;
+    syncEncSpeed('sa2-drawer-encoding', 'sa2-replay-encoding');
+    syncEncSpeed('sa2-drawer-speed', 'sa2-replay-speed');
+    const xm = state.replay.xm && currentXmTerminal(s);
+    st.lines = xm ? buildXmReplayLines(s) : buildReplayLines(s, commandsFor(s));
+    $('sa2-replay-title').textContent = '操作回放 · ' + shortName(host.name) + (xm ? ' · ' + xm.name : '');
+    $('sa2-replay-meta').textContent = '会话 ' + s.id + ' · ' + s.sourceIp + ' >>> ' + s.destIp + ' · ' + fmtTime(s.login) + (s.end ? ' ~ ' + fmtTime(s.end) : '') + (xm ? ' · 回放终端：' + xm.name : '');
+    $('sa2-replay-status').textContent = '正在回放…';
+    $('sa2-drawer-content').hidden = true;
+    $('sa2-replay-panel').hidden = false;
+    $('sa2-drawer-layer').querySelector('[role="dialog"]').setAttribute('aria-labelledby', 'sa2-replay-title');
+    $('sa2-replay-screen').focus();
+    runReplay();
+  }
+
+  function closeReplay(restoreFocus = true) {
+    state.replay.token++;
+    state.replay.run = false;
+    $('sa2-replay-panel').hidden = true;
+    $('sa2-drawer-content').hidden = false;
+    $('sa2-drawer-layer').querySelector('[role="dialog"]').setAttribute('aria-labelledby', 'sa2-drawer-title');
+    if (restoreFocus) $('sa2-drawer-replay').focus();
+  }
+
+  function opsTableHtml(cmds) {
+    return '<table class="audit-table audit-ops-table"><colgroup><col><col style="width:200px"><col style="width:180px"></colgroup><thead><tr><th>操作命令</th><th>操作时间</th><th>操作路径</th></tr></thead><tbody>' + cmds.map((c) => '<tr><td>' + esc(c.cmd) + '</td><td>' + esc(c.time) + '</td><td>' + esc(c.path) + '</td></tr>').join('') + '</tbody></table>';
+  }
+
+  /* Xmanager/本机 模式抽屉：左侧终端列表 + 右侧当前终端操作命令（操作时间倒序，时间格式化为 YYYY-MM-DD HH:MM:SS） */
+  function renderXmDrawer(s) {
+    const terms = s.terminals;
+    const cur = currentXmTerminal(s);
+    const cmds = cur.cmds.slice().sort((a, b) => (a.time < b.time ? 1 : -1)) // 操作时间倒序
+      .map((c) => ({ cmd: c.cmd, path: c.path, time: fmtTime(c.time) }));
+    $('sa2-drawer-body').innerHTML = '<div class="sa2-xm-layout"><div class="sa2-xm-terms" role="tablist" aria-label="终端列表">' + terms.map((t, i) => '<button class="sa2-xm-term' + (i === state.xmTerm ? ' is-active' : '') + '" data-xterm="' + i + '" aria-pressed="' + (i === state.xmTerm) + '">' + esc(t.name) + '</button>').join('') + '</div><div class="sa2-xm-grid">' + opsTableHtml(cmds) + '</div></div>';
+    layers.paginate($('sa2-drawer-body').querySelector('table'), { label: '终端操作分页' });
+    $('sa2-drawer-count').textContent = '当前终端：' + cur.name;
+  }
+
+  function openDrawer(sessionId, trigger) {
+    const rec = sessionById(sessionId);
+    if (!rec) return;
+    const s = rec.s, host = rec.asset, lt = s.loginType || state.login;
+    state.replay.sessionId = sessionId;
+    state.replay.host = host;
+    state.replay.loginType = lt;
+    state.replay.ip = rec.ds.ipFor(host);
+    state.replay.user = s.user;
+    state.xmTerm = 0;
+    state.replay.xm = lt !== 'SSH登录' && Array.isArray(s.terminals) && s.terminals.length > 0;
+    $('sa2-drawer-title').textContent = (lt === '本机登录' ? '本机详细信息 · ' : '主机详细信息 · ') + shortName(host.name);
+    if (state.replay.xm) renderXmDrawer(s);
+    else {
+      const cmds = commandsFor(s).slice().sort((a, b) => (a.time < b.time ? 1 : -1)); // 操作时间倒序
+      $('sa2-drawer-body').innerHTML = opsTableHtml(cmds);
+      layers.paginate($('sa2-drawer-body').querySelector('table'), { label: '会话操作分页' });
+      $('sa2-drawer-count').textContent = '当前终端：' + s.tty;
+    }
+    state.drawerOpen = true;
+    layers.open($('sa2-drawer-layer'), {
+      trigger, focus: $('sa2-drawer-close'),
+      onClose: () => $('sa2-replay-panel').hidden ? closeDrawer() : closeReplay()
+    });
+    $('sa2-notice').inert = false;
+  }
+  function findSession(sessionId) {
+    const rec = sessionById(sessionId);
+    return rec ? rec.s : null;
+  }
+  function closeDrawer() {
+    closeReplay(false);
+    layers.close($('sa2-drawer-layer'));
+    state.drawerOpen = false;
+    $('sa2-notice').classList.remove('is-drawer');
+  }
+
+  let noticeTimer = 0;
+  function notify(msg) {
+    const n = $('sa2-notice');
+    n.textContent = msg;
+    // 抽屉打开时居中于抽屉左侧剩余区域，避免提示被抽屉遮挡
+    n.classList.toggle('is-drawer', !!state.drawerOpen);
+    n.classList.add('is-visible');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => n.classList.remove('is-visible'), 2200);
+  }
+
+  /* ---------- 查询条件 ---------- */
+  function applyQuery() {
+    const start = $('sa2-start').value, end = $('sa2-end').value;
+    const err = $('sa2-query-error');
+    if (!start || !end || start > end) {
+      err.textContent = !start || !end ? '请选择开始日期与结束日期' : '开始日期不能晚于结束日期';
+      err.hidden = false;
       return;
     }
-    state.page = page;
-    renderHistory();
+    err.hidden = true;
+    state.start = start; state.end = end;
+    hostsPager.reset();
+    state.expandHost = ''; state.expandLink = '';
+    renderHosts();
   }
-  function resetDrill() { state.page = 1; state.day = ''; state.drill = ''; }
-  function applyQuery() {
-    const start = $('audit-start').value, end = $('audit-end').value;
-    let error = '';
-    if (!start || !end) error = '请选择完整的开始日期和结束日期。';
-    else if (start > end) error = '开始日期不能晚于结束日期，请调整后查询。';
-    else if ((Date.parse(end) - Date.parse(start)) / 86400000 > 30) error = '单次查询范围最多31天，请缩小日期范围。';
-    $('audit-query-error').hidden = !error; $('audit-query-error').textContent = error;
-    if (error) return;
-    const nextSite = inventory.sites.find(s => s.id === $('audit-site').value);
-    if (site !== nextSite) { site = nextSite; dataset = data.forSite(site); state.selected = ''; state.objectQuery = ''; $('audit-object-search').value = ''; }
-    state.filters = { start, end, type: $('audit-type').value, result: $('audit-result').value, analysis: $('audit-analysis').value };
-    resetDrill(); render();
+  function setDefaultRange() { $('sa2-start').value = SD.dateAt(1); $('sa2-end').value = BASE; } // 默认前一天 ~ 当天
+
+  /* ---------- 人员审计查询条件 ---------- */
+  function applyPQuery() {
+    const start = $('sa2-p-start').value, end = $('sa2-p-end').value;
+    const err = $('sa2-p-query-error');
+    if (!start || !end || start > end) {
+      err.textContent = !start || !end ? '请选择开始日期与结束日期' : '开始日期不能晚于结束日期';
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    state.pstart = start; state.pend = end;
+    personnelPager.reset();
+    state.pExpand = '';
+    renderPersonnel();
   }
-  function setRange(days) {
-    $('audit-start').value = data.dateAt(days - 1); $('audit-end').value = data.referenceEnd;
-    document.querySelectorAll('[data-days]').forEach(b => b.classList.toggle('is-active', Number(b.dataset.days) === days));
+  function setDefaultPRange() { $('sa2-p-start').value = SD.dateAt(1); $('sa2-p-end').value = BASE; }
+
+  function switchTab(tab) {
+    const behavior = tab === 'behavior';
+    $('sa2-behavior').hidden = !behavior;
+    $('sa2-personnel').hidden = behavior;
+    $('sa2-tab-behavior').setAttribute('aria-selected', String(behavior));
+    $('sa2-tab-personnel').setAttribute('aria-selected', String(!behavior));
+    $('sa2-tab-behavior').tabIndex = behavior ? 0 : -1;
+    $('sa2-tab-personnel').tabIndex = behavior ? -1 : 0;
+    $('sa2-tab-note').textContent = behavior ? '按主机查看各登录方式的访问链路与操作行为。' : '按用户查看登录访问链路与链路具体行为。';
+    closeColPanel();
   }
-  function switchMode(mode) {
-    state.mode = mode; state.selected = ''; state.objectQuery = ''; state.eventQuery = '';
-    $('audit-object-search').value = ''; $('audit-event-search').value = ''; resetDrill();
-    document.querySelectorAll('[data-mode]').forEach(b => { b.setAttribute('aria-selected', b.dataset.mode === mode); b.tabIndex = b.dataset.mode === mode ? 0 : -1; });
-    $('audit-workspace').setAttribute('aria-labelledby', mode + '-tab');
-    $('audit-tab-note').textContent = mode === 'asset' ? '查看资产发生的变更、通信与会话行为。' : '以主机账户追溯操作；保留登录用户与操作用户的区别。';
-    render();
+
+  /* 属性列显示选择（列表右上角方块按钮） */
+  function closeColPanel() {
+    const p = $('sa2-colpanel');
+    if (p.hidden) return;
+    p.hidden = true;
+    $('sa2-colbtn').setAttribute('aria-expanded', 'false');
   }
-  function closeDetail() {
-    window.PlatformContentLayers.close($('audit-modal-layer')); modalEvent = null;
-    if (!restoreFocus?.isConnected) document.querySelector('[data-mode][aria-selected="true"]').focus();
+
+  function toggleSort(sort, key) {
+    if (sort.key === key) sort.dir = sort.dir === 'desc' ? 'asc' : 'desc';
+    else { sort.key = key; sort.dir = 'desc'; }
   }
-  function showDetail(id) {
-    const e = dataset.records.find(row => row.id === id); if (!e) return;
-    if ($('audit-modal-layer').hidden) restoreFocus = document.activeElement;
-    modalEvent = e;
-    $('audit-detail-title').textContent = data.catalog[e.model].name + ' · ' + formatTime(e.time);
-    const fields = [ ['所属资产', assetFor(e.assetId).name], ['资产标识', e.assetId], ['行为类型', data.categories[data.catalog[e.model].category]], ['具体行为', data.catalog[e.model].name], ['动作', data.catalog[e.model].actions[e.type]], ['操作账户', e.actor?.user || '未关联账户'], ['账户归属依据', e.actor?.basis || '无会话或进程关联证据'], ['执行结果', resultNames[e.result]], ['行为数据来源', e.sourceName], ['标签匹配', labelStateText(e)], ['时间口径', '北京时间（UTC+08:00）'] ];
-    if (e.session) fields.push(['登录用户', e.session.user], ['会话标识', e.session.id], ['登录方式', e.session.method], ['来源地址', e.session.sourceIp + ':' + e.session.sourcePort], ['目的地址', e.session.destIp + ':' + e.session.destPort], ['操作终端', e.session.tty]);
-    const assessment = data.analysisState(e) === 'matched' ? e.assessment || '行为结果包含安全标签，具体定义见下方标签信息；标签匹配与执行结果相互独立。' : data.analysisState(e) === null ? '行为结果未提供安全标签集合，不能将其归为未匹配标签，也不能据此判断是否安全。' : '安全标签集合为空，表示经分析后未匹配任何安全标签。未匹配标签不等同于已确认安全。';
-    const evidence = [e.content, ...Object.entries(e.details).map(([key, value]) => key + '：' + value)];
-    if (e.process) evidence.push('关联路径：进程 ' + e.process.name + '（PID ' + e.process.pid + '） → 会话 ' + e.process.sessionId + ' → 登录账户 ' + e.session.user);
-    const labels = data.matchedLabels(e);
-    const labelTable = labels.length ? '<table class="audit-table audit-label-table"><colgroup><col style="width:132px"><col style="width:242px"><col style="width:84px"><col style="width:180px"><col style="width:96px"><col></colgroup><thead><tr><th>标签编码</th><th>标签名称</th><th>战术</th><th>技术</th><th>标签来源</th><th>分析规则ID</th></tr></thead><tbody>' + labels.map(label => { const definition = data.labels[label.L]; return '<tr><td>' + escape(label.L) + '</td><td>' + escape(labelName(label.L)) + '</td><td>' + escape(definition?.tactic || '—') + '</td><td>' + escape(definition?.technique || '—') + '<small>' + escape(definition?.techniqueCode || '') + '</small></td><td>' + escape(data.labelSources[label.S] || label.S || '—') + '</td><td>' + escape(label.S === 'RL' ? label.R || '—' : '—') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="audit-eyebrow">' + (data.analysisState(e) === 'unmatched' ? '未匹配任何安全标签。' : '未提供安全标签集合。') + '</p>';
-    $('audit-detail').innerHTML = '<dl class="audit-detail-grid">' + fields.map(([name, value]) => '<div><dt>' + name + '</dt><dd>' + escape(value) + '</dd></div>').join('') + '</dl><h3>行为内容</h3><pre class="audit-evidence">' + escape(evidence.join('\n')) + '</pre><h3>匹配标签</h3>' + labelTable + '<h3>分析依据</h3><div class="audit-assessment"><p>' + escape(assessment) + '</p></div>';
-    window.PlatformContentLayers.paginateTables($('audit-detail'));
-    window.PlatformContentLayers.open($('audit-modal-layer'), { trigger: restoreFocus, onClose: closeDetail, focus: $('audit-close') });
-  }
-  function closeInsights() {
-    window.PlatformContentLayers.close($('audit-insights'));
-    $('audit-toggle-insights').setAttribute('aria-expanded', 'false');
-  }
-  function exportRecords() {
-    const rows = visibleRecords();
-    const cells = value => '"' + (/^[=+@\-\t\r]/.test(String(value ?? '')) ? "'" : '') + String(value ?? '').replaceAll('"', '""') + '"';
-    const contents = [['发生时间（北京时间）', '所属区域', '所属资产', '资产标识', '操作账户', '账户归属依据', '行为类型', '具体行为', '动作', '行为内容', '执行结果', '标签匹配', '匹配标签', '数据来源', '会话标识'], ...rows.map(e => [formatTime(e.time), inventory.getSiteLabel(site), assetFor(e.assetId).name, e.assetId, e.actor?.user || '未关联账户', e.actor?.basis || '', data.categories[data.catalog[e.model].category], data.catalog[e.model].name, data.catalog[e.model].actions[e.type], e.content, resultNames[e.result], labelStateText(e), data.matchedLabels(e).map(label => label.L + ' ' + labelName(label.L)).join('；'), e.sourceName, e.session?.id || ''])].map(row => row.map(cells).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\ufeff' + contents], { type: 'text/csv;charset=utf-8;' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = '安全审计-' + state.mode + '-' + state.filters.start + '-' + state.filters.end + '.csv'; document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); notify('已生成 ' + rows.length + ' 条明细的导出文件，请查看浏览器下载');
-  }
-  function scaleCanvas() { const viewport = $('prototype-viewport'); const scale = Math.max(.68, Math.min(viewport.clientWidth / 1920, viewport.clientHeight / 1080)); $('prototype-stage').style.width = Math.round(1920 * scale) + 'px'; $('prototype-stage').style.height = Math.round(1080 * scale) + 'px'; $('prototype-canvas').style.transform = 'scale(' + scale + ')'; }
-  $('audit-site').innerHTML = inventory.sites.map(s => '<option value="' + s.id + '">' + inventory.getSiteLabel(s) + '</option>').join('');
-  const requestedSite = new URLSearchParams(location.search).get('site'); if (inventory.sites.some(s => s.id === requestedSite)) $('audit-site').value = requestedSite;
-  $('audit-type').innerHTML += Object.entries(data.categories).map(([key, name]) => '<option value="' + key + '">' + name + '</option>').join('');
-  $('audit-query-form').addEventListener('submit', e => { e.preventDefault(); applyQuery(); });
-  $('audit-site').addEventListener('change', applyQuery);
-  ['audit-start', 'audit-end'].forEach(id => $(id).addEventListener('change', () => document.querySelectorAll('[data-days]').forEach(b => b.classList.remove('is-active'))));
-  $('audit-reset').addEventListener('click', () => { ['audit-type', 'audit-result', 'audit-analysis', 'audit-event-search', 'audit-object-search'].forEach(id => { $(id).value = ''; }); state.selected = ''; state.objectQuery = ''; state.eventQuery = ''; state.sort = 'desc'; $('audit-sort').value = 'desc'; setRange(7); applyQuery(); });
-  $('audit-object-search').addEventListener('input', e => { state.objectQuery = e.target.value.trim().toLowerCase(); renderObjects(); });
-  $('audit-event-search').addEventListener('input', e => { state.eventQuery = e.target.value.trim().toLowerCase(); state.page = 1; renderHistory(); });
-  $('audit-sort').addEventListener('change', e => { state.sort = e.target.value; state.page = 1; renderHistory(); });
-  $('audit-page-size').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderHistory(); });
-  $('audit-page-jump').addEventListener('change', jumpToPage);
-  $('audit-page-jump').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); jumpToPage(); } });
-  $('audit-toggle-insights').addEventListener('click', event => {
-    $('audit-toggle-insights').setAttribute('aria-expanded', 'true');
-    window.PlatformContentLayers.open($('audit-insights'), { trigger: event.currentTarget, onClose: closeInsights, focus: document.querySelector('button[data-audit-insights-close]') });
+
+  /* ---------- 事件绑定 ---------- */
+  const siteOptions = '<option value="">全部区域</option>' + SD.sites.map(site =>
+    '<option value="' + esc(site.id) + '">' + esc(SD.getSiteLabel(site)) + '</option>').join('');
+  $('sa2-site').innerHTML = siteOptions;
+  $('sa2-site').value = selectedSite?.id || '';
+  setDefaultRange();
+  applyQuery();
+
+  $('sa2-p-site').innerHTML = siteOptions;
+  $('sa2-p-site').value = selectedSite?.id || '';
+  setDefaultPRange();
+  applyPQuery();
+
+  $('sa2-query-form').addEventListener('submit', (e) => { e.preventDefault(); applyQuery(); });
+  $('sa2-reset').addEventListener('click', () => { $('sa2-site').value = ''; $('sa2-login').value = 'SSH登录'; $('sa2-host-ip').value = ''; state.site = undefined; state.login = 'SSH登录'; state.hostSort = { key: 'last', dir: 'desc' }; state.linkSort = { key: 'end', dir: 'desc' }; setDefaultRange(); applyQuery(); });
+  $('sa2-login').addEventListener('change', (e) => { state.login = e.target.value; state.expandHost = ''; state.expandLink = ''; $('sa2-host-title').textContent = state.login + '行为'; hostsPager.reset(); renderHosts(); });
+  $('sa2-site').addEventListener('change', (e) => { state.site = sites.get(e.target.value); state.expandHost = ''; state.expandLink = ''; hostsPager.reset(); renderHosts(); });
+
+  $('sa2-p-query-form').addEventListener('submit', (e) => { e.preventDefault(); applyPQuery(); });
+  $('sa2-p-reset').addEventListener('click', () => { $('sa2-p-site').value = ''; $('sa2-p-login').value = 'SSH登录'; $('sa2-p-user').value = ''; state.psite = undefined; state.plogin = 'SSH登录'; state.pSort = { key: 'start', dir: 'desc' }; state.pExpand = ''; state.pCols = { user: true, host: true, start: true, end: true, chain: true }; document.querySelectorAll('#sa2-colpanel input[data-pcol]').forEach((cb) => { cb.checked = true; }); setDefaultPRange(); applyPQuery(); });
+  $('sa2-p-login').addEventListener('change', (e) => { state.plogin = e.target.value; state.pExpand = ''; personnelPager.reset(); renderPersonnel(); });
+  $('sa2-p-site').addEventListener('change', (e) => { state.psite = sites.get(e.target.value); state.pExpand = ''; personnelPager.reset(); renderPersonnel(); });
+
+  $('sa2-colbtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const p = $('sa2-colpanel');
+    p.hidden = !p.hidden;
+    $('sa2-colbtn').setAttribute('aria-expanded', String(!p.hidden));
   });
-  document.querySelectorAll('[data-audit-insights-close]').forEach(button => button.addEventListener('click', closeInsights));
-  $('audit-prev').addEventListener('click', () => { state.page--; renderHistory(); }); $('audit-next').addEventListener('click', () => { state.page++; renderHistory(); });
-  $('audit-clear-drill').addEventListener('click', () => { resetDrill(); renderSummary(); renderHistory(); });
-  $('audit-export').addEventListener('click', exportRecords); $('audit-close').addEventListener('click', closeDetail);
-  $('audit-modal-layer').addEventListener('click', e => { if (e.target === $('audit-modal-layer')) closeDetail(); });
-  document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.days) { setRange(Number(b.dataset.days)); applyQuery(); }
-    if (b.dataset.mode) switchMode(b.dataset.mode);
-    if (b.hasAttribute('data-object')) { state.selected = b.dataset.object; resetDrill(); render(); }
-    if (b.dataset.view) { state.view = b.dataset.view; renderHistory(); }
-    if (b.dataset.day) { state.day = state.day === b.dataset.day ? '' : b.dataset.day; state.page = 1; closeInsights(); renderSummary(); renderHistory(); }
-    if (b.dataset.drill) { state.drill = b.dataset.drill; state.page = 1; closeInsights(); renderHistory(); }
-    if (b.dataset.detail || b.dataset.labelDetail) showDetail(b.dataset.detail || b.dataset.labelDetail);
+  $('sa2-colpanel').addEventListener('click', (e) => e.stopPropagation());
+  $('sa2-colpanel').addEventListener('change', (e) => {
+    const cb = e.target.closest('input[data-pcol]');
+    if (!cb) return;
+    const on = P_PICKS.filter((k) => state.pCols[k]).length;
+    if (!cb.checked && on <= 1) { cb.checked = true; notify('至少保留一个显示属性'); return; }
+    state.pCols[cb.dataset.pcol] = cb.checked;
+    renderPersonnel();
   });
-  document.addEventListener('keydown', e => {
-    if (modalEvent) {
-      if (e.key === 'Escape') { e.preventDefault(); closeDetail(); }
-      if (e.key === 'Tab') { const nodes = [...document.querySelectorAll('.audit-modal button:not(:disabled), .audit-modal [href]')]; const first = nodes[0], last = nodes[nodes.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
-    } else if (e.target.matches('[data-mode]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); const mode = e.key === 'Home' ? 'asset' : e.key === 'End' ? 'account' : state.mode === 'asset' ? 'account' : 'asset'; switchMode(mode); $(mode + '-tab').focus(); }
+  document.addEventListener('click', closeColPanel);
+
+  $('sa2-tab-behavior').addEventListener('click', () => switchTab('behavior'));
+  $('sa2-tab-personnel').addEventListener('click', () => switchTab('personnel'));
+  $('sa2-tab-behavior').closest('[role="tablist"]').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const behavior = event.key === 'Home' || event.key !== 'End' && event.target.id === 'sa2-tab-personnel';
+    const tab = behavior ? 'behavior' : 'personnel';
+    switchTab(tab);
+    $('sa2-tab-' + tab).focus();
   });
-  window.addEventListener('resize', scaleCanvas); window.addEventListener('load', scaleCanvas);
-  setRange(7); applyQuery(); scaleCanvas();
+
+  $('sa2-host-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.hsort) { toggleSort(state.hostSort, b.dataset.hsort); hostsPager.reset(); renderHosts(); return; }
+    if (b.dataset.lsort) { toggleSort(state.linkSort, b.dataset.lsort); renderHosts(); return; }
+    if (b.dataset.host) { state.expandHost = state.expandHost === b.dataset.host ? '' : b.dataset.host; state.expandLink = ''; renderHosts(); return; }
+    if (b.dataset.link) { state.expandLink = state.expandLink === b.dataset.link ? '' : b.dataset.link; renderHosts(); return; }
+    if (b.dataset.ops) { openDrawer(b.dataset.ops, b); return; }
+  });
+
+  $('sa2-person-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.psort) { toggleSort(state.pSort, b.dataset.psort); personnelPager.reset(); renderPersonnel(); return; }
+    if (b.dataset.pexpand) { state.pExpand = state.pExpand === b.dataset.pexpand ? '' : b.dataset.pexpand; renderPersonnel(); return; }
+    if (b.dataset.ops) { openDrawer(b.dataset.ops, b); return; }
+  });
+
+  $('sa2-drawer-close').addEventListener('click', closeDrawer);
+  $('sa2-drawer-layer').addEventListener('click', (e) => { if (e.target === $('sa2-drawer-layer')) closeDrawer(); });
+  $('sa2-drawer-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-xterm]');
+    if (!b) return;
+    const s = state.replay.sessionId ? findSession(state.replay.sessionId) : null;
+    if (!s || !state.replay.xm) return;
+    state.xmTerm = Number(b.dataset.xterm);
+    renderXmDrawer(s); // 切换终端显示对应操作命令；再次点击操作回放即回放该终端
+  });
+  $('sa2-drawer-replay').addEventListener('click', () => {
+    const s = state.replay.sessionId ? findSession(state.replay.sessionId) : null;
+    if (!s) return;
+    if (!s.end) { notify('链路连接中，无法查看操作回放！'); return; }
+    openReplay();
+  });
+  $('sa2-replay-close').addEventListener('click', () => closeReplay());
+  $('sa2-replay-again').addEventListener('click', () => runReplay());
+  $('sa2-replay-speed').addEventListener('change', () => { syncEncSpeed('sa2-replay-speed', 'sa2-drawer-speed'); });
+  $('sa2-drawer-speed').addEventListener('change', () => { syncEncSpeed('sa2-drawer-speed', 'sa2-replay-speed'); });
+  $('sa2-replay-encoding').addEventListener('change', () => { syncEncSpeed('sa2-replay-encoding', 'sa2-drawer-encoding'); if (state.replay.shown) repaintReplay(); });
+  $('sa2-drawer-encoding').addEventListener('change', () => { syncEncSpeed('sa2-drawer-encoding', 'sa2-replay-encoding'); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('sa2-colpanel').hidden) {
+      closeColPanel();
+      $('sa2-colbtn').focus();
+    }
+  });
 }());

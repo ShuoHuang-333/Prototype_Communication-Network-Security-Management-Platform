@@ -1,49 +1,89 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>安全审计 - 电力通信网网络安全监测平台</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>安全审计 - 电力通信网安全监测平台</title>
   <link rel="stylesheet" href="../../../styles/common.css?v=20261201-management-links">
-  <link rel="stylesheet" href="security-audit.css">
   <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="security-audit.css">
 </head>
 <body data-page-id="security-management.security-audit">
-<div class="prototype-viewport" id="prototype-viewport"><div class="prototype-stage" id="prototype-stage"><div class="prototype-canvas" id="prototype-canvas">
-  <div id="audit-background">
-    <header id="app-header"></header>
-    <main class="page-content audit-page">
-      <header class="audit-heading"><div class="audit-heading-title"><span class="audit-breadcrumb">安全管理 /</span><h1>安全审计</h1><p>沿资产与主机账户追溯历史行为，查看安全标签与操作证据。</p></div><span class="audit-heading-meta">查询基准：2026-10-02 · 北京时间</span></header>
-      <section class="panel-card audit-query" aria-label="审计查询条件">
-        <form id="audit-query-form">
-          <label>所属区域<select id="audit-site"></select></label>
-          <label>开始日期<input type="date" id="audit-start" required></label><span class="date-separator">至</span>
-          <label>结束日期<input type="date" id="audit-end" required></label>
-          <div class="audit-presets" aria-label="快捷时间范围"><button type="button" data-days="1">最近一天</button><button type="button" data-days="7" class="is-active">最近7天</button><button type="button" data-days="30">最近30天</button></div>
-          <label>行为类型<select id="audit-type"><option value="">全部类型</option></select></label>
-          <label>执行结果<select id="audit-result"><option value="">全部结果</option><option value="0">成功</option><option value="1">失败</option><option value="2">未知</option></select></label>
-          <label>标签匹配<select id="audit-analysis"><option value="">全部状态</option><option value="unmatched">未匹配标签</option><option value="matched">已匹配标签</option></select></label>
-          <button type="submit" class="button-primary">查询</button><button type="button" class="button-secondary" id="audit-reset">重置</button>
-        </form><p id="audit-query-error" role="alert" hidden></p>
-      </section>
-      <div class="audit-tabs" role="tablist" aria-label="审计维度"><button role="tab" id="asset-tab" aria-controls="audit-workspace" aria-selected="true" data-mode="asset">▦　资产行为</button><button role="tab" id="account-tab" aria-controls="audit-workspace" aria-selected="false" tabindex="-1" data-mode="account">♙　人员操作</button><p id="audit-tab-note">查看资产发生的变更、通信与会话行为。</p></div>
-      <div class="audit-workspace" id="audit-workspace" role="tabpanel" aria-labelledby="asset-tab">
-        <aside class="panel-card audit-objects"><header><h2 id="audit-objects-title">审计资产</h2><span id="audit-object-count"></span></header><label class="audit-object-search"><span id="audit-search-label">查找资产</span><input id="audit-object-search" type="search" placeholder="资产名称 / 类型" aria-describedby="audit-search-note"></label><p id="audit-search-note">资产记录数随查询条件联动</p><div id="audit-object-list"></div><footer id="audit-object-footer"></footer></aside>
-        <section class="audit-content" aria-label="审计历史">
-          <div class="panel-card audit-summary"><div class="audit-selection"><h2 id="audit-selection-title">全部资产</h2><p id="audit-selection-description"></p></div><div class="audit-kpis" id="audit-kpis" aria-live="polite"></div></div>
-          <section class="panel-card audit-history">
-            <header class="audit-card-head"><div class="audit-history-title"><h2>历史行为明细</h2><span id="audit-row-count"></span><button id="audit-clear-drill" class="audit-link" hidden>清除下钻条件</button></div><div class="audit-history-actions"><button class="audit-link" id="audit-toggle-insights" aria-expanded="false" aria-controls="audit-insights">时间分布与匹配标签</button><button class="button-secondary" id="audit-export">导出当前明细</button><div class="audit-view-switch"><button data-view="table" aria-pressed="true">列表</button><button data-view="timeline" aria-pressed="false">时间线</button></div></div></header>
-            <div class="audit-history-toolbar"><label>内容检索<input type="search" id="audit-event-search" placeholder="指令 / 对象 / 账户 / 来源IP / 标签"></label><label>时间排序<select id="audit-sort"><option value="desc">最新在前</option><option value="asc">最早在前</option></select></label><span>点击详情查看标签；— 表示未提供标签集合</span></div>
-            <div id="audit-history-body"></div>
-            <footer class="audit-pagination"><span id="audit-page-info"></span><div><nav aria-label="历史行为分页"><button class="button-secondary" id="audit-prev" aria-label="上一页" title="上一页">‹</button><span id="audit-page-number" aria-current="page"></span><button class="button-secondary" id="audit-next" aria-label="下一页" title="下一页">›</button></nav><select id="audit-page-size" aria-label="每页记录数"><option value="10">10条/页</option><option value="20" selected>20条/页</option><option value="50">50条/页</option></select><label>跳至<input type="number" id="audit-page-jump" min="1" step="1" value="1" aria-label="跳转页码">页</label></div></footer>
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <header id="app-header"></header>
+        <main class="page-content audit-page" id="view-security-audit">
+            <div class="audit-page-heading"><h1>安全审计</h1><span class="audit-heading-actions"><span data-page-spec-anchor></span></span></div>
+
+            <div class="audit-tabs" role="tablist" aria-label="审计页签"><button role="tab" id="sa2-tab-behavior" aria-controls="sa2-behavior" aria-selected="true" data-tab="behavior">▦　行为审计</button><button role="tab" id="sa2-tab-personnel" aria-controls="sa2-personnel" aria-selected="false" tabindex="-1" data-tab="personnel">♙　人员审计</button><p id="sa2-tab-note">按主机查看各登录方式的访问链路与操作行为。</p></div>
+            <div id="sa2-notice" role="status" aria-live="polite"></div>
+
+            <section id="sa2-behavior" class="audit-behavior" role="tabpanel" aria-labelledby="sa2-tab-behavior">
+              <section class="panel-card audit-query" aria-label="审计查询条件">
+                <form id="sa2-query-form">
+                  <label>所属区域<select id="sa2-site"></select></label>
+                  <label>登录类型<select id="sa2-login"><option>SSH登录</option><option>Xmanager登录</option><option>本机登录</option></select></label>
+                  <label>主机IP<input type="text" id="sa2-host-ip" placeholder="输入主机IP过滤" autocomplete="off"></label>
+                  <label>开始日期<input type="date" id="sa2-start" required></label><span class="date-separator">至</span>
+                  <label>结束日期<input type="date" id="sa2-end" required></label>
+                  <button type="submit" class="button-primary">查询</button><button type="button" class="button-secondary" id="sa2-reset">重置</button>
+                </form><p id="sa2-query-error" role="alert" hidden></p>
+              </section>
+              <section class="panel-card audit-history" aria-label="行为审计列表">
+                <header class="audit-card-head"><div class="audit-history-title"><h2 id="sa2-host-title">SSH登录行为</h2><span id="sa2-host-count"></span></div><span class="sa2-hint">点击列头切换排序；点击＋逐级展开链路信息与链路分段</span></header>
+                <div id="sa2-host-body"></div>
+        <nav class="content-pagination" aria-label="主机列表分页" id="sa2-host-pagination">
+          <span data-total aria-live="polite"></span>
+          <button type="button" data-page-action="prev" aria-label="上一页">‹</button>
+          <span data-page-number aria-current="page">1</span>
+          <button type="button" data-page-action="next" aria-label="下一页">›</button>
+          <select data-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select>
+          <label>跳至 <input type="number" min="1" value="1" data-page-jump aria-label="跳至页码"> 页</label>
+        </nav>
+              </section>
+            </section>
+
+            <section id="sa2-personnel" class="audit-person" role="tabpanel" aria-labelledby="sa2-tab-personnel" hidden>
+              <section class="panel-card audit-query" aria-label="人员审计查询条件">
+                <form id="sa2-p-query-form">
+                  <label>所属区域<select id="sa2-p-site"></select></label>
+                  <label>登录类型<select id="sa2-p-login"><option>SSH登录</option><option>Xmanager登录</option><option>本机登录</option></select></label>
+                  <label>用户名<input type="text" id="sa2-p-user" placeholder="输入用户名过滤" autocomplete="off"></label>
+                  <label>开始日期<input type="date" id="sa2-p-start" required></label><span class="date-separator">至</span>
+                  <label>结束日期<input type="date" id="sa2-p-end" required></label>
+                  <button type="submit" class="button-primary">查询</button><button type="button" class="button-secondary" id="sa2-p-reset">重置</button>
+                </form><p id="sa2-p-query-error" role="alert" hidden></p>
+              </section>
+              <section class="panel-card audit-history" aria-label="人员审计列表">
+                <header class="audit-card-head"><div class="audit-history-title"><h2 id="sa2-person-title">SSH登录用户列表</h2><span id="sa2-person-count"></span></div><div class="sa2-person-tools"><span class="sa2-hint" id="sa2-person-hint">默认按最新一次登录时间倒序；点击列头切换排序，点击＋展开链路具体行为</span><div class="sa2-colpick"><button type="button" class="sa2-colbtn" id="sa2-colbtn" aria-expanded="false" aria-label="选择显示的属性" title="选择显示的属性"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"></rect><rect x="8" y="1" width="5" height="5" rx="1"></rect><rect x="1" y="8" width="5" height="5" rx="1"></rect><rect x="8" y="8" width="5" height="5" rx="1"></rect></svg></button><div class="sa2-colpanel" id="sa2-colpanel" hidden><p class="sa2-colpanel-title">显示属性</p><label><input type="checkbox" data-pcol="user" checked>用户名</label><label><input type="checkbox" data-pcol="host" checked>主机名</label><label><input type="checkbox" data-pcol="start" checked>开始时间</label><label><input type="checkbox" data-pcol="end" checked>结束时间</label><label><input type="checkbox" data-pcol="chain" checked>链路信息</label></div></div></div></header>
+                <div id="sa2-person-body"></div>
+        <nav class="content-pagination" aria-label="人员审计分页" id="sa2-person-pagination">
+          <span data-total aria-live="polite"></span>
+          <button type="button" data-page-action="prev" aria-label="上一页">‹</button>
+          <span data-page-number aria-current="page">1</span>
+          <button type="button" data-page-action="next" aria-label="下一页">›</button>
+          <select data-page-size aria-label="每页条数"><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select>
+          <label>跳至 <input type="number" min="1" value="1" data-page-jump aria-label="跳至页码"> 页</label>
+        </nav>
+              </section>
+            </section>
+          </main>
+
+        <div class="audit-drawer-layer" id="sa2-drawer-layer" hidden>
+          <section class="audit-drawer" role="dialog" aria-modal="true" aria-labelledby="sa2-drawer-title" tabindex="-1">
+            <div id="sa2-drawer-content"><header><div><span class="audit-eyebrow">链路主机详细信息</span><h2 id="sa2-drawer-title"></h2></div><button class="button-secondary" id="sa2-drawer-close" aria-label="关闭主机详细信息">关闭 ×</button></header><div id="sa2-drawer-body"></div><footer><span id="sa2-drawer-count"></span><div class="audit-drawer-actions"><label>编码格式<select id="sa2-drawer-encoding"><option>UTF-8</option><option>GBK</option></select></label><label>回放速度<select id="sa2-drawer-speed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><button class="button-primary" id="sa2-drawer-replay">操作回放</button></div></footer></div>
+            <div class="sa2-replay" id="sa2-replay-panel" hidden><header><div><span class="audit-eyebrow">Shell 操作记录</span><h2 id="sa2-replay-title"></h2><p id="sa2-replay-meta"></p></div><div class="sa2-replay-tools"><label>编码格式<select id="sa2-replay-encoding"><option>UTF-8</option><option>GBK</option></select></label><label>回放速度<select id="sa2-replay-speed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><button class="button-secondary" id="sa2-replay-again">重新回放</button><button class="button-secondary" id="sa2-replay-close" aria-label="返回主机详细信息">返回</button></div></header><div class="sa2-replay-screen" id="sa2-replay-screen" tabindex="0" aria-label="会话操作回放"></div><footer><span id="sa2-replay-status"></span></footer></div>
           </section>
-        </section>
+        </div>
       </div>
-      <div id="audit-notice" role="status" aria-live="polite"></div>
-    </main>
+    </div>
   </div>
-<div class="content-layer content-layer--drawer" id="audit-insights" hidden><div class="content-layer__backdrop" data-audit-insights-close></div><section class="content-dialog" role="dialog" aria-modal="true" aria-labelledby="audit-insights-title"><header class="content-dialog__header"><h3 id="audit-insights-title">时间分布与匹配标签</h3><button type="button" class="content-dialog__close" data-audit-insights-close aria-label="关闭时间分布与匹配标签">×</button></header><div class="content-dialog__body audit-insights-body"><section class="panel-card"><header class="audit-card-head"><h2>行为时间分布</h2><span id="audit-chart-caption"></span></header><div id="audit-chart" class="audit-chart"></div></section><section class="panel-card"><header class="audit-card-head"><h2>匹配标签分布</h2><span>点击标签筛选明细</span></header><div id="audit-findings"></div></section></div></section></div>
-  <div class="audit-modal-layer" id="audit-modal-layer" hidden><section class="audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-detail-title" tabindex="-1"><header><div><span class="audit-eyebrow">行为证据</span><h2 id="audit-detail-title"></h2></div><button class="button-secondary" id="audit-close" aria-label="关闭行为详情">关闭 ×</button></header><div id="audit-detail"></div></section></div>
-</div></div></div>
-<script defer src="../../../shared/navigation.config.js?v=20261203-attack-blocking"></script><script defer src="../../../shared/navigation-shell.js?v=20261203-attack-blocking"></script>
-  <script defer src="../../../shared/content-layers.js"></script><script defer src="../../../shared/shanghai-site-inventory.js?v=20261130-shanghai"></script><script defer src="../../../shared/site-inventory-demo.js?v=20261130-shanghai"></script><script defer src="security-audit-labels.js"></script><script defer src="security-audit-data.js"></script><script defer src="security-audit.js"></script>
-</body></html>
+  <script defer src="../../../shared/navigation.config.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/prototype-canvas.js"></script>
+  <script defer src="../../../shared/content-layers.js"></script>
+  <script defer src="security-audit-data.js"></script>
+  <script defer src="security-audit.js"></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>区域管理 - 电力通信网安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261201-management-links">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../resource-management.css">
+  <link rel="stylesheet" href="region-management.css">
+</head>
+<body data-page-id="resource-management.region-management" class="resource-management-page">
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <header id="app-header"></header>
+        <!-- 二级功能 tab 导航（按 navigation.config.js 渲染） -->
+
+
+              <main class="page-body" id="view-region-management">
+
+                <!-- 页面标题 -->
+                <div class="page-title-row">
+                  <h1 class="page-title">区域管理</h1>
+                </div>
+
+                <div class="rg-layout">
+
+                  <!-- ============ 左侧区域树 ============ -->
+                  <div class="rg-tree-card">
+                    <div class="rg-tree-header">
+                      <span class="rg-tree-title">区域树</span>
+                      <button class="rg-tree-toggle" type="button" id="rg-tree-expand-all">全部展开</button>
+                    </div>
+                    <div class="rg-tree-body" id="rg-tree"></div>
+                  </div>
+
+                  <!-- ============ 右侧区域列表 ============ -->
+                  <div class="rg-main">
+                    <div class="card rg-card">
+
+                      <!-- 操作区：左侧业务操作，右侧筛选项 -->
+                      <div class="toolbar">
+                        <div class="toolbar-group">
+                          <button class="btn btn-primary" type="button" id="rg-add">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            新增
+                          </button>
+                          <button class="btn btn-secondary" type="button" id="rg-remove">删除</button>
+                          <button class="btn btn-secondary" type="button" id="rg-import">导入</button>
+                        </div>
+                        <div class="toolbar-group rg-toolbar-selects">
+                          <select class="form-control" id="rg-f-voltage" title="电压等级">
+                            <option value="">电压等级：全部</option>
+                            <option value="1000kV">1000kV</option>
+                            <option value="±800kV">±800kV</option>
+                            <option value="500kV">500kV</option>
+                            <option value="330kV">330kV</option>
+                            <option value="220kV">220kV</option>
+                            <option value="110kV">110kV</option>
+                          </select>
+                          <select class="form-control" id="rg-f-station" title="厂站类型">
+                            <option value="">厂站类型：全部</option>
+                            <option value="变电站">变电站</option>
+                            <option value="换流站">换流站</option>
+                            <option value="发电厂">发电厂</option>
+                            <option value="中心站">中心站</option>
+                            <option value="独立通信站">独立通信站</option>
+                            <option value="其他">其他</option>
+                          </select>
+                          <input class="form-control" type="text" id="rg-f-key" placeholder="搜索区域名称 / 简称">
+                          <button class="btn btn-primary" type="button" id="rg-search">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            搜索
+                          </button>
+                          <button class="btn btn-secondary" type="button" id="rg-refresh" title="刷新" aria-label="刷新">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                            刷新
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="table-wrapper" tabindex="0" aria-label="区域台账，可滚动查看">
+                        <table class="data-table" id="rg-table">
+                          <thead>
+                            <tr>
+                              <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="rg-check-all" title="全选" aria-label="全选"></th>
+                              <th style="width:56px">序号</th>
+                              <th style="width:220px">区域名称</th>
+                              <th style="width:140px">区域简称</th>
+                              <th style="width:200px">父节点名称</th>
+                              <th style="width:100px">节点级别</th>
+                              <th style="width:100px">节点类型</th>
+                              <th style="width:96px">电压等级</th>
+                              <th style="width:88px">厂站类型</th>
+                              <th style="width:116px">站点类型属性</th>
+                              <th style="width:96px" class="align-center">操作</th>
+                            </tr>
+                          </thead>
+                          <tbody id="rg-tbody"></tbody>
+                        </table>
+                      </div>
+
+                      <div class="pagination">
+                        <div class="pagination-left">
+                          <span class="pagination-count" id="rg-count">总共 0 条数据</span>
+                          <div class="pagination-pages" id="rg-pages"></div>
+                        </div>
+                        <div class="pagination-right">
+                          <select class="form-control" id="rg-page-size" title="每页条数">
+                            <option value="10">10条/页</option>
+                            <option value="20" selected>20条/页</option>
+                            <option value="50">50条/页</option>
+                          </select>
+                          <span>跳至</span>
+                          <input class="form-control num" type="text" id="rg-jump" value="1" title="跳转页码">
+                          <span>页</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </div><!-- /.rg-layout -->
+
+              </main>
+
+              <!-- 新增区域弹窗 -->
+              <div class="modal-overlay rg-modal" id="rg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rg-modal-title">
+                <div class="modal-card">
+                  <div class="rg-modal-header">
+                    <span class="rg-modal-title" id="rg-modal-title">新增区域</span>
+                    <button class="close-btn" type="button" id="rg-modal-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="rg-modal-body">
+                    <div class="rg-form-grid">
+
+                      <div class="rg-form-item">
+                        <label class="rg-form-label" for="rg-m-name">区域名称<i class="required-mark">*</i></label>
+                        <div class="rg-form-controls">
+                          <input class="form-control" type="text" id="rg-m-name" placeholder="区域名称">
+                        </div>
+                      </div>
+
+                      <div class="rg-form-item">
+                        <label class="rg-form-label" for="rg-m-short">区域简称</label>
+                        <div class="rg-form-controls">
+                          <input class="form-control" type="text" id="rg-m-short" placeholder="区域简称">
+                        </div>
+                      </div>
+
+                      <div class="rg-form-item">
+                        <label class="rg-form-label" for="rg-m-level">节点级别<i class="required-mark">*</i></label>
+                        <div class="rg-form-controls">
+                          <select class="form-control" id="rg-m-level">
+                            <option value="">节点级别</option>
+                            <option value="本级节点">本级节点</option>
+                            <option value="下级节点">下级节点</option>
+                          </select>
+                          <div class="rg-help" id="rg-help-level">
+                            <div class="rg-help-item" data-level="本级节点"><span class="rg-help-term">本级节点：</span>本级管辖平台，可选择添加本级、下级子节点</div>
+                            <div class="rg-help-item" data-level="下级节点"><span class="rg-help-term">下级节点：</span>下级的下级平台，只能添加下级子节点</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="rg-form-item">
+                        <label class="rg-form-label" for="rg-m-type">节点种类<i class="required-mark">*</i></label>
+                        <div class="rg-form-controls">
+                          <select class="form-control" id="rg-m-type">
+                            <option value="终端节点" selected>终端节点</option>
+                            <option value="分组节点">分组节点</option>
+                          </select>
+                          <div class="rg-help" id="rg-help-type">
+                            <div class="rg-help-item is-active" data-type="终端节点"><span class="rg-help-term">终端节点：</span>区域树里不能添加节点的节点。必须配置电压等级，资源添加类型节点上</div>
+                            <div class="rg-help-item" data-type="分组节点"><span class="rg-help-term">分组节点：</span>区域树里能添加节点的节点。不能配置电压等级，不可添加资产</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="rg-form-item">
+                        <label class="rg-form-label" for="rg-m-relate">是否关联同级行政区域</label>
+                        <div class="rg-form-controls">
+                          <div class="rg-check-row">
+                            <input class="checkbox" type="checkbox" id="rg-m-relate" aria-label="是否关联同级行政区域">
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="rg-form-item">
+                        <label class="rg-form-label" for="rg-m-voltage">电压等级<i class="required-mark" id="rg-m-voltage-required">*</i></label>
+                        <div class="rg-form-controls">
+                          <select class="form-control" id="rg-m-voltage">
+                            <option value="">电压等级</option>
+                            <option value="1000kV">1000kV</option>
+                            <option value="±800kV">±800kV</option>
+                            <option value="500kV">500kV</option>
+                            <option value="330kV">330kV</option>
+                            <option value="220kV">220kV</option>
+                            <option value="110kV">110kV</option>
+                            <option value="35kV">35kV</option>
+                            <option value="10kV">10kV</option>
+                          </select>
+                          <div class="rg-help">电压等级：该区域下所有资产厂站的电压等级</div>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                  <div class="rg-modal-footer">
+                    <button class="btn btn-secondary" type="button" id="rg-modal-cancel">取消</button>
+                    <button class="btn btn-primary" type="button" id="rg-modal-submit">提交</button>
+                  </div>
+                </div>
+              </div>
+        <p class="resource-notice" id="resource-notice" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../../shared/navigation.config.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/prototype-canvas.js"></script>
+  <script defer src="../../../shared/content-layers.js"></script>
+  <script defer src="../resource-management-ui.js"></script>
+  <script defer src="region-management-data.js"></script>
+  <script defer src="region-management.js"></script>
+</body>
+</html>

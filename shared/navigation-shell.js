@@ -207,9 +207,9 @@
       '<span class="brand-copy"><strong>国家电网</strong><small>STATE GRID</small></span>' +
       "</a>" +
       '<nav class="primary-menu primary-menu--left" aria-label="一级功能菜单（左侧）">' +
-      navigation.slice(0, -2).map(renderPrimaryGroup).join('') + '</nav>' +
+      navigation.slice(0, -1).map(renderPrimaryGroup).join('') + '</nav>' +
       '<nav class="primary-menu primary-menu--right" aria-label="一级功能菜单（右侧）">' +
-      navigation.slice(-2).map(renderPrimaryGroup).join('') + '</nav>' +
+      navigation.slice(-1).map(renderPrimaryGroup).join('') + '</nav>' +
       '<div class="app-header__utilities" aria-label="平台辅助操作">' +
       '<button class="header-utility-button header-utility-button--compact" type="button" aria-label="消息通知" ' +
       'data-header-notifications>' + icon('bell') + '</button>' +

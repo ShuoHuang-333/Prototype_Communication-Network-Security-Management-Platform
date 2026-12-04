@@ -1,0 +1,327 @@
+/* ---------- 本页专属样式 ---------- */
+
+/* 页内二级 tab（下划线式，与顶部 tab 条区分） */
+.nms-tabbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--card-gap);
+}
+
+.nms-tab {
+  position: relative;
+  padding: 0 2px 10px;
+  font-size: var(--font-section-title-size);
+  line-height: var(--font-section-title-line-height);
+  font-weight: var(--font-section-title-weight, 600);
+  color: var(--color-on-surface-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nms-tab:hover {
+  color: var(--color-primary);
+}
+
+.nms-tab.active {
+  color: var(--color-primary);
+}
+
+.nms-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+/* tab 面板 */
+.nms-panel[hidden] {
+  display: none;
+}
+
+/* 表格卡片内工具行允许换行 */
+.nms-card .toolbar .toolbar-group {
+  flex-wrap: wrap;
+}
+
+/* 表头筛选图标 */
+.nms-card .data-table thead th .th-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 4px;
+  width: 14px;
+  height: 14px;
+  color: var(--color-on-surface-disabled);
+  cursor: pointer;
+}
+
+.nms-card .data-table thead th .th-icon:hover {
+  color: var(--color-primary);
+}
+
+/* 操作列图标按钮 */
+.nms-actions {
+  display: inline-flex;
+  gap: var(--spacing-xs);
+}
+
+.nms-actions .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-on-surface-secondary);
+  cursor: pointer;
+}
+
+.nms-actions .icon-btn:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-surface-subtle, #F2F6F6);
+}
+
+.nms-actions .icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 网管系统详情弹窗 */
+.nms-modal-overlay { z-index: 300; }
+.nms-modal {
+  width: 760px;
+  max-width: 92vw;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 42, 39, 0.16);
+}
+.nms-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-divider);
+}
+.nms-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.nms-modal-close {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.nms-modal-close:hover { color: var(--color-primary); }
+.nms-modal-body {
+  padding: 16px 20px 20px;
+  overflow: auto;
+}
+/* 新增网管系统弹窗：窄卡 + 表单 + 底部按钮（取消在左、确定在右） */
+.nms-modal-sm { width: 480px; }
+.nms-add-form > * + * { margin-top: 14px; }
+.nms-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-divider);
+}
+.nms-detail-sec {
+  margin-bottom: 14px;
+}
+.nms-detail-sec:last-child { margin-bottom: 0; }
+.nms-detail-sec-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+  margin: 0 0 8px;
+}
+.nms-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+  border: 1px solid var(--color-divider);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.nms-detail-item {
+  display: flex;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--color-surface-subtle);
+}
+.nms-detail-item .nms-detail-l {
+  flex: 0 0 150px;
+  color: var(--color-text-secondary);
+}
+.nms-detail-item .nms-detail-v {
+  flex: 1;
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+/* 筛选行（默认隐藏，由「筛选」按钮切换） */
+.nms-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  flex-wrap: wrap;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.nms-filter-bar[hidden] {
+  display: none;
+}
+
+.nms-filter-bar .form-control {
+  height: 32px;
+}
+
+.nms-filter-bar input.form-control {
+  width: 178px;
+}
+
+.nms-filter-bar select.form-control {
+  width: 150px;
+}
+
+.nms-filter-bar .filter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+  margin-left: auto;
+}
+
+/* 同步进度条 */
+.nms-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 150px;
+}
+
+.nms-progress-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-subtle);
+  overflow: hidden;
+}
+
+.nms-progress-value {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+
+.nms-progress-value.is-error {
+  background: var(--color-error);
+}
+
+.nms-progress-text {
+  font-size: var(--font-caption-size, 12px);
+  color: var(--color-on-surface-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: right;
+}
+
+/* 时间轴（同步记录） */
+.nms-timeline {
+  position: relative;
+  padding-left: 20px;
+}
+
+.nms-timeline::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.nms-tl-item {
+  position: relative;
+  padding: 0 0 var(--spacing-lg) 0;
+}
+
+.nms-tl-item:last-child {
+  padding-bottom: 0;
+}
+
+.nms-tl-item::before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 2px solid var(--color-primary);
+}
+
+.nms-tl-item.is-error::before {
+  border-color: var(--color-error);
+}
+
+.nms-tl-item.is-warning::before {
+  border-color: var(--color-warning);
+}
+
+.nms-tl-time {
+  font-size: var(--font-caption-size, 12px);
+  color: var(--color-on-surface-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.nms-tl-title {
+  margin: 2px 0;
+  font-size: var(--font-body-md-size);
+  color: var(--color-on-surface);
+}
+
+.nms-tl-desc {
+  font-size: var(--font-body-sm-size);
+  color: var(--color-on-surface-secondary);
+}
+
+/* 空态 */
+.nms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 48px 0;
+  color: var(--color-on-surface-secondary);
+}
+
+.nms-empty svg {
+  width: 32px;
+  height: 32px;
+  color: var(--color-on-surface-disabled);
+}

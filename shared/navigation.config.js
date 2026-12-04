@@ -16,7 +16,6 @@
  */
 
 (function () {
-  const managementPrototype = "传输网网络安全监测平台20261124/index.html#/";
   const navigation = [
     {
       id: "security-overview",
@@ -49,6 +48,7 @@
           id: "operation-management-security",
           pageId: "security-overview.operation-management-security",
           label: "运维管理安全监测",
+          showInNavigation: false,
           icon: "▧",
           href: "pages/security-overview/operation-management-security/operation-management-security-monitoring.html",
           ready: true
@@ -134,6 +134,7 @@
           id: "hidden-danger-inspection",
           pageId: "security-management.hidden-danger-inspection",
           label: "隐患排查",
+          showInNavigation: false,
           icon: "!",
           href: "pages/security-management/hidden-danger-inspection/hidden-danger-inspection.html",
           ready: false
@@ -152,6 +153,7 @@
           label: "安全审计",
           icon: "◫",
           href: "pages/security-management/security-audit/security-audit.html",
+          spec: { document: "docs/安全管理/安全审计/安全审计需求规范.docx" },
           ready: true
         }
       ]
@@ -167,7 +169,6 @@
       id: "resource-management",
       label: "资源管理",
       icon: "▤",
-      primaryHref: managementPrototype + "asset-management",
       children: [
         {
           id: "asset-management",
@@ -175,12 +176,31 @@
           label: "资产管理",
           icon: "▦",
           href: "pages/resource-management/asset-management/asset-management.html",
-          ready: false
+          spec: { document: "docs/资源管理/资产管理/资产管理需求规范.docx" },
+          ready: true
+        },
+        {
+          id: "region-management",
+          pageId: "resource-management.region-management",
+          label: "区域管理",
+          icon: "▧",
+          href: "pages/resource-management/region-management/region-management.html",
+          ready: true
+        },
+        {
+          id: "business-system-management",
+          pageId: "resource-management.business-system-management",
+          label: "业务系统管理",
+          icon: "▤",
+          href: "pages/resource-management/business-system-management/business-system-management.html",
+          spec: { document: "docs/资源管理/业务系统管理/业务系统管理需求规范.docx" },
+          ready: true
         },
         {
           id: "baseline-management",
           pageId: "resource-management.baseline-management",
           label: "基线管理",
+          showInNavigation: false,
           icon: "☷",
           href: "pages/resource-management/baseline-management/baseline-management.html",
           ready: false
@@ -191,7 +211,6 @@
       id: "system-management",
       label: "系统管理",
       icon: "⚙",
-      primaryHref: managementPrototype + "organization-management",
       children: [
         {
           id: "user-management",

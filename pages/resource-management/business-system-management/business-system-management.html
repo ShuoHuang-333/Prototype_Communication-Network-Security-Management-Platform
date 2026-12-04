@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>业务系统管理 - 电力通信网安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261201-management-links">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../resource-management.css">
+  <link rel="stylesheet" href="business-system-management.css">
+</head>
+<body data-page-id="resource-management.business-system-management" class="resource-management-page">
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <header id="app-header"></header>
+        <!-- 二级功能 tab 导航（按 navigation.config.js 渲染） -->
+
+
+              <main class="page-body" id="view-business-system-management">
+
+                <!-- 页面标题 -->
+                <div class="page-title-row">
+                  <h1 class="page-title">业务系统管理</h1>
+                  <span class="page-title-extra">
+                      <span data-page-spec-anchor></span>
+                    <button class="btn btn-secondary" type="button" id="nms-sync-all">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                      全部同步
+                    </button>
+                  </span>
+                </div>
+
+                <!-- 页内 tab：网管系统同步 / 同步记录 -->
+                <div class="nms-tabbar" id="nms-tabbar" role="tablist">
+                  <button class="nms-tab active" type="button" role="tab" aria-selected="true" aria-controls="nms-panel-sync" data-nms-tab="sync" id="nms-tab-sync">网管系统同步</button>
+                  <button class="nms-tab" type="button" role="tab" aria-selected="false" aria-controls="nms-panel-record" data-nms-tab="record" id="nms-tab-record">同步记录</button>
+                </div>
+
+                <!-- ============ 面板一：网管系统同步 ============ -->
+                <section class="nms-panel" id="nms-panel-sync" role="tabpanel" aria-labelledby="nms-tab-sync">
+
+                  <!-- 概览指标 -->
+                  <div class="metric-grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div class="metric-card">
+                      <div class="metric-icon icon-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-m-total">0</div>
+                        <div class="metric-label">网管系统数量</div>
+                      </div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-icon icon-success">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-m-success">0</div>
+                        <div class="metric-label">同步成功</div>
+                      </div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-icon icon-warning">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-m-error">0</div>
+                        <div class="metric-label">同步异常</div>
+                      </div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-icon icon-info">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 17-4-4 4-4"/><path d="M3 13h13"/><path d="m17 7 4 4-4 4"/><path d="M21 11H8"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-m-ne">0</div>
+                        <div class="metric-label">已同步网元数</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card nms-card">
+                    <!-- 操作区：左侧业务操作，右侧列表操作 -->
+                    <div class="toolbar">
+                      <div class="toolbar-group">
+                        <button class="btn btn-primary" type="button" id="nms-add">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                          新增网管系统
+                        </button>
+                        <button class="btn btn-secondary" type="button" id="nms-sync-selected">立即同步</button>
+                        <button class="btn btn-secondary" type="button" id="nms-stop">停止同步</button>
+                        <button class="btn btn-secondary" type="button" id="nms-remove">删除</button>
+                      </div>
+                      <div class="toolbar-group">
+                        <button class="btn btn-secondary" type="button" id="nms-refresh">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                          刷新
+                        </button>
+                        <button class="btn btn-secondary" type="button" id="nms-toggle-filter" aria-expanded="false" aria-controls="nms-filter-bar">筛选</button>
+                      </div>
+                    </div>
+
+                    <!-- 筛选行 -->
+                    <div class="nms-filter-bar" id="nms-filter-bar" hidden>
+                      <div class="form-item">
+                        <label class="form-label" for="nms-f-name">网管系统名称</label>
+                        <input class="form-control" type="text" id="nms-f-name" placeholder="请输入名称关键字">
+                      </div>
+                      <div class="form-item">
+                        <label class="form-label" for="nms-f-vendor">厂商</label>
+                        <select class="form-control" id="nms-f-vendor">
+                          <option value="">全部</option>
+                          <option value="华为">华为</option>
+                          <option value="中兴">中兴</option>
+                          <option value="烽火">烽火</option>
+                          <option value="上海贝尔">上海贝尔</option>
+                        </select>
+                      </div>
+                      <div class="form-item">
+                        <label class="form-label" for="nms-f-status">同步状态</label>
+                        <select class="form-control" id="nms-f-status">
+                          <option value="">全部</option>
+                          <option value="success">同步成功</option>
+                          <option value="error">同步失败</option>
+                          <option value="pending">未同步</option>
+                        </select>
+                      </div>
+                      <div class="filter-actions">
+                        <button class="btn btn-primary" type="button" id="nms-f-query">查询</button>
+                        <button class="btn btn-secondary" type="button" id="nms-f-reset">重置</button>
+                      </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                      <table class="data-table" id="nms-table">
+                        <thead>
+                          <tr>
+                            <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="nms-check-all" title="全选" aria-label="全选"></th>
+                            <th style="width:56px">序号</th>
+                            <th style="width:220px">网管系统名称</th>
+                            <th style="width:90px">厂商</th>
+                            <th style="width:130px">网管版本</th>
+                            <th style="width:140px">管理 IP</th>
+                            <th style="width:80px">端口</th>
+                            <th style="width:90px">通信协议</th>
+                            <th style="width:120px" class="align-center">北向接口状态</th>
+                            <th style="width:110px" class="align-center">网元数量</th>
+                            <th style="width:170px">最近同步时间</th>
+                            <th style="width:110px">同步状态</th>
+                            <th style="width:110px" class="align-center">操作</th>
+                          </tr>
+                        </thead>
+                        <tbody id="nms-tbody"></tbody>
+                      </table>
+                    </div>
+
+                    <div class="pagination">
+                      <div class="pagination-left">
+                        <span class="pagination-count" id="nms-count">总共 0 条数据</span>
+                        <div class="pagination-pages" id="nms-pages"></div>
+                      </div>
+                      <div class="pagination-right">
+                        <select class="form-control" id="nms-page-size" title="每页条数">
+                          <option value="10">10条/页</option>
+                          <option value="20" selected>20条/页</option>
+                          <option value="50">50条/页</option>
+                        </select>
+                        <span>跳至</span>
+                        <input class="form-control num" type="text" id="nms-jump" value="1" title="跳转页码">
+                        <span>页</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- ============ 面板二：同步记录 ============ -->
+                <section class="nms-panel" id="nms-panel-record" role="tabpanel" aria-labelledby="nms-tab-record" hidden>
+
+                  <div class="metric-grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div class="metric-card">
+                      <div class="metric-icon icon-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-r-total">0</div>
+                        <div class="metric-label">同步任务总数</div>
+                      </div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-icon icon-success">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-r-success">0</div>
+                        <div class="metric-label">成功任务</div>
+                      </div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-icon icon-warning">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-r-fail">0</div>
+                        <div class="metric-label">异常任务</div>
+                      </div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-icon icon-info">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                      </div>
+                      <div>
+                        <div class="metric-value" id="nms-r-last">—</div>
+                        <div class="metric-label">最近同步时间</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card nms-card">
+                    <div class="toolbar">
+                      <div class="toolbar-group">
+                        <button class="btn btn-secondary" type="button" id="nms-re-sync">重新同步</button>
+                        <button class="btn btn-secondary" type="button" id="nms-export">导出记录</button>
+                        <button class="btn btn-secondary" type="button" id="nms-log-remove">删除记录</button>
+                      </div>
+                      <div class="toolbar-group">
+                        <button class="btn btn-secondary" type="button" id="nms-log-refresh">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                          刷新
+                        </button>
+                        <button class="btn btn-secondary" type="button" id="nms-log-toggle-filter" aria-expanded="false" aria-controls="nms-log-filter-bar">筛选</button>
+                      </div>
+                    </div>
+
+                    <div class="nms-filter-bar" id="nms-log-filter-bar" hidden>
+                      <div class="form-item">
+                        <label class="form-label" for="nms-lf-sys">网管系统</label>
+                        <input class="form-control" type="text" id="nms-lf-sys" placeholder="请输入网管系统名称">
+                      </div>
+                      <div class="form-item">
+                        <label class="form-label" for="nms-lf-result">同步结果</label>
+                        <select class="form-control" id="nms-lf-result">
+                          <option value="">全部</option>
+                          <option value="success">成功</option>
+                          <option value="error">失败</option>
+                        </select>
+                      </div>
+                      <div class="form-item">
+                        <label class="form-label" for="nms-lf-start">同步时间</label>
+                        <input class="form-control" type="datetime-local" id="nms-lf-start" value="2026-09-01T00:00">
+                        <span class="form-label">至</span>
+                        <input class="form-control" type="datetime-local" id="nms-lf-end" value="2026-09-15T23:59">
+                      </div>
+                      <div class="filter-actions">
+                        <button class="btn btn-primary" type="button" id="nms-lf-query">查询</button>
+                        <button class="btn btn-secondary" type="button" id="nms-lf-reset">重置</button>
+                      </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                      <table class="data-table" id="nms-log-table">
+                        <thead>
+                          <tr>
+                            <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="nms-log-check-all" title="全选" aria-label="全选"></th>
+                            <th style="width:56px">序号</th>
+                            <th style="width:190px">任务编号</th>
+                            <th style="width:220px">网管系统名称</th>
+                            <th style="width:160px">开始时间</th>
+                            <th style="width:160px">结束时间</th>
+                            <th style="width:90px">耗时</th>
+                            <th style="width:110px" class="align-center">同步网元数</th>
+                            <th style="width:100px">同步结果</th>
+                            <th style="width:110px">操作人</th>
+                            <th>说明</th>
+                          </tr>
+                        </thead>
+                        <tbody id="nms-log-tbody"></tbody>
+                      </table>
+                    </div>
+
+                    <div class="pagination">
+                      <div class="pagination-left">
+                        <span class="pagination-count" id="nms-log-count">总共 0 条数据</span>
+                        <div class="pagination-pages" id="nms-log-pages"></div>
+                      </div>
+                      <div class="pagination-right">
+                        <select class="form-control" id="nms-log-page-size" title="每页条数">
+                          <option value="10">10条/页</option>
+                          <option value="20" selected>20条/页</option>
+                          <option value="50">50条/页</option>
+                        </select>
+                        <span>跳至</span>
+                        <input class="form-control num" type="text" id="nms-log-jump" value="1" title="跳转页码">
+                        <span>页</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+              </main>
+        <!-- 网管系统详情弹窗 -->
+        <div class="modal-overlay nms-modal-overlay" id="nms-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nms-detail-title">
+          <div class="nms-modal">
+            <div class="nms-modal-head">
+              <span class="nms-modal-title" id="nms-detail-title">网管系统详情</span>
+              <button class="nms-modal-close" type="button" id="nms-detail-close" aria-label="关闭">×</button>
+            </div>
+            <div class="nms-modal-body" id="nms-detail-body"></div>
+          </div>
+        </div>
+
+        <!-- 新增网管系统弹窗 -->
+        <div class="modal-overlay nms-modal-overlay" id="nms-add-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nms-add-title">
+          <div class="nms-modal nms-modal-sm">
+            <div class="nms-modal-head">
+              <span class="nms-modal-title" id="nms-add-title">新增网管系统</span>
+              <button class="nms-modal-close" type="button" id="nms-add-close" aria-label="关闭">×</button>
+            </div>
+            <div class="nms-modal-body">
+              <div class="nms-add-form">
+                <div class="form-field">
+                  <label class="field-label" for="nms-add-name">系统名称<span class="required-mark">*</span></label>
+                  <input class="form-control" type="text" id="nms-add-name" maxlength="40" placeholder="如：中兴 ZXONM 备用网管" autocomplete="off">
+                </div>
+                <div class="form-grid cols-2">
+                  <div class="form-field">
+                    <label class="field-label" for="nms-add-ip">管理 IP<span class="required-mark">*</span></label>
+                    <input class="form-control" type="text" id="nms-add-ip" placeholder="如：10.180.20.30" autocomplete="off">
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="nms-add-port">端口<span class="required-mark">*</span></label>
+                    <input class="form-control" type="text" id="nms-add-port" inputmode="numeric" placeholder="1 ~ 65535" autocomplete="off">
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="nms-add-proto">通信协议<span class="required-mark">*</span></label>
+                  <select class="form-control" id="nms-add-proto">
+                    <option value="CORBA">CORBA（北向接口 IIOP）</option>
+                    <option value="SNMP">SNMP</option>
+                    <option value="REST">REST</option>
+                    <option value="TL1">TL1</option>
+                    <option value="SSH">SSH</option>
+                    <option value="FTP">FTP</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="nms-modal-foot">
+              <button class="btn btn-secondary" type="button" id="nms-add-cancel">取消</button>
+              <button class="btn btn-primary" type="button" id="nms-add-ok">确定</button>
+            </div>
+          </div>
+        </div>
+        <p class="resource-notice" id="resource-notice" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../../shared/navigation.config.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/prototype-canvas.js"></script>
+  <script defer src="../../../shared/content-layers.js"></script>
+  <script defer src="../resource-management-ui.js"></script>
+  <script defer src="business-system-management-data.js"></script>
+  <script defer src="business-system-management.js"></script>
+</body>
+</html>

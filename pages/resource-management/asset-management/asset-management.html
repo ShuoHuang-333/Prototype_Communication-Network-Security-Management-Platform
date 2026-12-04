@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>资产管理 - 电力通信网安全监测平台</title>
+  <link rel="stylesheet" href="../../../styles/common.css?v=20261201-management-links">
+  <link rel="stylesheet" href="../../../styles/content-layers.css">
+  <link rel="stylesheet" href="../resource-management.css">
+  <link rel="stylesheet" href="asset-management.css">
+  <link rel="stylesheet" href="../../../styles/alarm-ui.css">
+  <link rel="stylesheet" href="../../../styles/table-header-controls.css">
+  <link rel="stylesheet" href="../../security-overview/network-architecture/portrait-behaviors.css">
+  <link rel="stylesheet" href="asset-portrait.css">
+  <link rel="stylesheet" href="asset-add-form.css">
+</head>
+<body data-page-id="resource-management.asset-management" class="resource-management-page">
+  <div class="prototype-viewport" id="prototype-viewport">
+    <div class="prototype-stage" id="prototype-stage">
+      <div class="prototype-canvas" id="prototype-canvas">
+        <header id="app-header"></header>
+        <main class="page-body" id="view-asset-management">
+
+                <!-- 页面标题 -->
+                <div class="page-title-row">
+                  <h1 class="page-title">资产管理</h1>
+                  <span class="page-title-extra"><span data-page-spec-anchor></span></span>
+                </div>
+
+                <!-- ============ 面板一：通用设备管理（原有全部功能） ============ -->
+                <section class="am-panel" id="am-panel-general" aria-label="通用设备管理">
+
+                <!-- 指标区：设备总数 + 按设备类别统计 -->
+                <div class="metric-grid" style="grid-template-columns: repeat(8, 1fr);">
+                  <div class="metric-card">
+                    <div class="metric-icon icon-primary">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-total">0</div>
+                      <div class="metric-label">设备总数</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-success">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-host">0</div>
+                      <div class="metric-label">主机设备</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-info">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 18a6 6 0 0 0 0-12v2a4 4 0 0 1 0 8Z"/><path d="M12 6a6 6 0 0 0 0 12v-2a4 4 0 0 1 0-8Z"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-network">0</div>
+                      <div class="metric-label">网络设备</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-warning">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-special">0</div>
+                      <div class="metric-label">专用安全设备</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-primary">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-general-sec">0</div>
+                      <div class="metric-label">通用安全防护设备</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-info">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 18a6 6 0 0 0 0-12v2a4 4 0 0 1 0 8Z"/><path d="M12 6a6 6 0 0 0 0 12v-2a4 4 0 0 1 0-8Z"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-crypto">0</div>
+                      <div class="metric-label">密码设备</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-success">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-trans">0</div>
+                      <div class="metric-label">传输设备</div>
+                    </div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-icon icon-warning">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <div>
+                      <div class="metric-value" id="metric-other">0</div>
+                      <div class="metric-label">其他</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 筛选区：保留字段标签、查询与重置 -->
+                <form class="filter-bar" id="filter-bar" autocomplete="off">
+                  <div class="form-item">
+                    <label class="form-label" for="filter-id">资产 ID</label>
+                    <input class="form-control" type="text" id="filter-id" placeholder="请输入资产 ID">
+                  </div>
+                  <div class="form-item">
+                    <label class="form-label" for="filter-name">资产名称</label>
+                    <input class="form-control" type="text" id="filter-name" placeholder="请输入资产名称关键字">
+                  </div>
+                  <div class="form-item">
+                    <label class="form-label" for="filter-ip">管理 IP</label>
+                    <input class="form-control" type="text" id="filter-ip" placeholder="如 10.200.101.46">
+                  </div>
+                  <div class="form-item">
+                    <label class="form-label" for="filter-status">确认状态</label>
+                    <select class="form-control" id="filter-status">
+                      <option value="">全部</option>
+                      <option value="registered">注册完成</option>
+                      <option value="unconfirmed">未确认</option>
+                    </select>
+                  </div>
+                  <div class="form-item">
+                    <label class="form-label" for="filter-type">资产类型</label>
+                    <select class="form-control" id="filter-type">
+                      <option value="">全部</option>
+                      <option value="未知">未知</option>\n              <option value="服务器">服务器</option>\n              <option value="工作站">工作站</option>\n              <option value="嵌入式装置">嵌入式装置</option>\n              <option value="路由器">路由器</option>\n              <option value="交换机">交换机</option>\n              <option value="正向隔离装置">正向隔离装置</option>\n              <option value="纵向加密装置">纵向加密装置</option>\n              <option value="防火墙">防火墙</option>\n              <option value="入侵检测设备">入侵检测设备</option>\n              <option value="网络安全监测装置">网络安全监测装置</option>\n              <option value="反向隔离装置">反向隔离装置</option>\n              <option value="恶意代码监测采集装置">恶意代码监测采集装置</option>\n              <option value="WEB防火墙">WEB防火墙</option>\n              <option value="运维网关">运维网关</option>\n              <option value="服务器密码机">服务器密码机</option>\n              <option value="SDH传输设备">SDH传输设备</option>\n              <option value="OTN传输设备">OTN传输设备</option>\n              <option value="其他">其他</option>\n            </select>
+                  </div>
+                  <div class="filter-actions">
+                    <button class="btn btn-primary" type="submit">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      查询
+                    </button>
+                    <button class="btn btn-secondary" type="button" id="btn-filter-reset">重置</button>
+                  </div>
+                </form>
+
+                <!-- 操作区 + 表格卡片 -->
+                <div class="card asset-table-card">
+                  <div class="toolbar">
+                    <div class="toolbar-group">
+                      <button class="btn btn-primary" type="button" id="btn-add" title="添加资产">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        添加
+                      </button>
+                      <button class="btn btn-secondary" type="button" id="btn-sense">资产感知</button>
+                      <button class="btn btn-secondary" type="button" id="am-batch-status" title="通用设备批量投运状态设置">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        批量状态设置
+                      </button>
+                      <button class="btn btn-secondary" type="button" id="btn-maintain">检修</button>
+                      <button class="btn btn-secondary" type="button" id="btn-plan">检修计划</button>
+                      <button class="btn btn-secondary" type="button" id="btn-change-record">变更记录</button>
+                      <button class="btn btn-secondary" type="button" id="btn-collect" title="采集开关：批量开启 / 关闭设备测绘开关">采集开关</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <button class="btn btn-secondary" type="button" id="btn-refresh">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                        刷新
+                      </button>
+                      <button class="btn btn-secondary" type="button" id="btn-export">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                        导出
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="table-wrapper" tabindex="0" aria-label="资产台账，可滚动查看">
+                    <table class="data-table" id="asset-table">
+                      <thead>
+                        <tr>
+                          <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="check-all" title="全选" aria-label="全选"></th>
+                          <th style="width:56px">序号</th>
+                          <th class="align-center" style="width:110px">测绘开关</th>
+                          <th style="width:180px">
+                            资产 ID
+                            <svg class="th-icon" data-filter="id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                          </th>
+                          <th style="width:110px">资产 SN</th>
+                          <th style="width:120px">
+                            确认状态
+                            <svg class="th-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                          </th>
+                          <th style="width:150px">资产简称</th>
+                          <th>资产名称</th>
+                          <th style="width:140px">管理 IP</th>
+                          <th style="width:150px">MAC 地址</th>
+                          <th style="width:140px">资产类型</th>
+                          <th style="width:90px">运行方式</th>
+                          <th style="width:110px">投运状态</th>
+                          <th style="width:90px">安全区</th>
+                          <th style="width:140px">调度机构</th>
+                          <th style="width:140px">所属区域</th>
+                          <th style="width:130px">设备品牌</th>
+                          <th style="width:110px">是否关键基础设施</th>
+                          <th style="width:90px">重要等级</th>
+                          <th style="width:130px">网络类型</th>
+                          <th style="width:110px">数据来源</th>
+                          <th style="width:160px">创建时间</th>
+                          <th style="width:160px">更新时间</th>
+                        </tr>
+                      </thead>
+                      <tbody id="asset-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- 分页 -->
+                  <div class="pagination">
+                    <div class="pagination-left">
+                      <span class="pagination-count" id="pagination-count">总共 0 条数据</span>
+                      <div class="pagination-pages" id="pagination-pages"></div>
+                    </div>
+                    <div class="pagination-right">
+                      <select class="form-control" id="page-size" title="每页条数">
+                        <option value="10">10条/页</option>
+                        <option value="20" selected>20条/页</option>
+                        <option value="50">50条/页</option>
+                      </select>
+                      <span>跳至</span>
+                      <input class="form-control num" type="text" id="jump-page" value="1" title="跳转页码">
+                      <span>页</span>
+                    </div>
+                  </div>
+                </div>
+
+                </section><!-- /#am-panel-general -->
+
+              </main>
+            <!-- 检修设置弹窗 -->
+            <div class="modal-overlay maint-modal" id="maint-modal" hidden role="dialog" aria-modal="true" aria-labelledby="maint-modal-title">
+              <div class="modal-card">
+                <div class="card-header">
+                  <span class="card-title-head">
+                    <span class="card-title" id="maint-modal-title">检修设置</span>
+                    <span class="mgmt-scope" id="maint-scope" title="检修台账的作用范围：通用设备管理 / 传输设备管理">通用设备</span>
+                  </span>
+                  <button class="close-btn" type="button" id="maint-modal-close" title="关闭" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="maint-toolbar">
+                    <select class="form-control" id="maint-reason-select" aria-label="选择检修原因">
+                      <option value="222">222（例行检修）</option>
+                      <option value="223">223（故障检修）</option>
+                      <option value="224">224（临时检修）</option>
+                    </select>
+                    <button class="btn btn-secondary" type="button" id="maint-batch-set">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      批量设置检修原因
+                    </button>
+                    <button class="btn btn-secondary" type="button" id="maint-knowledge">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                      检修原因配置
+                    </button>
+                    <button class="btn btn-secondary" type="button" id="maint-polling">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                      设置定时检修
+                    </button>
+                  </div>
+
+                  <div class="maint-table-wrapper">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="maint-check-all" title="全选" aria-label="全选"></th>
+                          <th style="width:56px">序号</th>
+                          <th>设备名称</th>
+                          <th style="width:130px">设备IP</th>
+                          <th style="width:150px">设备类型</th>
+                          <th style="width:90px">安全区域</th>
+                          <th style="width:90px">当前计划</th>
+                          <th style="width:120px">开始时间</th>
+                          <th style="width:120px">结束时间</th>
+                          <th style="width:90px">检修原因</th>
+                          <th style="width:90px">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="maint-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 检修原因配置弹窗 -->
+            <div class="modal-overlay reason-modal" id="reason-modal" hidden role="dialog" aria-modal="true" aria-labelledby="reason-modal-title">
+              <div class="modal-card">
+                <div class="card-header">
+                  <span class="card-title" id="reason-modal-title">检修原因配置</span>
+                  <button class="close-btn" type="button" id="reason-modal-close" title="关闭" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="reason-toolbar">
+                    <button class="btn btn-secondary" type="button" id="reason-add">添加</button>
+                    <button class="btn btn-secondary" type="button" id="reason-delete">删除</button>
+                    <button class="btn btn-secondary" type="button" id="reason-edit">编辑</button>
+                  </div>
+
+                  <div class="maint-table-wrapper">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="reason-check-all" title="全选" aria-label="全选"></th>
+                          <th class="align-center" style="width:120px">序号</th>
+                          <th>检修原因</th>
+                        </tr>
+                      </thead>
+                      <tbody id="reason-tbody"></tbody>
+                    </table>
+                  </div>
+
+                </div>
+                <div class="card-footer">
+                  <button class="btn btn-secondary" type="button" id="reason-modal-ok">关闭</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 设置定时检修任务弹窗 -->
+            <div class="modal-overlay schedule-modal" id="schedule-modal" hidden role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title">
+              <div class="modal-card">
+                <div class="card-header">
+                  <span class="card-title" id="schedule-modal-title">设置定时检修任务</span>
+                  <button class="close-btn" type="button" id="schedule-modal-close" title="关闭" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="schedule-form-row">
+                    <label class="schedule-label" for="schedule-start">开始时间</label>
+                    <input class="form-control" type="datetime-local" id="schedule-start" value="2024-04-12T17:43">
+                  </div>
+                  <div class="schedule-form-row">
+                    <label class="schedule-label" for="schedule-end">结束时间</label>
+                    <input class="form-control" type="datetime-local" id="schedule-end" value="2024-04-13T17:43">
+                  </div>
+                  <div class="schedule-form-row">
+                    <label class="schedule-label" for="schedule-reason">检修原因</label>
+                    <select class="form-control" id="schedule-reason" aria-label="选择检修原因"></select>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <button class="btn btn-secondary" type="button" id="schedule-cancel">取消</button>
+                  <button class="btn btn-primary" type="button" id="schedule-ok">确定</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 变更记录弹窗 -->
+            <div class="modal-overlay change-modal" id="change-modal" hidden role="dialog" aria-modal="true" aria-labelledby="change-modal-title">
+              <div class="modal-card">
+                <div class="card-header">
+                  <span class="card-title-head">
+                    <span class="card-title" id="change-modal-title">变更记录</span>
+                    <span class="mgmt-scope" id="change-scope" title="变更记录的作用范围：通用设备管理 / 传输设备管理">通用设备</span>
+                  </span>
+                  <button class="close-btn" type="button" id="change-modal-close" title="关闭" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="change-topbar">
+                    <div class="change-filter-bar" id="change-filter-bar">
+                      <span class="filter-label">变更前状态</span>
+                      <select class="form-control filter-select" id="change-filter-prev" aria-label="变更前状态">
+                        <option value="">请选择</option>
+                        <option>预接入</option>
+                        <option>在运</option>
+                        <option>检修</option>
+                        <option>退运</option>
+                      </select>
+                      <span class="filter-label">变更后状态</span>
+                      <select class="form-control filter-select" id="change-filter-next" aria-label="变更后状态">
+                        <option value="">请选择</option>
+                        <option>预接入</option>
+                        <option>在运</option>
+                        <option>检修</option>
+                        <option>退运</option>
+                      </select>
+                      <span class="filter-label">操作时间</span>
+                      <input class="form-control filter-datetime" type="datetime-local" id="change-filter-start" value="2026-09-01T00:00:00" aria-label="操作时间起">
+                      <span class="filter-label">至</span>
+                      <input class="form-control filter-datetime" type="datetime-local" id="change-filter-end" value="2026-09-01T16:01:36" aria-label="操作时间止">
+                      <input class="form-control filter-search" type="text" id="change-filter-keyword" placeholder="全文搜索" aria-label="全文搜索">
+                      <button class="btn btn-primary" type="button" id="change-filter-query">查询</button>
+                      <button class="btn btn-secondary" type="button" id="change-filter-reset">重置</button>
+                    </div>
+                  </div>
+                  <div class="change-list-toolbar">
+                    <span class="change-toolbar-right">
+                      <button class="btn btn-secondary" type="button" id="change-refresh" title="刷新">刷新</button>
+                      <button class="btn btn-secondary" type="button" id="change-reset" title="重置">重置</button>
+                      <button class="btn btn-secondary" type="button" id="change-toggle-filter" title="筛选">筛选</button>
+                    </span>
+                  </div>
+
+                  <div class="maint-table-wrapper">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>设备名称</th>
+                          <th style="width:150px">设备类型</th>
+                          <th style="width:130px">IP</th>
+                          <th style="width:80px">安全区</th>
+                          <th style="width:100px">变更前状态</th>
+                          <th style="width:100px">变更后状态</th>
+                          <th style="width:150px">变更时间</th>
+                          <th style="width:110px">检修原因</th>
+                          <th style="width:100px">操作人</th>
+                        </tr>
+                      </thead>
+                      <tbody id="change-tbody"></tbody>
+                    </table>
+                  </div>
+
+                </div>
+                <div class="card-footer">
+                  <button class="btn btn-secondary" type="button" id="change-modal-ok">关闭</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 资产感知弹窗 -->
+            <div class="modal-overlay sense-modal" id="sense-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sense-modal-title">
+              <div class="modal-card">
+                <div class="card-header">
+                  <span class="card-title" id="sense-modal-title">资产感知</span>
+                  <button class="close-btn" type="button" id="sense-modal-close" title="关闭" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="sense-summary-block">
+                    <div class="sense-summary-title">总体情况</div>
+                    <div class="sense-summary">
+                      <div class="sense-total-card">
+                        <span class="sense-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
+                        </span>
+                        <div>
+                          <div class="sense-total-num" id="sense-total-num">0</div>
+                          <div class="sense-total-label">资产总数</div>
+                        </div>
+                      </div>
+                      <div class="sense-sub-col">
+                        <div class="sense-sub-card">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                          <span>正式资产</span>
+                          <b id="sense-formal-num">0</b>
+                        </div>
+                        <div class="sense-sub-card">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                          <span>未知资产</span>
+                          <b id="sense-unknown-num">0</b>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sense-tabrow">
+                    <div class="sense-tabs" id="sense-tabs">
+                      <button class="sense-tab active" type="button" data-tab="probe">资产探测</button>
+                      <button class="sense-tab" type="button" data-tab="mapping">资产测绘</button>
+                    </div>
+                    <span class="change-toolbar-right">
+                      <button class="btn btn-secondary" type="button" id="sense-refresh" title="刷新">刷新</button>
+                      <button class="btn btn-secondary" type="button" id="sense-reset" title="重置">重置</button>
+                      <button class="btn btn-secondary" type="button" id="sense-toggle-filter" title="筛选">筛选</button>
+                    </span>
+                  </div>
+
+                  <div class="change-filter-bar" id="sense-filter-bar" style="display:none;">
+                    <span class="filter-label">资产IP</span>
+                    <input class="form-control filter-search" type="text" id="sense-filter-ip" placeholder="请输入IP" aria-label="资产IP">
+                    <span class="filter-label">资产类型</span>
+                    <select class="form-control filter-select" id="sense-filter-type" aria-label="资产类型">
+                      <option value="">全部</option>
+                      <option>服务器</option>
+                      <option>网络安全监测装置</option>
+                    </select>
+                    <span class="filter-label">调度机构</span>
+                    <select class="form-control filter-select" id="sense-filter-org" aria-label="调度机构">
+                      <option value="">全部</option>
+                      <option>国调中心</option>
+                      <option>华北分中心</option>
+                      <option>未知</option>
+                    </select>
+                    <span class="filter-label">所属平面</span>
+                    <select class="form-control filter-select" id="sense-filter-plane" aria-label="所属平面">
+                      <option value="">全部</option>
+                      <option>骨干网一平面</option>
+                      <option>骨干网二平面</option>
+                      <option>未知</option>
+                    </select>
+                    <span class="filter-label">安全区</span>
+                    <select class="form-control filter-select" id="sense-filter-zone" aria-label="安全区" style="width:80px;">
+                      <option value="">全部</option>
+                      <option>I 区</option>
+                      <option>II 区</option>
+                      <option>未知</option>
+                    </select>
+                    <span class="filter-label">关键字</span>
+                    <input class="form-control filter-search" type="text" id="sense-filter-keyword" placeholder="资产名称/摘要" aria-label="关键字">
+                    <button class="btn btn-primary" type="button" id="sense-filter-query">查询</button>
+                    <button class="btn btn-secondary" type="button" id="sense-filter-reset">重置</button>
+                  </div>
+
+                  <div class="maint-table-wrapper">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th style="width:60px">操作</th>
+                          <th style="width:130px">资产IP<span class="sense-sort" data-key="ip" title="排序"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17V5M8 5L5 8M8 5l3 3M16 7v12m0 0l3-3m-3 3l-3-3"/></svg></span></th>
+                          <th style="width:160px">资产mac</th>
+                          <th>资产名称</th>
+                          <th style="width:130px">资产摘要</th>
+                          <th style="width:150px">资产类型<span class="sense-sort" data-key="type" title="排序"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17V5M8 5L5 8M8 5l3 3M16 7v12m0 0l3-3m-3 3l-3-3"/></svg></span></th>
+                          <th style="width:100px">调度机构</th>
+                          <th style="width:110px">所属平面</th>
+                          <th style="width:80px">安全区<span class="sense-sort" data-key="zone" title="排序"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17V5M8 5L5 8M8 5l3 3M16 7v12m0 0l3-3m-3 3l-3-3"/></svg></span></th>
+                        </tr>
+                      </thead>
+                      <tbody id="sense-tbody"></tbody>
+                    </table>
+                  </div>
+
+                </div>
+                <div class="card-footer">
+                  <button class="btn btn-secondary" type="button" id="sense-modal-ok">关闭</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 检修计划弹窗 -->
+            <div class="modal-overlay plan-modal" id="plan-modal" hidden role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+              <div class="modal-card">
+                <div class="card-header">
+                  <span class="card-title-head">
+                    <span class="card-title" id="plan-modal-title">检修计划</span>
+                    <span class="mgmt-scope" id="plan-scope" title="检修计划的作用范围：通用设备管理 / 传输设备管理">通用设备</span>
+                  </span>
+                  <button class="close-btn" type="button" id="plan-modal-close" title="关闭" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="plan-toolbar">
+                    <div class="plan-toolbar-left">
+                      <button class="btn btn-secondary" type="button" id="plan-batch-cancel">批量取消</button>
+                      <span class="plan-duration-label">持续时间:</span>
+                      <select class="form-control" id="plan-duration" aria-label="持续时间">
+                        <option value="">请选择</option>
+                        <option value="2">2</option>
+                        <option value="4">4</option>
+                        <option value="8">8</option>
+                        <option value="12">12</option>
+                        <option value="24">24</option>
+                      </select>
+                      <span class="plan-stepper">
+                        <button type="button" id="plan-step-up" title="增加小时" aria-label="增加小时">▲</button>
+                        <input class="plan-hours" type="text" id="plan-hours" value="0" aria-label="持续小时数">
+                        <button type="button" id="plan-step-down" title="减少小时" aria-label="减少小时">▼</button>
+                      </span>
+                      <span class="plan-duration-label">小时</span>
+                    </div>
+                    <div class="plan-toolbar-right">
+                      <button class="btn btn-secondary" type="button" id="plan-refresh">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                        刷新
+                      </button>
+                      <button class="btn btn-secondary" type="button" id="plan-reset">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3v6h6"/></svg>
+                        重置
+                      </button>
+                      <button class="btn btn-secondary" type="button" id="plan-filter">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                        筛选
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="plan-table-wrapper">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="plan-check-all" title="全选" aria-label="全选"></th>
+                          <th style="width:100px">计划状态</th>
+                          <th>设备名称</th>
+                          <th style="width:130px">设备IP</th>
+                          <th style="width:110px">设备类型</th>
+                          <th style="width:110px">区域</th>
+                          <th style="width:90px">安全区域</th>
+                          <th style="width:90px">运行状态</th>
+                          <th style="width:160px">计划开始时间</th>
+                          <th style="width:160px">计划结束时间</th>
+                          <th style="width:160px">实际结束时间</th>
+                          <th style="width:90px">持续时间</th>
+                        </tr>
+                      </thead>
+                      <tbody id="plan-tbody"></tbody>
+                    </table>
+                  </div>
+
+                </div>
+                <div class="card-footer">
+                  <button class="btn btn-secondary" type="button" id="plan-modal-ok">关闭</button>
+                </div>
+              </div>
+            </div>
+
+
+              <!-- 节点信息管理弹窗（通用设备管理-操作列） -->
+              <div class="modal-overlay node-modal" id="am-node-modal" hidden role="dialog" aria-modal="true" aria-labelledby="am-node-modal-title">
+                <div class="modal-card">
+                  <div class="card-header">
+                    <span class="card-title" id="am-node-modal-title">节点信息管理</span>
+                    <button class="close-btn" type="button" id="am-node-modal-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="node-info-row" style="padding-top: 0;">
+                      <button class="btn btn-secondary" type="button" id="am-btn-add-node">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        添加节点
+                      </button>
+                    </div>
+                    <div id="am-node-entry-list"></div>
+                    <div class="section-empty" id="am-node-modal-empty">暂无节点信息，请点击「添加节点」</div>
+                  </div>
+                  <div class="card-footer">
+                    <button class="btn btn-secondary" type="button" id="am-node-modal-cancel">取消</button>
+                    <button class="btn btn-primary" type="button" id="am-node-modal-ok">确定</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 通用设备详情弹窗 -->
+              <div class="modal-overlay am-detail-modal" id="am-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="am-detail-title">
+                <div class="modal-card">
+                  <div class="card-header">
+                    <span class="card-title" id="am-detail-title">设备详情</span>
+                    <button class="close-btn" type="button" id="am-detail-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="modal-body" id="am-detail-body"></div>
+                  <div class="card-footer">
+                    <button class="btn btn-secondary" type="button" id="am-detail-close2">关闭</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 资产画像抽屉（右键「查看设备」自界面右侧滑出）：SDH传输设备复用资产画像页 tab+面板节点整体移入；
+                   其他资产类型的画像待定义，先出空白占位抽屉 -->
+              <div class="modal-overlay ap-profile-modal" id="am-profile-modal" hidden role="dialog" aria-modal="true" aria-labelledby="am-profile-title">
+                <div class="ap-profile-card">
+                  <div class="ap-profile-head">
+                    <i class="bar" aria-hidden="true"></i>
+                    <span class="t" id="am-profile-title">资产画像</span>
+                    <span class="sub" id="am-profile-sub"></span>
+                    <button class="close-btn" type="button" id="am-profile-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="ap-profile-host" id="am-profile-host"></div>
+                </div>
+              </div>
+
+              <!-- 通用设备行右键菜单（替代原操作列）：查看设备 / 修改设备 / 删除设备 / 节点管理 -->
+              <div class="ctx-menu" id="am-ctx-menu" hidden role="menu" aria-label="资产行操作菜单">
+                <button class="ctx-item" type="button" role="menuitem" data-act="view" title="查看该设备的资产画像">
+                  查看设备
+                </button>
+                <button class="ctx-item" type="button" role="menuitem" data-act="edit" title="修改该设备信息">
+                  修改设备
+                </button>
+                <button class="ctx-item is-danger" type="button" role="menuitem" data-act="delete" title="删除该设备">
+                  删除设备
+                </button>
+                <button class="ctx-item" type="button" role="menuitem" data-act="node" title="管理该设备的节点信息">
+                  节点管理
+                </button>
+              </div>
+
+              <!-- 通用设备批量状态设置弹窗（与传输设备管理同范式：投运状态 + 确认状态联动） -->
+              <div class="modal-overlay trx-status-modal" id="am-status-modal" hidden role="dialog" aria-modal="true" aria-labelledby="am-status-title">
+                <div class="modal-card">
+                  <div class="card-header">
+                    <span class="card-title" id="am-status-title">批量状态设置</span>
+                    <button class="close-btn" type="button" id="am-status-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-section">
+                      <div class="form-section-title">已选择设备<span class="trx-status-count" id="am-status-count">（0 台）</span></div>
+                      <div class="trx-status-names" id="am-status-names">—</div>
+                    </div>
+                    <div class="form-section">
+                      <div class="form-section-title">状态设置</div>
+                      <div class="form-grid cols-2">
+                        <div class="form-field">
+                          <label class="field-label" for="am-status-select">投运状态<span class="required-mark">*</span></label>
+                          <select class="form-control" id="am-status-select">
+                            <option value="pre" disabled title="「预接入」仅随确认状态「未确认」产生，不支持在批量状态设置中指定">预接入</option>
+                            <option value="running">在运</option>
+                            <option value="repair">检修</option>
+                            <option value="retired">退运</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="trx-status-tip">
+                        确认状态与投运状态一一对应：<b>预接入 ↔ 未确认</b>；<b>在运 / 检修 / 退运 ↔ 注册完成</b>。
+                        批量设置不支持置为「预接入」——该状态仅随确认状态「未确认」产生。
+                        <span id="am-status-sync"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-footer">
+                    <button class="btn btn-secondary" type="button" id="am-status-cancel">取消</button>
+                    <button class="btn btn-primary" type="button" id="am-status-ok">确定</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 采集开关：控制通用设备列表「测绘开关」列的开启 / 关闭（勾选的设备，未勾选则为当前筛选结果全部） -->
+              <div class="modal-overlay trx-status-modal" id="am-survey-modal" hidden role="dialog" aria-modal="true" aria-labelledby="am-survey-title">
+                <div class="modal-card">
+                  <div class="card-header">
+                    <span class="card-title" id="am-survey-title">采集开关</span>
+                    <button class="close-btn" type="button" id="am-survey-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-section">
+                      <div class="form-section-title"><span id="am-survey-scope">当前筛选结果全部设备</span><span class="trx-status-count" id="am-survey-count">（0 台）</span></div>
+                      <div class="trx-status-names" id="am-survey-names">—</div>
+                    </div>
+                    <div class="form-section">
+                      <div class="form-section-title">采集设置</div>
+                      <div class="form-grid cols-2">
+                        <div class="form-field">
+                          <label class="field-label" for="am-survey-select">测绘开关<span class="required-mark">*</span></label>
+                          <select class="form-control" id="am-survey-select">
+                            <option value="on">开启</option>
+                            <option value="off">关闭</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="trx-status-tip">
+                        采集开关对应列表「测绘开关」列：<b>开启</b> 表示该设备参与资产测绘采集，<b>关闭</b> 后停止采集。
+                        未勾选设备时默认作用于当前筛选结果的全部设备。
+                        <span id="am-survey-sync"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-footer">
+                    <button class="btn btn-secondary" type="button" id="am-survey-cancel">取消</button>
+                    <button class="btn btn-primary" type="button" id="am-survey-ok">确定</button>
+                  </div>
+                </div>
+              </div>
+
+        <div class="content-layer content-layer--drawer asset-add-layer" id="asset-add-layer" hidden>
+          <div class="content-layer__backdrop" data-close-asset-add></div>
+          <section class="modal-card content-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-add-title">
+            <div class="card-header">
+              <h2 class="card-title" id="asset-add-title">资产添加</h2>
+              <button class="close-btn" type="button" data-close-asset-add title="关闭" aria-label="关闭">×</button>
+            </div>
+
+            <form class="card-body" id="asset-add-form" autocomplete="off" novalidate>
+
+              <!-- 基本信息 -->
+              <div class="form-section">
+                <div class="form-section-title">基本信息</div>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label class="field-label label-with-help" for="asset-name">资产名称<span class="required-mark">*</span><span class="field-help" tabindex="0" role="img" aria-label="资产名称生成说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span class="field-tip" role="tooltip">设备添加成功后由系统规则自动生成</span></span></label>
+                    <input class="form-control" type="text" id="asset-name" name="assetName" placeholder="系统自动生成" readonly aria-readonly="true" required>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="asset-short-name">资产简称<span class="required-mark">*</span></label>
+                    <input class="form-control" type="text" id="asset-short-name" name="assetShortName" placeholder="请填写资产简称" required>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="asset-remark">备注</label>
+                    <input class="form-control" type="text" id="asset-remark" name="assetRemark" placeholder="请填写备注">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 所属信息：区域（区域管理终端节点）在前，调度机构（组织机构管理同源）在后，均为可搜索下拉 -->
+              <div class="form-section">
+                <div class="form-section-title">所属信息</div>
+                <div class="form-grid cols-2">
+                  <div class="form-field">
+                    <label class="field-label" for="region">区域<span class="required-mark">*</span></label>
+                    <select class="form-control ss-real" id="region" name="region" required>
+                      <option value="">请选择区域</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="dispatch-org">调度机构<span class="required-mark">*</span></label>
+                    <select class="form-control ss-real" id="dispatch-org" name="dispatchOrg" required>
+                      <option value="">请选择调度机构</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 设备信息 -->
+              <div class="form-section">
+                <div class="form-section-title">设备信息</div>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label class="field-label" for="device-type">资产类型<span class="required-mark">*</span></label>
+                    <select class="form-control" id="device-type" name="deviceType" required>
+                      <option value="">请选择设备类型</option>
+                      <option value="未知">未知</option>
+                      <option value="服务器">服务器</option>
+                      <option value="工作站">工作站</option>
+                      <option value="嵌入式装置">嵌入式装置</option>
+                      <option value="路由器">路由器</option>
+                      <option value="交换机">交换机</option>
+                      <option value="正向隔离装置">正向隔离装置</option>
+                      <option value="纵向加密装置">纵向加密装置</option>
+                      <option value="防火墙">防火墙</option>
+                      <option value="入侵检测设备">入侵检测设备</option>
+                      <option value="网络安全监测装置">网络安全监测装置</option>
+                      <option value="反向隔离装置">反向隔离装置</option>
+                      <option value="恶意代码监测采集装置">恶意代码监测采集装置</option>
+                      <option value="WEB防火墙">WEB防火墙</option>
+                      <option value="运维网关">运维网关</option>
+                      <option value="服务器密码机">服务器密码机</option>
+                      <option value="SDH传输设备">SDH传输设备</option>
+                      <option value="OTN传输设备">OTN传输设备</option>
+                      <option value="其他">其他</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="brand">资产品牌<span class="required-mark">*</span></label>
+                    <input class="form-control" type="text" id="brand" name="brand" placeholder="请填写资产品牌" required>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="model">资产型号<span class="required-mark">*</span></label>
+                    <input class="form-control" type="text" id="model" name="model" placeholder="请填写资产型号" required>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 管理信息 -->
+              <div class="form-section">
+                <div class="form-section-title">管理信息</div>
+                <div class="form-grid cols-4">
+                  <div class="form-field">
+                    <label class="field-label" for="device-domain">设备域<span class="required-mark">*</span></label>
+                    <select class="form-control" id="device-domain" name="deviceDomain" required>
+                      <option value="">请选择设备域</option>
+                      <option value="网管服务器域">网管服务器域</option>
+                      <option value="网管终端域">网管终端域</option>
+                      <option value="网关网元域">网关网元域</option>
+                      <option value="网管网域">网管网域</option>
+                      <option value="其他">其他</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="security-zone">安全区<span class="required-mark">*</span></label>
+                    <select class="form-control" id="security-zone" name="securityZone" required>
+                      <option value="">请选择安全区</option>
+                      <option value="未知">未知</option>
+                      <option value="I区">I区</option>
+                      <option value="II区">II区</option>
+                      <option value="III区">III区</option>
+                      <option value="IV区">IV区</option>
+                      <option value="I-II区">I-II区</option>
+                      <option value="生产控制－管理信息区">生产控制－管理信息区</option>
+                      <option value="II-III区">II-III区</option>
+                      <option value="III-IV区">III-IV区</option>
+                      <option value="安全接入区">安全接入区</option>
+                      <option value="其他">其他</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="critical-infra">关键基础设施<span class="required-mark">*</span></label>
+                    <select class="form-control" id="critical-infra" name="criticalInfra" required>
+                      <option value="">请选择关键基础设施</option>
+                      <option value="是">是</option>
+                      <option value="否">否</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="domestic">是否国产设备</label>
+                    <select class="form-control" id="domestic" name="domestic">
+                      <option value="">请选择是否国产设备</option>
+                      <option value="是">是</option>
+                      <option value="否">否</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="importance-level">资产重要性等级</label>
+                    <div style="font-size:12px;line-height:18px;color:#5C6B6B;margin:-2px 0 4px;">1-5 级，数值越大越重要</div>
+                    <select class="form-control" id="importance-level" name="importanceLevel">
+                      <option value="">请选择资产重要性等级</option>
+                      <option value="5级">5级</option>
+                      <option value="4级">4级</option>
+                      <option value="3级">3级</option>
+                      <option value="2级">2级</option>
+                      <option value="1级">1级</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 节点信息 -->
+              <div class="form-section">
+                <div class="form-section-title">节点信息</div>
+                <div class="node-info-row">
+                  <button class="btn btn-secondary" type="button" id="btn-manage-node">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    管理节点
+                  </button>
+                  <button class="btn btn-secondary" type="button" id="btn-link-unknown">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72"/></svg>
+                    关联未知资产
+                  </button>
+                </div>
+                <div class="section-empty" id="node-empty">暂无节点信息</div>
+                <div class="node-summary" id="node-summary" hidden></div>
+              </div>
+
+              <!-- 应用信息 -->
+              <div class="form-section" id="section-app">
+                <div class="form-section-title">应用信息</div>
+                <div class="section-empty" id="app-empty">暂无应用信息</div>
+                <div class="app-list" id="app-list"></div>
+              </div>
+
+              <!-- 装置信息 -->
+              <div class="form-section" id="section-device" style="border-bottom: none;">
+                <div class="form-section-title">装置信息</div>
+                <div class="node-info-row">
+                  <button class="btn btn-secondary" type="button" id="btn-add-device">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    添加装置
+                  </button>
+                </div>
+                <div class="section-empty" id="device-empty">暂无装置信息</div>
+                <div class="device-list" id="device-list"></div>
+              </div>
+
+            </form>
+
+            <div class="card-footer">
+              <button class="btn btn-secondary" type="button" data-close-asset-add>取消</button>
+              <button class="btn btn-primary" type="button" id="btn-submit">确定</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="modal-overlay node-modal" id="node-modal" hidden role="dialog" aria-modal="true" aria-labelledby="node-modal-title">
+                <div class="modal-card">
+                  <div class="card-header">
+                    <span class="card-title" id="node-modal-title">节点信息管理</span>
+                    <button class="close-btn" type="button" id="node-modal-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="node-info-row" style="padding-top: 0;">
+                      <button class="btn btn-secondary" type="button" id="btn-add-node">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        添加节点
+                      </button>
+                    </div>
+                    <div id="node-entry-list"></div>
+                    <div class="section-empty" id="node-modal-empty">暂无节点信息，请点击「添加节点」</div>
+                  </div>
+                  <div class="card-footer">
+                    <button class="btn btn-secondary" type="button" id="node-modal-cancel">取消</button>
+                    <button class="btn btn-primary" type="button" id="node-modal-ok">确定</button>
+                  </div>
+                </div>
+              </div>
+        <div class="modal-overlay unknown-modal" id="unknown-modal" hidden role="dialog" aria-modal="true" aria-labelledby="unknown-modal-title">
+                <div class="modal-card">
+                  <div class="card-header">
+                    <span class="card-title" id="unknown-modal-title">已发现未知资产</span>
+                    <button class="close-btn" type="button" id="unknown-modal-close" title="关闭" aria-label="关闭">×</button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="unknown-tip-row">
+                      <span class="tip-text">已发现在相同调度机构内存在同IP的未知资产，如果确定为相同的资产，请勾选，之后会注册为同一个正式资产</span>
+                      <span class="tip-actions">
+                        <button class="btn btn-secondary" type="button" id="unknown-refresh">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+                          刷新
+                        </button>
+                        <button class="btn btn-secondary" type="button" id="unknown-reset">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3v6h6"/></svg>
+                          重置
+                        </button>
+                        <button class="btn btn-secondary" type="button" id="unknown-filter">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                          筛选
+                        </button>
+                      </span>
+                    </div>
+
+                    <div class="unknown-table-wrapper">
+                      <table class="data-table">
+                        <thead>
+                          <tr>
+                            <th class="align-center" style="width:44px"><input class="checkbox" type="checkbox" id="unknown-check-all" title="全选" aria-label="全选"></th>
+                            <th style="width:64px">序号</th>
+                            <th>未知资产ID</th>
+                            <th>资产IP</th>
+                            <th>MAC地址</th>
+                            <th>数据来源</th>
+                          </tr>
+                        </thead>
+                        <tbody id="unknown-tbody"></tbody>
+                      </table>
+                    </div>
+
+                  </div>
+                  <div class="card-footer">
+                    <button class="btn btn-secondary" type="button" id="unknown-modal-cancel">取消</button>
+                    <button class="btn btn-primary" type="button" id="unknown-modal-ok">确定</button>
+                  </div>
+                </div>
+              </div>
+
+        <template id="resource-asset-profile-source">
+
+
+
+                <div class="page-body ap-body">
+
+
+                  <!-- 页内 tab -->
+                  <div class="ap-tabbar" id="ap-tabbar" role="tablist">
+                    <button class="ap-tab active" type="button" role="tab" aria-selected="true" data-ap-tab="ov">概览</button>
+                    <button class="ap-tab" type="button" role="tab" aria-selected="false" data-ap-tab="model">资产模型</button>
+                    <button class="ap-tab" type="button" role="tab" aria-selected="false" data-ap-tab="face">连接模型</button>
+                    <button class="ap-tab" type="button" role="tab" aria-selected="false" data-ap-tab="alm">安全告警</button>
+                    <button class="ap-tab" type="button" role="tab" aria-selected="false" data-ap-tab="vul">脆弱性分析</button>
+                    <button class="ap-tab" type="button" role="tab" aria-selected="false" data-ap-tab="pm">运行特征</button>
+                    <button class="ap-tab" type="button" role="tab" aria-selected="false" data-ap-tab="baseline">脆弱性评估</button>
+                  </div>
+
+                  <!-- ============ 概览 ============ -->
+                  <section class="ap-panel active" id="ap-panel-ov" role="tabpanel">
+                    <div class="ap-grid">
+
+                      <!-- 左栏 -->
+                      <div class="ap-col">
+                        <div class="ap-card">
+                          <div class="ap-asset">
+                            <div class="ap-asset-icon">
+                              <svg width="34" height="34" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+                                <rect x="9" y="11" width="46" height="8" rx="2" />
+                                <rect x="9" y="25" width="46" height="8" rx="2" />
+                                <rect x="9" y="39" width="30" height="8" rx="2" />
+                                <circle cx="47" cy="46" r="2.6" fill="currentColor" stroke="none" />
+                              </svg>
+                            </div>
+                            <div class="ap-kv" id="ap-kv"></div>
+                          </div>
+                          <div class="ap-badges" id="ap-badges"></div>
+                          <div class="ap-tri" id="ap-kpi"></div>
+                        </div>
+
+                        <div class="ap-card" style="flex: 1;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">资源概况</span>
+                            <span class="extra">北向对象计数</span>
+                          </div>
+                          <div class="ap-res" id="ap-res"></div>
+                        </div>
+                      </div>
+
+                      <!-- 中栏 -->
+                      <div class="ap-col">
+                        <div class="ap-card" style="flex: 1;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">网元资源空间图</span>
+                            <div class="ap-legend">
+                              <span><i style="background: #EAF2FF; border: 1px solid #C4DBFF;"></i>在用机盘</span>
+                              <span><i style="background: #FBEDED; border: 1px solid #F0C9C9;"></i>告警机盘</span>
+                              <span><i style="background: #F2F6F6; border: 1px dashed #DCE5E4;"></i>空槽位</span>
+                            </div>
+                          </div>
+                          <div class="ap-viz">
+                            <svg id="ap-shelf" viewBox="0 0 760 260" preserveAspectRatio="xMidYMid meet"></svg>
+                          </div>
+                        </div>
+
+                        <div class="ap-card ap-alm-panel" style="flex: 1.08;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">安全告警</span>
+                            <div class="ap-seg ap-alm-seg">
+                              <button type="button" class="active" data-w="7d">近一周</button>
+                              <button type="button" data-w="30d">近一月</button>
+                              <button type="button" data-w="custom">自定义</button>
+                            </div>
+                          </div>
+                          <div class="ap-range">
+                            <span>时间窗</span>
+                            <input type="date" value="2026-09-01">
+                            <span>至</span>
+                            <input type="date" value="2026-09-28">
+                          </div>
+                          <div class="ap-alm-flex">
+                            <div class="ap-alm-left">
+                              <div class="ap-alm-total"><div class="n">6</div><div class="t">告警总数</div></div>
+                              <div class="ap-ts" id="ap-ts"></div>
+                            </div>
+                            <div class="ap-scroll">
+                              <table class="ap-table ap-alm-table">
+                                <colgroup>
+                                  <col style="width: 74px"><col style="width: 104px"><col style="width: 176px"><col style="width: 108px">
+                                  <col style="width: 92px"><col style="width: 130px"><col>
+                                </colgroup>
+                                <thead>
+                                  <tr><th>告警级别</th><th>告警对象类型</th><th>告警设备名称</th><th>告警原因</th><th>告警类型</th><th>告警产生时间</th><th>告警描述</th></tr>
+                                </thead>
+                                <tbody id="ap-alm-tbody-ov"></tbody>
+                              </table>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 右栏 -->
+                      <div class="ap-col">
+                        <div class="ap-card" style="flex: 1;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">基线核查</span>
+                            <span class="extra" id="ap-ov-score" title="六维评估模型：各维度得分 = 100 − 北向数据核减扣分，综合评分按权重加权（20/10/15/20/15/20）。与「脆弱性分析」标签页同源，同一模型同一分值"></span>
+                          </div>
+                          <div class="ap-vuln-head">
+                            <svg id="ap-vuln-ring" width="104" height="82" viewBox="0 0 104 82" aria-label="六维脆弱性评估雷达图"></svg>
+                            <div class="ap-chips" id="ap-chips"></div>
+                          </div>
+                          <table class="ap-cuts">
+                            <tbody id="ap-vuln-tbody"></tbody>
+                          </table>
+                        </div>
+
+                        <div class="ap-card ap-perf" id="ap-perf" style="flex: 1.2;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i>
+                            <span class="t" title="网元级汇总：全设备 132 个监测点聚合（getAllCurrentPMData 快照 ＋ NT_TCA 越限事件）">设备性能指标</span>
+                            <div class="ap-seg" id="ap-perf-seg">
+                              <button type="button" data-g="15m">15分钟</button>
+                              <button type="button" class="active" data-g="24h">24小时</button>
+                            </div>
+                          </div>
+                          <div class="ap-perf-rule">
+                            <div class="rh">统计规则</div>
+                            <div class="rr"><i>①</i>误块类取全设备<u>最差监测点</u><em>ES / SES</em></div>
+                            <div class="rr"><i>②</i>不可用类按监测点<u>求和</u><em>UAS</em></div>
+                            <div class="rr"><i>③</i>光功率取全设备<u>最低值</u><em>Rx / Tx</em></div>
+                          </div>
+                          <div class="ap-pcards" id="ap-pcards"></div>
+                        </div>
+
+                        <div class="ap-card" style="flex: none;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">物理连接</span>
+                            <span class="extra" title="对端网元数 = 拓扑连接对端网元去重计数（8 条链路 → 6 个对端网元）">对端网元 6</span>
+                          </div>
+                          <div class="ap-face-sum" id="ap-face-sum"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 北向接口数据来源 -->
+                    <div class="ap-src">
+                      <span class="cap">北向接口数据范围：</span>
+                      <div id="ap-src-chips" style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden;"></div>
+                    </div>
+                  </section>
+
+                  <!-- ============ 资产模型（左索引树 + 右详情，硬件信息含可交互设备资产图） ============ -->
+                  <section class="ap-panel" id="ap-panel-model" role="tabpanel" hidden>
+                    <div class="ap-mbody">
+                      <!-- 左侧索引树（装置画像 dvp 分组卡样式） -->
+                      <div class="mtree">
+                        <div class="grp">
+                          <div class="hd" data-go="ap-ms-1">资产基础信息</div>
+                          <div class="bd">
+                            <div class="kv" title="子网_变电站_层级_网元名称"><span class="k">设备全称:</span><span class="v" data-af="fullName">辽阳东南环_辽阳220kV变_网元_辽阳220kV变-SDH-01</span></div>
+                            <div class="kv"><span class="k">IP:</span><span class="v" data-af="ip">172.20.16.21</span></div>
+                            <div class="kv"><span class="k">资产类型:</span><span class="v" data-af="neType">SDH传输网元</span></div>
+                            <div class="kv"><span class="k">在线状态:</span><span class="v"><span data-af="online">在线</span><i class="dot" data-onlinedot style="background:#138A72;"></i></span></div>
+                            <div class="kv"><span class="k">资产总体状态:</span><span class="v"><span>正常</span><i class="dot" style="background:#138A72;"></i></span></div>
+                            <div class="kv"><span class="k">资产节点:</span><span class="v">1个资产节点</span><span class="lk" title="资产节点信息">查看</span></div>
+                          </div>
+                        </div>
+                        <div class="grp">
+                          <div class="hd" data-go="ap-ms-2">管理信息</div>
+                          <div class="bd">
+                            <div class="kv"><span class="k">资产简称:</span><span class="v" data-af="amShort">辽阳220kV变-SDH-01</span></div>
+                            <div class="kv"><span class="k">资产厂商:</span><span class="v" data-af="amVendor">中兴通讯</span></div>
+                            <div class="kv"><span class="k">资产型号:</span><span class="v" data-af="model">ZXMP S385</span></div>
+                            <div class="kv"><span class="k">投运状态:</span><span class="v"><span data-af="amOp">在运</span><i class="dot" data-opdot style="background:#138A72;"></i></span></div>
+                            <div class="kv"><span class="k">是否关基设备:</span><span class="v" data-af="amCritical">关基</span></div>
+                            <div class="kv" title="北向 supportedRates（承载网络）"><span class="k">网络类型:</span><span class="v" data-af="amNetType">SDH传输网（STM-64）</span></div>
+                            <div class="kv" title="电力监控系统安全防护分区：生产控制大区下的安全 Ⅱ 区（非控制区）—— 本系统涉及的资产均位于 Ⅱ 区"><span class="k">安全区:</span><span class="v">Ⅱ区</span></div>
+                            <div class="kv"><span class="k">所属调度机构:</span><span class="v" data-af="amOrg">辽阳供电公司</span></div>
+                            <div class="kv"><span class="k">所属区域:</span><span class="v" data-af="amRegion">辽阳220kV变电站</span></div>
+                            <div class="kv"><span class="k">数据来源名称:</span><span class="v" data-af="amSource">未知来源0</span></div>
+                          </div>
+                        </div>
+                        <div class="grp">
+                          <div class="hd" data-go="ap-ms-3">硬件信息</div>
+                          <div class="bd">
+                            <div class="kv" data-go="ap-ms-3"><span class="k">机架:</span><span class="v" data-af="hwRack">1个机架</span></div>
+                            <div class="kv" data-go="ap-ms-3"><span class="k">机框(子架):</span><span class="v" data-af="hwShelf">2个子架</span></div>
+                            <div class="kv" data-go="ap-ms-3"><span class="k">机槽(槽位):</span><span class="v" data-af="hwSlot">28个机槽</span></div>
+                            <div class="kv" data-go="ap-ms-3"><span class="k">机盘:</span><span class="v" data-af="hwBoard">21块机盘</span></div>
+                            <div class="kv" data-go="ap-ms-3"><span class="k">端口(PTP):</span><span class="v" data-rk="portsShort">102个端口</span></div>
+                            <div class="kv" data-go="ap-ms-3"><span class="k">电源:</span><span class="v" data-af="hwPwr">2个电源</span></div>
+                            <div class="kv" data-go="ap-ms-3"><span class="k">风扇单元:</span><span class="v" data-af="hwFan">2个风扇单元</span></div>
+                          </div>
+                        </div>
+                        <div class="grp">
+                          <div class="hd" data-go="ap-ms-4">软件信息</div>
+                          <div class="bd">
+                            <div class="kv" data-go="ap-ms-4"><span class="k">网元软件版本:</span><span class="v" data-af="ver">V4.02.20</span></div>
+                            <div class="kv" data-go="ap-ms-4"><span class="k">网管(EMS)版本:</span><span class="v" data-af="emsVerShort">V4.20.20</span></div>
+                          </div>
+                        </div>
+                        <div class="grp">
+                          <div class="hd" data-go="ap-ms-5">网络信息</div>
+                          <div class="bd">
+                            <div class="kv" data-go="ap-ms-5"><span class="k">网络标识:</span><span class="v">00</span></div>
+                            <div class="kv" data-go="ap-ms-5"><span class="k">网络接口:</span><span class="v">0个网络接口</span></div>
+                            <div class="kv" data-go="ap-ms-5"><span class="k">网络路由:</span><span class="v">0个网络路由</span></div>
+                            <div class="kv" data-go="ap-ms-5"><span class="k">地址学习表:</span><span class="v">0个地址学习表</span></div>
+                          </div>
+                        </div>
+                        <div class="grp">
+                          <div class="hd" data-go="ap-ms-6">应用信息</div>
+                          <div class="bd">
+                            <div class="kv" data-go="ap-ms-6"><span class="k">应用:</span><span class="v">0个应用</span></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 右侧详情（装置画像 dvp 信息段样式） -->
+                      <div class="mcontent">
+                        <section class="dvp-sec msec" id="ap-ms-1">
+                          <div class="hd"><span class="tt">资产基础信息</span><span class="sp"></span></div>
+                          <div class="grid">
+                            <div class="kv" title="北向 managedElement.additionalInfo.ipAddress"><span class="k">IP:</span><span class="v" data-af="ip">172.20.16.21</span></div>
+                            <div class="kv" title="子网_变电站_层级_网元名称"><span class="k">设备全称:</span><span class="v" data-af="fullName">辽阳东南环_辽阳220kV变_网元_辽阳220kV变-SDH-01</span></div>
+                            <div class="kv" title="网元类型 additionalInfo"><span class="k">资产类型:</span><span class="v" data-af="neType">SDH传输网元</span></div>
+                            <div class="kv" title="在线状态由 NT_STATE_CHANGE 状态通知驱动"><span class="k">在线状态:</span><span class="v"><span data-af="online">在线</span><i class="dot" data-onlinedot style="background:#138A72;"></i></span></div>
+                            <div class="kv" title="平台台账运行状态与健康度综合评估"><span class="k">资产总体状态:</span><span class="v"><span>正常</span><i class="dot" style="background:#138A72;"></i></span></div>
+                            <div class="kv" title="资产接入的采集节点数（北向注册）"><span class="k">资产节点:</span><span class="v">1个资产节点</span><span class="lk">查看</span></div>
+                            <div class="kv"></div>
+                            <div class="kv"></div>
+                          </div>
+                        </section>
+
+                        <section class="dvp-sec msec" id="ap-ms-2">
+                          <div class="hd"><span class="tt">管理信息</span><span class="sub" title="平台台账管理属性">查看更多信息</span><span class="sp"></span><span class="ed" title="展开/收起">↗</span></div>
+                          <div class="grid">
+                            <div class="kv" title="平台台账属性"><span class="k">资产简称:</span><span class="v" data-af="amShort">辽阳220kV变-SDH-01</span></div>
+                            <div class="kv" title="北向 vendor（厂商）"><span class="k">资产厂商:</span><span class="v" data-af="amVendor">中兴通讯</span></div>
+                            <div class="kv" title="北向 productName = ZXMP S385"><span class="k">资产型号:</span><span class="v" data-af="model">ZXMP S385</span></div>
+                            <div class="kv" title="平台台账属性"><span class="k">投运状态:</span><span class="v"><span data-af="amOp">在运</span><i class="dot" data-opdot style="background:#138A72;"></i></span></div>
+                            <div class="kv" title="平台台账属性（关键基础设施）"><span class="k">是否关基设备:</span><span class="v" data-af="amCritical">关基</span></div>
+                            <div class="kv" title="北向 supportedRates（承载网络）"><span class="k">网络类型:</span><span class="v" data-af="amNetType">SDH传输网（STM-64）</span></div>
+                            <div class="kv" title="电力监控系统安全防护分区：生产控制大区下的安全 Ⅱ 区（非控制区）—— 本系统仅涉及 Ⅱ 区资产"><span class="k">安全区:</span><span class="v">Ⅱ区</span></div>
+                            <div class="kv" title="平台台账属性（调度机构归属）"><span class="k">所属调度机构:</span><span class="v" data-af="amOrg">辽阳供电公司</span></div>
+                            <div class="kv" title="平台台账属性（站点/区域归属）"><span class="k">所属区域:</span><span class="v" data-af="amRegion">辽阳220kV变电站</span></div>
+                            <div class="kv" title="资产采集数据来源"><span class="k">数据来源名称:</span><span class="v" data-af="amSource">未知来源0</span></div>
+                            <div class="kv"></div>
+                            <div class="kv"></div>
+                          </div>
+                        </section>
+
+                        <section class="dvp-sec msec" id="ap-ms-3">
+                          <div class="hd"><span class="tt">硬件信息</span><span class="hint">点击机框中的板卡或空槽位查看详情，板卡面板内点击端口可查看端口详情</span></div>
+                          <div class="sec-bd">
+                            <div class="rsc-asset" id="ap-da-asset"></div>
+                          </div>
+                        </section>
+
+                        <section class="dvp-sec msec" id="ap-ms-4">
+                          <div class="hd"><span class="tt">软件信息</span><span class="sp"></span></div>
+                          <div class="grid">
+                            <div class="kv" title="北向 managedElement.version"><span class="k">网元软件版本:</span><span class="v">V4.02.20</span></div>
+                            <div class="kv" title="北向 getAllEMSInfo.emsVersion"><span class="k">网管(EMS)版本:</span><span class="v">NetNumen U31 · V4.20.20</span></div>
+                            <div class="kv"></div>
+                            <div class="kv"></div>
+                          </div>
+                        </section>
+
+                        <section class="dvp-sec msec" id="ap-ms-5">
+                          <div class="hd"><span class="tt">网络信息</span><span class="sp"></span></div>
+                          <div class="grid">
+                            <div class="kv" title="北向网络标识"><span class="k">网络标识:</span><span class="v">00</span></div>
+                            <div class="kv" title="北向网络接口清单"><span class="k">网络接口:</span><span class="v">0个网络接口</span></div>
+                            <div class="kv" title="北向网络路由清单"><span class="k">网络路由:</span><span class="v">0个网络路由</span></div>
+                            <div class="kv" title="北向地址学习表清单"><span class="k">地址学习表:</span><span class="v">0个地址学习表</span></div>
+                          </div>
+                        </section>
+
+                        <section class="dvp-sec msec" id="ap-ms-6">
+                          <div class="hd"><span class="tt">应用信息</span><span class="sp"></span></div>
+                          <div class="grid">
+                            <div class="kv" title="资产承载的业务应用（北向业务台账）"><span class="k">应用:</span><span class="v">0个应用</span></div>
+                            <div class="kv"></div>
+                            <div class="kv"></div>
+                            <div class="kv"></div>
+                          </div>
+                        </section>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- ============ 安全告警（左资产卡 + 统计三面板 + 全功能告警表） ============ -->
+                  <section class="ap-panel" id="ap-panel-alm" role="tabpanel" hidden>
+                    <div class="almsub-bar" role="tablist" aria-label="告警类别">
+                      <button class="almsub-tab active" type="button" role="tab" aria-selected="true" data-almsub="sec">安全告警</button>
+                      <button class="almsub-tab" type="button" role="tab" aria-selected="false" data-almsub="run">运行告警</button>
+                    </div>
+                    <div id="almsub-sec"></div>
+                    <div id="almsub-run" hidden></div>
+                  </section>
+
+                  <!-- ============ 脆弱性分析（左资产卡 + 顶部三卡并排：评估维度 / 安全评估 / 历史评估 + 安全风险分析明细） ============ -->
+                  <section class="ap-panel" id="ap-panel-vul" role="tabpanel" hidden>
+                    <div class="alm-body">
+                      <!-- 左栏：资产卡（与「安全告警」左栏同一范式） -->
+                      <div class="ap-card alm-side">
+                        <div class="big-icon">
+                          <svg width="76" height="76" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                            <rect x="14" y="6" width="36" height="52" rx="3" />
+                            <rect x="19" y="12" width="26" height="7" rx="1.5" />
+                            <rect x="19" y="24" width="26" height="7" rx="1.5" />
+                            <rect x="19" y="36" width="26" height="7" rx="1.5" />
+                            <circle cx="24" cy="51" r="1.8" fill="currentColor" stroke="none" />
+                            <circle cx="31" cy="51" r="1.8" fill="var(--color-warning)" stroke="none" />
+                          </svg>
+                        </div>
+                        <div class="ap-kv" style="margin-top: 10px;">
+                          <div class="ap-kv-row"><span class="k">资产IP:</span><span class="v" data-af="ip">172.20.16.21</span></div>
+                          <div class="ap-kv-row"><span class="k">设备名称:</span><span class="v"><span data-af="devName">辽阳220kV变-SDH-01</span><em class="sub" data-af="model">ZXMP S385</em></span></div>
+                          <div class="ap-kv-row"><span class="k">资产类型:</span><span class="v" data-af="neType">SDH传输网元</span></div>
+                          <div class="ap-kv-row"><span class="k">资产在线状态:</span><span class="v" data-af="online">在线</span></div>
+                          <div class="ap-kv-row"><span class="k">运行状态:</span><span class="v" data-af="runStateTxt">正常运行</span></div>
+                          <div class="ap-kv-row"><span class="k">投运状态:</span><span class="v">已投运 · 纳入统建运维</span></div>
+                        </div>
+                      </div>
+
+                      <div class="alm-main">
+                        <!-- 顶部三卡并排：评估维度 / 安全评估 / 历史评估（与「安全告警」顶部三张统计卡同一范式） -->
+                        <div class="alm-top vul-top">
+                          <div class="ap-card">
+                            <div class="ap-card-head">
+                              <i class="bar"></i><span class="t">评估维度</span>
+                              <span class="extra" title="六维评估模型：各维度得分 = 基础分 100 − 北向数据核减扣分；维度定义与扣分依据见下方安全风险分析明细表">六维模型</span>
+                            </div>
+                            <div class="radar-box" data-role="radar"></div>
+                          </div>
+
+                          <div class="ap-card">
+                            <div class="ap-card-head">
+                              <i class="bar"></i><span class="t">安全评估</span>
+                              <span class="fp-note" data-role="vul-note"></span>
+                            </div>
+                            <div class="vm-grid">
+                              <div class="vm-gauge">
+                                <div data-role="gauge" style="flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;"></div>
+                                <div class="assess-time">评估时间：<span data-role="assess-time" style="font-family: Consolas, monospace;">2026-09-24 12:00:00</span>（光缆中断后手动复评）</div>
+                              </div>
+                              <div class="vm-verdict">
+                                <div class="vd-txt" data-role="verdict">资产安全性较高</div>
+                                <div class="vd-sub" data-role="verdict-sub"></div>
+                                <button class="btn-p" type="button" data-act="vul-run" title="重新执行六维评估：拉取北向接口当前数据（getAllPTPs / getAllCCs / getAllTopologicalLinks / NT_TCA 告警）重新计算安全评分">一键评估</button>
+                              </div>
+                            </div>
+                            <div class="vm-cards">
+                              <div class="vm-card">
+                                <div class="t">安全检查</div>
+                                <div class="ops">
+                                  <button class="btn-g" data-act="chk-run" title="执行基线核查：配置合规 / 策略合规 / 弱口令 / 基线版本（数据源 getAllManagedElements · getAllEMSInfo）">核查</button>
+                                  <button class="btn-g" data-act="chk-res" title="查看最近一次安全核查结果明细（定位到下方安全风险分析表）">核查结果</button>
+                                </div>
+                                <div class="tm">核查时间：<b data-role="chk-time">—</b></div>
+                              </div>
+                              <div class="vm-card">
+                                <div class="t">漏洞扫描</div>
+                                <div class="ops">
+                                  <button class="btn-g" data-act="scan-run" title="执行漏洞基线扫描：对照 CVE / 厂商安全通告库核查网元软件版本与管理接口协议">扫描</button>
+                                  <button class="btn-g" data-act="scan-res" title="查看最近一次漏洞扫描结果明细（定位到下方安全风险分析表）">扫描结果</button>
+                                </div>
+                                <div class="tm">扫描时间：<b data-role="scan-time">2026-09-24 10:32:45</b></div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="ap-card">
+                            <div class="ap-card-head"><i class="bar"></i><span class="t">历史评估</span><span class="badge" data-role="hist-badge">0</span></div>
+                            <div class="hist-list" data-role="hist-list"></div>
+                            <div class="rb-foot" title="每周四 02:00 周期自动评估；重大告警（紧急级 NT_TCA）触发后支持手动复评">每周四 02:00 周期自动评估 · 支持手动复评</div>
+                          </div>
+                        </div>
+
+                        <!-- 底部：安全风险分析明细（占满主区剩余高度，与「安全告警」明细表同一范式） -->
+                        <div class="ap-card vuln-tbl">
+                          <div class="ap-card-head"><i class="bar"></i><span class="t">安全风险分析</span><span class="fp-note" data-role="vul-tbl-note"></span></div>
+                          <div class="tbl-wrap">
+                            <table class="almt">
+                              <colgroup>
+                                <col style="width: 46px"><col style="width: 100px"><col style="width: 130px"><col style="width: 76px"><col><col style="width: 84px">
+                              </colgroup>
+                              <thead><tr>
+                                <th>序号</th><th>评估维度</th><th>风险项</th><th>评估要求</th><th>安全风险分析</th><th>评估结果</th>
+                              </tr></thead>
+                              <tbody data-role="vul-rows"></tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- ============ 连接模型（tab 名，原「物理连接」/「暴露面」：左统计 + 开放端口 + 网络可达） ============ -->
+                  <section class="ap-panel" id="ap-panel-face" role="tabpanel" hidden>
+                    <div class="face-body">
+                      <!-- 左栏：资产卡 + 物理连接统计 -->
+                      <div class="alm-side">
+                        <div class="ap-card" style="flex: none;">
+                          <div class="big-icon">
+                            <svg width="76" height="76" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                              <rect x="14" y="6" width="36" height="52" rx="3" />
+                              <rect x="19" y="12" width="26" height="7" rx="1.5" />
+                              <rect x="19" y="24" width="26" height="7" rx="1.5" />
+                              <rect x="19" y="36" width="26" height="7" rx="1.5" />
+                              <circle cx="24" cy="51" r="1.8" fill="currentColor" stroke="none" />
+                              <circle cx="31" cy="51" r="1.8" fill="var(--color-warning)" stroke="none" />
+                            </svg>
+                          </div>
+                          <div class="ap-kv" style="margin-top: 10px;">
+                            <div class="ap-kv-row"><span class="k">资产IP:</span><span class="v" data-af="ip">172.20.16.21</span></div>
+                            <div class="ap-kv-row"><span class="k">设备名称:</span><span class="v"><span data-af="devName">辽阳220kV变-SDH-01</span><em class="sub" data-af="model">ZXMP S385</em></span></div>
+                            <div class="ap-kv-row"><span class="k">资产类型:</span><span class="v" data-af="neType">SDH传输网元</span></div>
+                            <div class="ap-kv-row"><span class="k">资产在线状态:</span><span class="v" data-af="online">在线</span></div>
+                            <div class="ap-kv-row"><span class="k">运行状态:</span><span class="v" data-af="runStateTxt">正常运行</span></div>
+                          </div>
+                        </div>
+                        <div class="ap-card face-stat" style="flex: none;">
+                          <div class="ap-card-head"><i class="bar"></i><span class="t">物理连接统计</span></div>
+                          <div class="fs-row" title="物理连接 = 北向接口 getAllTopologicalLinks 返回的拓扑连接数量（本网元所有对象均为双向，一条拓扑连接 = 一条物理连接），与右侧开放端口列表条数一致">
+                            <span class="ic">◈</span>物理连接<b data-role="fs-total">0</b></div>
+                          <div class="fs-row" title="网络可达 = 拓扑连接对端网元去重计数（getAllTopologicalLinks zEnd 去重），均位于生产控制大区—Ⅱ区（区域内）">
+                            <span class="ic">◎</span>网络可达<b data-role="fs-reach">0</b></div>
+                        </div>
+                      </div>
+
+                      <!-- 右区：上·开放端口（对外的拓扑连接，分页 5 条/页）｜下·网络可达（对端拓扑） -->
+                      <div class="face-right">
+                      <div class="ap-card face-open">
+                        <div class="ap-card-head">
+                          <i class="bar"></i><span class="t">开放端口</span>
+                          <span class="fp-note" data-role="fp-note"></span>
+                          <span class="fp-legend" title="本端端口存在告警（网元上报 NT_TCA）时，端口号右侧显示告警图标；红色 = 存在未闭环告警，蓝色 = 仅历史告警（已处理完成）；点击图标查看告警详情">
+                            <span class="fp-alm-ic is-static"><svg viewBox="0 0 16 16" width="10" height="10"><path d="M8 2.1 14.6 14H1.4z" fill="currentColor" opacity=".28"/><path d="M8 2.1 14.6 14H1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.3v3.4M8 11.5v1.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                            <span class="fp-alm-ic is-static is-clear"><svg viewBox="0 0 16 16" width="10" height="10"><path d="M8 2.1 14.6 14H1.4z" fill="currentColor" opacity=".28"/><path d="M8 2.1 14.6 14H1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.3v3.4M8 11.5v1.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                            端口告警<b data-role="fp-almlg" style="margin-left: 2px;">0</b>
+                          </span>
+                          <span class="fs-btns">
+                            <button class="btn-g" data-act="fp-refresh" title="重新加载开放端口数据（getAllPTPs / getAllTopologicalLinks）">⟳ 刷新</button>
+                          </span>
+                        </div>
+                        <div class="fp-tblwrap">
+                          <table class="almt" style="padding: 0;">
+                            <colgroup>
+                              <col style="width: 40px"><col style="width: 94px"><col style="width: 92px"><col style="width: 132px"><col style="width: 78px">
+                              <col><col style="width: 76px"><col style="width: 92px"><col style="width: 132px">
+                              <col style="width: 62px"><col style="width: 62px">
+                            </colgroup>
+                            <thead><tr>
+                              <th>序号</th>
+                              <th>本端端口号</th>
+                              <th>所在板卡</th>
+                              <th>所在设备</th>
+                              <th>连接标识</th>
+                              <th>连接名称</th>
+                              <th>对端端口</th>
+                              <th>对端所在板卡</th>
+                              <th>对端所属设备</th>
+                              <th>连接速率</th>
+                              <th>连接方向</th>
+                            </tr></thead>
+                            <tbody data-role="fp-rows"></tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      <!-- 右区（下）：网络可达 -->
+                      <div class="ap-card face-reach">
+                        <div class="ap-card-head"><i class="bar"></i><span class="t">网络可达</span><span class="badge" data-role="reach-badge">0</span></div>
+                        <div class="reach-block">
+                          <div class="rb-svg" data-role="reach-svg"></div>
+                          <div class="rb-foot" data-af="reachFoot" title="可达对象 = 拓扑连接对端网元（getAllTopologicalLinks zEnd 去重）">生产控制大区—Ⅱ区 · 辽阳东南环内 6 个对端网元</div>
+                        </div>
+                      </div>
+                      </div><!-- /.face-right -->
+                    </div>
+                  </section>
+
+                  <!-- ============ 性能分析（单网元视角 · CORBA 北向 PM 口径） ============ -->
+                  <section class="ap-panel" id="ap-panel-pm" role="tabpanel" hidden>
+                    <div class="pm-body">
+                      <!-- 左栏：资产卡 + 采集配置 -->
+                      <div class="alm-side">
+                        <div class="ap-card" style="flex: none;">
+                          <div class="big-icon">
+                            <svg width="76" height="76" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                              <rect x="14" y="6" width="36" height="52" rx="3" />
+                              <rect x="19" y="12" width="26" height="7" rx="1.5" />
+                              <rect x="19" y="24" width="26" height="7" rx="1.5" />
+                              <rect x="19" y="36" width="26" height="7" rx="1.5" />
+                              <circle cx="24" cy="51" r="1.8" fill="currentColor" stroke="none" />
+                              <circle cx="31" cy="51" r="1.8" fill="var(--color-warning)" stroke="none" />
+                            </svg>
+                          </div>
+                          <div class="ap-kv" style="margin-top: 10px;">
+                            <div class="ap-kv-row"><span class="k">资产IP:</span><span class="v" data-af="ip">172.20.16.21</span></div>
+                            <div class="ap-kv-row"><span class="k">设备名称:</span><span class="v"><span data-af="devName">辽阳220kV变-SDH-01</span><em class="sub" data-af="model">ZXMP S385</em></span></div>
+                            <div class="ap-kv-row"><span class="k">资产类型:</span><span class="v" data-af="neType">SDH传输网元</span></div>
+                            <div class="ap-kv-row"><span class="k">资产在线状态:</span><span class="v" data-af="online">在线</span></div>
+                            <div class="ap-kv-row"><span class="k">运行状态:</span><span class="v" data-af="runStateTxt">正常运行</span></div>
+                          </div>
+                        </div>
+                        <div class="ap-card" style="flex: 1; min-height: 0;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">采集配置</span>
+                            <div class="ap-seg" id="ap2-pm-seg" title="采集粒度（PMPERIOD_GRANULARITY）：15 分钟 = 当前时段实时值；24 小时 = 当日累计值。切换后 KPI 卡与下方明细表同步刷新">
+                              <button type="button" data-g="15m">15分钟</button>
+                              <button type="button" class="active" data-g="24h">24小时</button>
+                            </div>
+                          </div>
+                          <div class="ap-kv" style="flex: 1; min-height: 0; overflow: auto;">
+                            <div class="ap-kv-row" title="全设备监测点数（PM 采集位置总数），与概览「设备性能指标」同口径"><span class="k">监测点总数:</span><span class="v">132<em class="sub">getAllCurrentPMData 返回</em></span></div>
+                            <div class="ap-kv-row" title="SDH 光口双终接层：RST 再生段终接 + MST 复用段终接，共 8 口 × 2 = 16 个监测点，见下方性能明细表"><span class="k">明细监测点:</span><span class="v">16<em class="sub">SDH 光口 RST + MST</em></span></div>
+                            <div class="ap-kv-row" title="性能采集对象：物理终接点设备级参数（PM_PARAM_TYPE：CV/ES/SES/UAS/BBE + 光功率）"><span class="k">采集对象:</span><span class="v">PTPEquipment<em class="sub">终接点性能参数</em></span></div>
+                            <div class="ap-kv-row" title="监测位置（pMLocation，表 7）：近端收 / 远端收 / 近端发 / 远端发共 4 视角；明细表按接收方向展示近端收与远端收两行，远端收 = 对端接收本端发送方向"><span class="k">监测位置:</span><span class="v">近端收 / 远端收<em class="sub">RST/MST 双方向</em></span></div>
+                            <div class="ap-kv-row" title="PM 位置（pMLocation）：/EMS=LN-NM-01/ManagedElement=NE-YY-220-01/PTP=/rack=1/shelf=n/slot=n/port=n"><span class="k">PM 位置:</span><span class="v" style="font-family: Consolas, monospace; font-size: 10px; overflow-wrap: anywhere;">/rack=1/shelf=n/slot=n/port=n</span></div>
+                            <div class="ap-kv-row"><span class="k">最近采集:</span><span class="v" style="font-family: Consolas, monospace;">2026-09-24 12:00:00</span></div>
+                            <div class="ap-kv-row" title="性能越限事件由网管主动上报（NT_TCA），平台只做去重计数与展示"><span class="k">越限事件:</span><span class="v">NT_TCA<em class="sub">网管主动上报</em></span></div>
+                            <div class="ap-kv-row" title="历史性能通过 getHistoryPMData 获取，网管以 FTP 方式导出 PM 文件"><span class="k">历史导出:</span><span class="v">getHistoryPMData<em class="sub">FTP 方式</em></span></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 右区：顶部 KPI / 图表 / 越限·时隙 + 底部性能明细 -->
+                      <div class="pm-right">
+                      <div class="pm-cols">
+
+                      <!-- 中栏：KPI + 图表 -->
+                      <div class="pm-mid">
+                        <div class="pm-kpis" id="ap2-pm-kpis">
+                          <div class="pm-card warn" data-w15="1" data-w24="1"
+                               title="越限监测点 = 存在未清除 NT_TCA 性能越限事件的监测点数 / 全设备监测点总数 132（与概览「设备性能指标」同口径）">
+                            <div class="n"><span class="ap-v15" data-role="kc15">1</span><span class="ap-v24" data-role="kc24">2</span><em>/ 132</em></div>
+                            <div class="t">越限监测点</div>
+                            <div class="s">NT_TCA 未清除事件</div>
+                          </div>
+                          <div class="pm-card warn" data-w15="0" data-w24="1"
+                               title="ES 误块秒 = 全设备所有监测点中的最大值（取最差监测点，非求和）。15 分钟值 = 当前时段实时值，24 小时值 = 当日累计">
+                            <div class="n"><span class="ap-v15" data-role="ke15">3</span><span class="ap-v24" data-role="ke24">12</span><em>秒</em></div>
+                            <div class="t">ES 误块秒（最差）</div>
+                            <div class="s">来源 <b data-role="k-es-src">OL16-3-1 · RST</b></div>
+                          </div>
+                          <div class="pm-card" data-w15="0" data-w24="0"
+                               title="UAS 不可用秒 = 全设备所有监测点求和。不可用时长是可加量，求和即为全设备业务受影响总时长">
+                            <div class="n"><span class="ap-v15" data-role="ku15">0</span><span class="ap-v24" data-role="ku24">0</span><em>秒</em></div>
+                            <div class="t">UAS 不可用秒（合计）</div>
+                            <div class="s">各监测点求和</div>
+                          </div>
+                          <div class="pm-card warn" data-w15="1" data-w24="1"
+                               title="最低接收光功率 = 全设备所有在用光口 Rx 光功率的最低值（getAllCurrentPMData 快照，与采集粒度无关）">
+                            <div class="n"><span data-role="k-rx">-29.4</span><em>dBm</em></div>
+                            <div class="t">接收光功率（最低）</div>
+                            <div class="s" data-role="k-rx-sub">余量 -1.4 dB · 越限 1/8 口</div>
+                          </div>
+                        </div>
+                        <div class="pm-charts">
+                          <div class="ap-card pm-chart">
+                            <div class="ap-card-head"><i class="bar"></i><span class="t">光功率监测</span><span class="extra">在用光口 8 · Rx 实时值（getAllCurrentPMData）</span></div>
+                            <div class="cbox" data-role="opt-chart"><svg preserveAspectRatio="xMidYMid meet"></svg></div>
+                            <div class="cfoot" title="门限 = 各速率接收灵敏度（STM-64 -24.5 / STM-16 -28 / STM-1 -34 dBm）；横条上的白色刻度为该端口门限位置。颜色：红 = 低于门限（越限）、黄 = 门限余量不足 3 dB、蓝 = 正常">横条 = Rx 光功率（0 ~ -32 dBm） · 白刻度 = 灵敏度门限 · 红=越限 / 黄=余量&lt;3dB / 蓝=正常</div>
+                          </div>
+                          <div class="ap-card pm-chart">
+                            <div class="ap-card-head"><i class="bar"></i><span class="t">24h 性能趋势</span><span class="extra" data-role="trend-sub">最差监测点 OL16-3-1 · RST（15min 粒度 · getHistoryPMData）</span></div>
+                            <div class="cbox" data-role="trend-chart"><svg preserveAspectRatio="xMidYMid meet"></svg></div>
+                            <div class="cfoot" title="数据来源 getHistoryPMData（15min 粒度，96 个时段）；09:41 光缆中断（R_LOS）后 ES 计数随链路中断暂停，近时段残留瞬断恢复误块（当前时段 ES=3）"><i class="lg"></i>ES 误块秒<i class="lg dash"></i>SES 严重误块秒 · 虚线 = 09:41 光缆中断</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 右栏：越限事件 + 时隙利用率 -->
+                      <div class="pm-mid">
+                        <div class="ap-card" style="flex: 1.12; min-height: 0;">
+                          <div class="ap-card-head"><i class="bar"></i><span class="t">性能越限事件</span><span class="badge" data-role="ev-badge">0</span></div>
+                          <div class="pm-ev-list" data-role="ev-list"></div>
+                          <div class="rb-foot" title="NT_TCA 由网管主动上报；紧急/主要级越限联动安全告警页，可在告警列表中确认与处置">NT_TCA 网管主动上报 · 与安全告警页联动</div>
+                        </div>
+                        <div class="ap-card" style="flex: 1; min-height: 0;">
+                          <div class="ap-card-head">
+                            <i class="bar"></i><span class="t">端口时隙利用率</span>
+                            <span class="extra" title="利用率 = 端口已占用 VC-4 时隙 ÷ 端口 VC-4 容量，由 getAllCCs 交叉连接派生，与资产模型-硬件信息同口径">VC-4</span>
+                          </div>
+                          <div class="pm-util-list" data-role="util-list"></div>
+                          <div class="pm-util-foot">全设备 VC-4 时隙 128 / 272（47.1%）；概览「负载率」47.6% 口径为网元附加信息 additionalInfo（28.6 / 60 Gbit/s），两者口径不同。红 = ≥65%、黄 = ≥55%</div>
+                        </div>
+                      </div>
+                      </div><!-- /.pm-cols -->
+
+                      <!-- 底部：性能明细表（左边缘与中栏对齐，左栏采集配置通高） -->
+                      <div class="ap-card vuln-tbl">
+                      <div class="ap-card-head"><i class="bar"></i><span class="t">性能明细</span>
+                        <div class="ap-seg" id="ap2-pm-lay-seg" title="监测层筛选（表 5）：RST 再生段终接（B1 误码）/ MST 复用段终接（B2 误码）/ VC-12 通道层（业务通道质量 + 指针调整）。光口物理层参数（OOP/IOP）见上方光功率监测图">
+                          <button type="button" data-lay="all" class="active">全部</button>
+                          <button type="button" data-lay="rst">再生段</button>
+                          <button type="button" data-lay="mst">复用段</button>
+                          <button type="button" data-lay="vc">通道层</button>
+                        </div>
+                        <span class="fp-note" data-role="pm-note"></span></div>
+                      <div class="tbl-wrap">
+                        <table class="almt">
+                          <colgroup>
+                            <col style="width: 40px"><col style="width: 118px"><col style="width: 118px"><col>
+                            <col style="width: 72px">
+                            <col style="width: 64px"><col style="width: 64px"><col style="width: 56px"><col style="width: 64px"><col style="width: 60px">
+                            <col style="width: 68px"><col style="width: 68px"><col style="width: 80px"><col style="width: 72px">
+                          </colgroup>
+                          <thead><tr>
+                            <th>序号</th><th>监测点</th><th>所在板卡</th><th>对端网元</th>
+                            <th title="监测位置（pMLocation，表 7）：近端收 = 本端接收方向；远端收 = 对端接收本端发送方向">监测位置</th>
+                            <th title="CV 误码块计数：RST 层 = B1、MST 层 = B2">CV 误码块</th>
+                            <th title="ES 误块秒（errored seconds）">ES 误块秒</th>
+                            <th title="SES 严重误块秒（severely errored seconds）">SES</th>
+                            <th title="UAS 不可用秒（unavailable seconds）">UAS 不可用秒</th>
+                            <th title="BBE 背景误块（background block error）">BBE</th>
+                            <th title="接收光功率（getAllCurrentPMData 快照）">Rx (dBm)</th>
+                            <th title="发送光功率（getAllCurrentPMData 快照）">Tx (dBm)</th>
+                            <th title="VC-4 时隙占用率 = 端口已占用时隙 ÷ 端口容量（getAllCCs 派生）">VC-4 利用率</th>
+                            <th>评估结果</th>
+                          </tr></thead>
+                          <tbody data-role="pm-rows"></tbody>
+                        </table>
+                      </div>
+                      </div><!-- /.pm-right -->
+                    </div><!-- /.pm-body -->
+                  </section>
+
+                  <!-- ============ 脆弱性评估（原基线核查页签）：复用「脆弱性分析」面板（#ap-panel-vul）同一界面与数据 ============ -->
+
+                </div><!-- /.page-body -->
+        </template>
+        <p class="resource-notice" id="resource-notice" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../../shared/navigation.config.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/navigation-shell.js?v=20261203-menu-layout"></script>
+  <script defer src="../../../shared/prototype-canvas.js"></script>
+  <script defer src="../../../shared/content-layers.js"></script>
+  <script defer src="../resource-management-ui.js"></script>
+  <script defer src="../region-management/region-management-data.js"></script>
+  <script defer src="../business-system-management/business-system-management-data.js"></script>
+  <script defer src="asset-transmission-data.js"></script>
+  <script defer src="../../../shared/alarm-ui.js"></script>
+  <script defer src="../../../shared/table-filter-popover.js"></script>
+  <script defer src="../../../shared/table-column-controls.js"></script>
+  <script defer src="../../security-overview/network-architecture/portrait-transmission-alarms.js"></script>
+  <script defer src="../../security-overview/network-architecture/portrait-behaviors.js"></script>
+  <script defer src="asset-sdh-portrait.js"></script>
+  <script defer src="asset-management.js"></script>
+  <script defer src="asset-add-form.js"></script>
+</body>
+</html>
