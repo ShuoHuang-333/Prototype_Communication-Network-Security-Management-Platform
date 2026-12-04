@@ -3,7 +3,8 @@
   const SD = window.SecurityAuditData;
   const layers = window.PlatformContentLayers;
   const sites = new Map(SD.sites.map(site => [site.id, site]));
-  const selectedSite = sites.get(new URLSearchParams(window.location.search).get('site'));
+  const defaultSite = SD.sites[0];
+  const selectedSite = sites.get(new URLSearchParams(window.location.search).get('site')) || defaultSite;
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const BASE = SD.referenceEnd;
@@ -30,10 +31,10 @@
   }));
 
   function querySessions({ site, login, start, end }) {
-    return (site ? [site] : SD.sites).flatMap(region => datasets.get(region).sessions.filter(session => {
+    return datasets.get(site).sessions.filter(session => {
       const day = session.login.slice(0, 10);
       return session.loginType === login && day >= start && day <= end;
-    }));
+    });
   }
 
   function sessionById(id) { return sessionRecords.get(id); }
@@ -531,25 +532,25 @@
   }
 
   /* ---------- 事件绑定 ---------- */
-  const siteOptions = '<option value="">全部区域</option>' + SD.sites.map(site =>
+  const siteOptions = SD.sites.map(site =>
     '<option value="' + esc(site.id) + '">' + esc(SD.getSiteLabel(site)) + '</option>').join('');
   $('sa2-site').innerHTML = siteOptions;
-  $('sa2-site').value = selectedSite?.id || '';
+  $('sa2-site').value = selectedSite.id;
   setDefaultRange();
   applyQuery();
 
   $('sa2-p-site').innerHTML = siteOptions;
-  $('sa2-p-site').value = selectedSite?.id || '';
+  $('sa2-p-site').value = selectedSite.id;
   setDefaultPRange();
   applyPQuery();
 
   $('sa2-query-form').addEventListener('submit', (e) => { e.preventDefault(); applyQuery(); });
-  $('sa2-reset').addEventListener('click', () => { $('sa2-site').value = ''; $('sa2-login').value = 'SSH登录'; $('sa2-host-ip').value = ''; state.site = undefined; state.login = 'SSH登录'; state.hostSort = { key: 'last', dir: 'desc' }; state.linkSort = { key: 'end', dir: 'desc' }; setDefaultRange(); applyQuery(); });
+  $('sa2-reset').addEventListener('click', () => { $('sa2-site').value = defaultSite.id; $('sa2-login').value = 'SSH登录'; $('sa2-host-ip').value = ''; state.site = defaultSite; state.login = 'SSH登录'; state.hostSort = { key: 'last', dir: 'desc' }; state.linkSort = { key: 'end', dir: 'desc' }; setDefaultRange(); applyQuery(); });
   $('sa2-login').addEventListener('change', (e) => { state.login = e.target.value; state.expandHost = ''; state.expandLink = ''; $('sa2-host-title').textContent = state.login + '行为'; hostsPager.reset(); renderHosts(); });
   $('sa2-site').addEventListener('change', (e) => { state.site = sites.get(e.target.value); state.expandHost = ''; state.expandLink = ''; hostsPager.reset(); renderHosts(); });
 
   $('sa2-p-query-form').addEventListener('submit', (e) => { e.preventDefault(); applyPQuery(); });
-  $('sa2-p-reset').addEventListener('click', () => { $('sa2-p-site').value = ''; $('sa2-p-login').value = 'SSH登录'; $('sa2-p-user').value = ''; state.psite = undefined; state.plogin = 'SSH登录'; state.pSort = { key: 'start', dir: 'desc' }; state.pExpand = ''; state.pCols = { user: true, host: true, start: true, end: true, chain: true }; document.querySelectorAll('#sa2-colpanel input[data-pcol]').forEach((cb) => { cb.checked = true; }); setDefaultPRange(); applyPQuery(); });
+  $('sa2-p-reset').addEventListener('click', () => { $('sa2-p-site').value = defaultSite.id; $('sa2-p-login').value = 'SSH登录'; $('sa2-p-user').value = ''; state.psite = defaultSite; state.plogin = 'SSH登录'; state.pSort = { key: 'start', dir: 'desc' }; state.pExpand = ''; state.pCols = { user: true, host: true, start: true, end: true, chain: true }; document.querySelectorAll('#sa2-colpanel input[data-pcol]').forEach((cb) => { cb.checked = true; }); setDefaultPRange(); applyPQuery(); });
   $('sa2-p-login').addEventListener('change', (e) => { state.plogin = e.target.value; state.pExpand = ''; personnelPager.reset(); renderPersonnel(); });
   $('sa2-p-site').addEventListener('change', (e) => { state.psite = sites.get(e.target.value); state.pExpand = ''; personnelPager.reset(); renderPersonnel(); });
 
